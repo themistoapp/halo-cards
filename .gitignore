@@ -1,3 +1,6 @@
 node_modules/
 dist/
 .DS_Store
+
+# Notes and mockups for Claude, not part of the HACS release
+docs/
