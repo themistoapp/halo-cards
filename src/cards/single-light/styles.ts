@@ -47,15 +47,17 @@ export const styles = [themeStyles, shadowStyles, fittingStyles, css`
   .mb[aria-expanded="true"] { background: color-mix(in srgb, var(--ink) 8%, var(--surface)); box-shadow: inset 0 1.5px 3px rgba(0,0,0,.28), inset 0 -1px 0 rgba(255,255,255,.6); }
   .dark .mb[aria-expanded="true"] { box-shadow: inset 0 1.5px 3px rgba(0,0,0,.7), inset 0 -1px 0 rgba(255,255,255,.06); }
 
-  /* The swatch row, in the track's place: back, then the swatches. A surface rim and a shadow keep pale whites visible on a pale glow. */
-  .strip { flex: none; height: 40px; display: flex; align-items: center; gap: 12px; min-width: 0; }
-  .back { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--well); box-shadow: var(--raise); color: var(--ink-2); }
+  /* The swatch row, in the track's place and on the same pill, so the card behind looks the same whichever is showing: back, then the swatches.
+     A surface rim and a shadow keep pale whites visible. */
+  .strip { flex: none; height: 40px; box-sizing: border-box; display: flex; align-items: center; gap: 10px; min-width: 0; padding: 0 10px 0 6px; border-radius: 14px; background: var(--well); box-shadow: var(--raise); }
+  .back { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; color: var(--ink-2); }
+  .back:active { background: var(--sunken); }
   .back svg.ln { width: 14px; height: 14px; stroke-width: 2.2; }
   .sw { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 4px; }
   .sw.w { justify-content: flex-start; gap: 16px; }
-  .sw button { flex: 0 1 30px; min-width: 22px; aspect-ratio: 1; border-radius: 50%; border: 2.5px solid var(--surface); box-sizing: border-box; background: var(--c); box-shadow: var(--raise); position: relative; transition: transform .12s; }
+  .sw button { flex: 0 1 26px; min-width: 20px; aspect-ratio: 1; border-radius: 50%; border: 2px solid var(--surface); box-sizing: border-box; background: var(--c); box-shadow: 0 1px 3px rgba(0,0,0,.22); position: relative; transition: transform .12s; }
   .sw button:active { transform: scale(.92); }
-  .sw button[aria-pressed="true"]::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; border: 1.5px solid var(--ink); }
+  .sw button[aria-pressed="true"]::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 1.5px solid var(--ink); }
 
   /* The bar, 12 x 2: picture or icon, name and status, the two buttons; brightness or a swatch row under. */
   .compact { padding: 10px 12px 12px; gap: 8px; justify-content: space-between; }
