@@ -3,30 +3,32 @@ import { clamp, isAvailable } from "../../shared/util";
 import { WARM_WHITE, brightnessPct } from "../light/logic";
 
 export type Fitting = "none" | "downlight" | "pendant" | "lantern" | "path" | "bar" | "bloom" | "gem" | "chandelier" | "fairy" | "string";
-export type Layout = "auto" | "full" | "compact" | "mini";
-/** A preset: a white (kelvin) or a colour (hex). */
-export interface Preset { name?: string; kelvin?: number; colour?: string }
+/** "full" was a 12 x 4 layout; old configs that still say it get the bar. */
+export type Layout = "auto" | "compact" | "mini";
+/** A swatch: a white (kelvin) or a colour (hex). */
+export interface Swatch { name: string; kelvin?: number; colour?: string }
 export interface HaloSingleLightConfig {
   type: string;
   entity: string;
   name?: string;
-  /** Picture of the fitting (top right, or the thumbnail on the small sizes). "none" uses the icon. */
+  /** Picture of the fitting, in place of the icon. "none" uses the icon. */
   fitting?: Fitting;
   /** Any mdi icon, used when there's no fitting picture. Default: a bulb. */
   icon?: string;
   /** Glow for lights that report no colour of their own. Default warm white. */
   colour?: string;
-  /** Swatches; an empty list hides them. Default: four whites and four colours. */
-  presets?: Preset[];
-  /** Default auto: mini under 240px wide, compact under 200px tall, else full. */
-  layout?: Layout;
+  /** Default auto: mini under 240px wide, else the bar. */
+  layout?: Layout | "full";
   shadow?: boolean;
 }
 
 export const FITTINGS: Fitting[] = ["none", "downlight", "pendant", "lantern", "path", "bar", "bloom", "gem", "chandelier", "fairy", "string"];
-export const DEFAULT_PRESETS: Preset[] = [
-  { name: "Candlelight", kelvin: 2200 }, { name: "Warm white", kelvin: 2700 }, { name: "Neutral white", kelvin: 4000 }, { name: "Daylight", kelvin: 6000 },
-  { name: "Amber", colour: "#f59e47" }, { name: "Rose", colour: "#f54790" }, { name: "Violet", colour: "#9847f5" }, { name: "Ocean", colour: "#47adf5" },
+/** The whites behind the warmth button. */
+export const WHITES: Swatch[] = [{ name: "Warmest", kelvin: 2200 }, { name: "Warm", kelvin: 2700 }, { name: "Neutral", kelvin: 4000 }];
+/** The colours behind the colour button. */
+export const COLOURS: Swatch[] = [
+  { name: "Red", colour: "#f5474b" }, { name: "Orange", colour: "#f57a2e" }, { name: "Yellow", colour: "#f5d547" }, { name: "Green", colour: "#4fd06e" },
+  { name: "Blue", colour: "#4790f5" }, { name: "Purple", colour: "#9847f5" }, { name: "Pink", colour: "#f547b8" },
 ];
 const COLOUR_MODES = ["hs", "xy", "rgb", "rgbw", "rgbww"];
 
@@ -59,10 +61,10 @@ export function hsRgb(h: number, s: number): RGB {
 }
 export const css = (c: RGB) => `rgb(${c[0]}, ${c[1]}, ${c[2]})`;
 
-export const kelvinName = (k: number) => (k < 2450 ? "Candlelight" : k < 3200 ? "Warm white" : k < 4600 ? "Neutral white" : k < 5600 ? "Cool white" : "Daylight");
+export const kelvinName = (k: number) => (k < 2450 ? "Warmest" : k < 3200 ? "Warm" : k < 4600 ? "Neutral" : k < 5600 ? "Cool" : "Daylight");
 export function hueName(h: number, s: number) {
   if (s < 0.18) return "White";
-  return h < 15 || h >= 345 ? "Red" : h < 40 ? "Orange" : h < 70 ? "Yellow" : h < 160 ? "Green" : h < 190 ? "Teal" : h < 250 ? "Blue" : h < 290 ? "Violet" : "Pink";
+  return h < 15 || h >= 345 ? "Red" : h < 40 ? "Orange" : h < 70 ? "Yellow" : h < 160 ? "Green" : h < 190 ? "Teal" : h < 250 ? "Blue" : h < 290 ? "Purple" : "Pink";
 }
 
 export interface Caps { dimmable: boolean; temp: boolean; colour: boolean; kMin: number; kMax: number }
@@ -72,43 +74,14 @@ export function capsOf(s?: HassEntity): Caps {
   return { dimmable: modes.some((m) => m !== "onoff"), temp: modes.includes("color_temp"), colour: modes.some((m) => COLOUR_MODES.includes(m)), kMin, kMax: Math.max(kMax, kMin + 100) };
 }
 
-const presetRgb = (p: Preset): RGB | undefined => (p.kelvin ? kelvinRgb(p.kelvin) : p.colour ? hexRgb(p.colour) : undefined);
-/** The presets this light can show: whites need colour temperature or colour, colours need colour. */
-export function presetsFor(cfg: HaloSingleLightConfig, caps: Caps): Preset[] {
-  return (cfg.presets ?? DEFAULT_PRESETS).filter((p) => (p.kelvin ? caps.temp || caps.colour : p.colour ? caps.colour && !!hexRgb(p.colour) : false));
-}
-/** Up to n presets, whites and colours in turn (each kind in list order), so a colour light gets some of both. */
-export function pickPresets(list: Preset[], n: number): Preset[] {
-  if (n >= list.length) return list;
-  const whites = list.filter((p) => p.kelvin), colours = list.filter((p) => !p.kelvin), out: Preset[] = [];
-  for (let i = 0; out.length < n; i++) {
-    if (i < whites.length) out.push(whites[i]);
-    if (out.length < n && i < colours.length) out.push(colours[i]);
-  }
-  return out;
-}
+const swatchRgb = (p: Swatch): RGB | undefined => (p.kelvin ? kelvinRgb(p.kelvin) : p.colour ? hexRgb(p.colour) : undefined);
+export const swatchCss = (p: Swatch) => css(swatchRgb(p) ?? [255, 227, 189]);
+/** Whites need colour temperature or colour; colours need colour. */
+export const whitesFor = (caps: Caps): Swatch[] => (caps.temp || caps.colour ? WHITES : []);
+export const coloursFor = (caps: Caps): Swatch[] => (caps.colour ? COLOURS : []);
 
-/** Where the swatches go: a row of their own, beside the name (compact), or nowhere; and how many fit. */
-export interface Slots { where: "row" | "inline" | "none"; n: number }
-const fit = (room: number, size: number, gap: number) => Math.max(0, Math.floor((room + gap) / (size + gap)));
-/** Tall enough (a 12 × 3 bar or a 6 × 3 mini) for a row of swatches under everything else. */
-export const ROW_FROM = 168;
-export function presetSlots(layout: Exclude<Layout, "auto">, w: number, h: number): Slots {
-  // Full and tall rows: 30px swatches, 6px apart, less the padding and the white | colour divider.
-  if (layout === "full") return { where: "row", n: w > 0 ? fit(w - 39, 30, 6) : Infinity };
-  if (layout === "compact") {
-    if (h >= ROW_FROM) return { where: "row", n: w > 0 ? fit(w - 31, 30, 6) : Infinity };
-    // Beside the name: 24px swatches, 8px apart, after the thumbnail and at least 110px for the name.
-    const n = w > 0 ? fit(w - 198, 24, 8) : 3;
-    return n >= 2 ? { where: "inline", n } : { where: "none", n: 0 };
-  }
-  return h >= ROW_FROM && w > 0 ? { where: "row", n: fit(w - 28, 24, 6) } : { where: "none", n: 0 };
-}
-export const presetName = (p: Preset) => p.name || (p.kelvin ? kelvinName(p.kelvin) : p.colour ?? "");
-export const presetCss = (p: Preset) => css(presetRgb(p) ?? [255, 227, 189]);
-
-/** What a preset sends: a white as colour temperature when the light has it, else as a colour. */
-export function presetService(p: Preset, caps: Caps): Record<string, unknown> {
+/** What a swatch sends: a white as colour temperature when the light has it, else as a colour. */
+export function swatchService(p: Swatch, caps: Caps): Record<string, unknown> {
   if (p.kelvin) return caps.temp ? { color_temp_kelvin: clamp(p.kelvin, caps.kMin, caps.kMax) } : { rgb_color: kelvinRgb(p.kelvin) };
   return { rgb_color: hexRgb(p.colour!) };
 }
@@ -136,22 +109,18 @@ export function readLight(s: HassEntity | undefined, cfg: HaloSingleLightConfig)
   return { available, on, pct: on ? clamp(brightnessPct(s), 1, 100) : 0, mode, kelvin: k > 0 ? k : 2700, hue, sat, glow };
 }
 
-/** The headline: what the light is doing, in words (no numbers). */
-export function headline(l: LightState, presets: Preset[]): string {
+/** What the light is doing, in words: the swatch it's on, or the nearest name. */
+export function headline(l: LightState): string {
   if (!l.available) return "Unavailable";
   if (!l.on) return "Off";
-  if (l.mode === "temp") {
-    const p = presets.find((x) => x.kelvin && Math.abs(x.kelvin - l.kelvin) < 60);
-    return p?.name || kelvinName(l.kelvin);
-  }
-  if (l.mode === "colour") {
-    const p = presets.find((x) => isSelected(x, l));
-    return p?.name || hueName(l.hue, l.sat);
-  }
+  if (l.mode === "temp") return WHITES.find((x) => isSelected(x, l))?.name ?? kelvinName(l.kelvin);
+  if (l.mode === "colour") return COLOURS.find((x) => isSelected(x, l))?.name ?? hueName(l.hue, l.sat);
   return "On";
 }
+/** The line under the name: the headline, with the brightness when the light dims. */
+export const status = (l: LightState, dimmable: boolean) => (l.on && dimmable ? `${headline(l)} · ${l.pct}%` : headline(l));
 
-export function isSelected(p: Preset, l: LightState): boolean {
+export function isSelected(p: Swatch, l: LightState): boolean {
   if (!l.on) return false;
   if (p.kelvin) return l.mode === "temp" && Math.abs(p.kelvin - l.kelvin) < 60;
   const rgb = p.colour ? hexRgb(p.colour) : undefined;
@@ -160,11 +129,11 @@ export function isSelected(p: Preset, l: LightState): boolean {
   return Math.min(dh, 360 - dh) < 8 && Math.abs(s - l.sat) < 0.25;
 }
 
-export function pickLayout(cfg: HaloSingleLightConfig, w: number, h: number): Exclude<Layout, "auto"> {
-  if (cfg.layout && cfg.layout !== "auto") return cfg.layout;
-  if (w > 0 && w < 240) return "mini";
-  if (h > 0 && h < 200) return "compact";
-  return "full";
+/** Mini under 240px wide (or when chosen), else the 12 x 2 bar. */
+export function pickLayout(cfg: HaloSingleLightConfig, w: number): "compact" | "mini" {
+  if (cfg.layout === "mini") return "mini";
+  if (cfg.layout === "compact" || cfg.layout === "full") return "compact";
+  return w > 0 && w < 240 ? "mini" : "compact";
 }
 
 export const nameOf = (hass: HomeAssistant, cfg: HaloSingleLightConfig) =>

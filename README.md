@@ -18,7 +18,7 @@ Numbers, times and dates follow your Home Assistant profile: language, number fo
 | Thermostat | `custom:halo-thermostat-card` | 12 × 7 dial, 12 × 2 compact bar |
 | Weather | `custom:halo-weather-card` | 12 × 7 today or week, 12 × 2 compact |
 | Graph (solar forecast, Agile rates and more) | `custom:halo-graph-card` | 12 × 6 chart, 12 × 2 compact |
-| Light (one light) | `custom:halo-single-light-card` | 12 × 4 full, 12 × 2 compact bar, 6 × 2 mini (layout follows the size) |
+| Light (one light) | `custom:halo-single-light-card` | 12 × 2 bar, or 6 × 2 mini (layout follows the width) |
 | Lights | `custom:halo-light-card` | any width, height follows the number of lights |
 | Entity | `custom:halo-entity-card` | 3 × 2 small, 6 × 3 large (with a graph or gauge) |
 | Today | `custom:halo-today-card` | 12 wide; height follows what is showing. 4 boxes across from 640 px wide (wall panel) |
@@ -157,13 +157,12 @@ shadow: true
 
 ## Halo Light card (`custom:halo-single-light-card`)
 
-One light. The card glows in the light's own colour, bigger with brightness, and the headline says what the light is doing in words ("Warm white", "Amber", "Off"). Three sizes, picked by the space it has:
+One light. The card glows in the light's own colour, bigger with brightness, and the line under the name says what the light is doing in words, with its brightness ("Warm · 80%", "Purple · 45%", "Off"). Two sizes, picked by the width it has:
 
-- **Full (12 × 4):** the name, the headline, tabs for Brightness, Warmth and Colour over one wide track, and preset swatches. With a fitting picture, it sits top right with its opening lit (a pendant hangs in from the top edge) and tapping it toggles the light; without one, the name chip shows the icon and there's a power button.
-- **Compact (12 × 2):** the picture or icon (tap toggles), the name and headline, as many presets as fit beside them (five at full width, two on a 9-column bar) and a brightness track. At 12 × 3 the presets get a full row of their own under the track.
-- **Mini (6 × 2):** just the picture or icon and the name. Tap toggles, slide sideways to dim. A 6 × 3 mini adds a row of presets along the bottom.
+- **Bar (12 × 2):** the picture or icon (tap toggles), the name and status, and two round buttons: whites and colours. Under them is the brightness track. A button swaps the track for its swatches: **Warmest** (2200 K), **Warm** (2700 K) and **Neutral** (4000 K), or **Red, Orange, Yellow, Green, Blue, Purple** and **Pink**. Picking one sets the light and brings the track back, as do ← and tapping the button again.
+- **Mini (6 × 2):** just the picture or icon and the name. Tap toggles, slide sideways to dim.
 
-Holding the picture, icon or mini tile opens the light's more-info. The card only offers what the light can do: a dimmer gets the brightness track alone, an on/off light gets no track, and white presets need colour temperature or colour (they are sent as a colour to lights without colour temperature). Lights that report no colour glow warm white, or the `colour` you set, and their headline says On.
+Holding the picture, icon or mini tile opens the light's more-info. The card only offers what the light can do: a dimmer gets the track and no buttons, an on/off light gets neither, the whites need colour temperature or colour (they are sent as a colour to lights without colour temperature, and kept within the light's range), and the colours need colour. Lights that report no colour glow warm white, or the `colour` you set, and say On.
 
 ```yaml
 type: custom:halo-single-light-card
@@ -171,16 +170,12 @@ entity: light.dining
 name: Dining            # default: the light's name
 fitting: pendant        # light type: downlight | pendant | lantern (wall lantern) | path (path light) | bar (floor light bar) | bloom (table lamp) | gem (hanging gem bulb) | chandelier | fairy (fairy lights) | string (string lights) | none (default: the icon)
 icon: mdi:ceiling-light # any mdi icon, used when there's no fitting picture (default: a bulb)
-layout: auto            # auto (default) | full | compact | mini
+layout: auto            # auto (default: mini under 240px wide) | compact (the bar) | mini
 colour: "#ffe3bd"       # glow for lights that report no colour (default warm white)
-presets:                # default: Candlelight 2200 K, Warm white 2700 K, Neutral white 4000 K, Daylight 6000 K, Amber, Rose, Violet, Ocean
-  - { name: Warm, kelvin: 2700 }
-  - { name: Reading, kelvin: 4000 }
-  - { name: Movie, colour: "#6a4cff" }
 shadow: true
 ```
 
-Presets can also be set in the editor's Presets section: add a white (warmth in kelvin) or a colour (hex, or tap the dot to pick one), name them, reorder, remove, or reset to the built-in eight. `presets: []` (No presets in the editor) hides the swatches. Where they don't all fit, the card takes whites and colours in turn, each in your order.
+Older configs keep working: `layout: full` shows the bar, and `presets` is ignored (the editor drops it on the next save).
 
 ## Halo Entity card (`custom:halo-entity-card`)
 
