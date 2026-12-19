@@ -154,3 +154,15 @@ export function favouritesOf(hass: HomeAssistant, cfg: HaloMediaConfig): Favouri
     ...(cfg.favourites ?? []).map((f) => ({ ...f, media_content_type: f.media_content_type || "favorite_item_id" })),
   ];
 }
+
+/** Pictures for the Sonos favourites, by id, from the player's own media browser. */
+export async function loadThumbs(hass: HomeAssistant, entity: string): Promise<Record<string, string>> {
+  type Node = { media_content_id: string; media_content_type: string; thumbnail?: string; children?: Node[] };
+  const browse = (type: string, id: string) => hass.callWS<Node>({ type: "media_player/browse_media", entity_id: entity, media_content_type: type, media_content_id: id });
+  const root = await browse("favorites", "");
+  const folders = (root.children || []).filter((n) => n.media_content_type === "favorites_folder");
+  const kids = (await Promise.all(folders.map((f) => browse("favorites_folder", f.media_content_id).catch(() => ({ children: [] } as unknown as Node))))).flatMap((f) => f.children || []);
+  const out: Record<string, string> = {};
+  for (const n of [...(root.children || []), ...kids]) if (n.thumbnail && n.media_content_type === "favorite_item_id") out[n.media_content_id] = n.thumbnail;
+  return out;
+}

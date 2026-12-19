@@ -26,6 +26,11 @@ import { HaloTitleCard } from "./cards/title/halo-title-card";
 import { HaloTitleCardEditor } from "./cards/title/editor";
 import { HaloBackdropCard } from "./cards/backdrop/halo-backdrop-card";
 import { HaloBackdropCardEditor } from "./cards/backdrop/editor";
+import { NspMediaCard } from "./cards/nsp/nsp-media-card";
+import { NspMediaPresetsCard } from "./cards/nsp/nsp-media-presets-card";
+import { NspLightPresetsCard } from "./cards/nsp/nsp-light-presets-card";
+import { NspThermostatCard } from "./cards/nsp/nsp-thermostat-card";
+import { NspLightPresetsCardEditor, NspMediaCardEditor, NspMediaPresetsCardEditor, NspThermostatCardEditor } from "./cards/nsp/editors";
 import { HaloBooleanBadge, HaloGaugeBadge, HaloThermostatBadge, HaloWeatherBadge } from "./cards/badges/halo-badges";
 import { HaloBooleanBadgeEditor, HaloGaugeBadgeEditor, HaloThermostatBadgeEditor, HaloWeatherBadgeEditor } from "./cards/badges/editors";
 
@@ -46,6 +51,11 @@ const CARDS: [string, CustomElementConstructor, string, CustomElementConstructor
   ["halo-today-card", HaloTodayCard, "halo-today-card-editor", HaloTodayCardEditor, "Halo Today", "Today at a glance: your next events, the weather, bins, low vehicles, cheap Agile slots and what's playing, ordered by what matters now, under a greeting that can be polite, cheeky or rude."],
   ["halo-title-card", HaloTitleCard, "halo-title-card-editor", HaloTitleCardEditor, "Halo Title", "A greeting with the date and weather, the day as a big number, or a section heading with a subtitle and entity chips."],
   ["halo-backdrop-card", HaloBackdropCard, "halo-backdrop-card-editor", HaloBackdropCardEditor, "Halo Backdrop", "Paints the view's background with a sky that follows the sun, from first light to an aurora at night, with an optional daylight tile: time to sunset and since sunrise."],
+  // For the NSPanel Pro wall panel.
+  ["nsp-media-card", NspMediaCard, "nsp-media-card-editor", NspMediaCardEditor, "NSP Media", "For the NSPanel Pro: artwork, track, volume, transport and song progress for one player."],
+  ["nsp-media-presets-card", NspMediaPresetsCard, "nsp-media-presets-card-editor", NspMediaPresetsCardEditor, "NSP Media Presets", "For the NSPanel Pro: a row of up to six Sonos favourites."],
+  ["nsp-light-presets-card", NspLightPresetsCard, "nsp-light-presets-card-editor", NspLightPresetsCardEditor, "NSP Light Presets", "For the NSPanel Pro: a row of scenes that light up for 10 seconds when tapped."],
+  ["nsp-thermostat-card", NspThermostatCard, "nsp-thermostat-card-editor", NspThermostatCardEditor, "NSP Thermostat", "For the NSPanel Pro: target temperature, orange while heating. Tap the name to turn it on or off."],
 ];
 
 // Badges for the row at the top of a view (badges:), registered the same way under window.customBadges.

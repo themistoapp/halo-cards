@@ -1,0 +1,122 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import "../src/index";
+import { buildMedia } from "../src/cards/media/logic";
+import { mediaLine, presetsOf, thermoView } from "../src/cards/nsp/logic";
+import { buildThermostat } from "../src/cards/thermostat/logic";
+import { ent, hassOf } from "./helpers";
+
+const FEATS = 1 | 4 | 16 | 32 | 512 | 16384;
+const player = (state = "playing", extra = {}) => ent("media_player.lounge", state, { friendly_name: "Lounge", supported_features: FEATS, media_title: "Song", media_artist: "Artist", media_duration: 200, media_position: 50, volume_level: 0.3, ...extra });
+const favs = ent("sensor.sonos_favorites", "3", { items: { "FV:2/1": "Radio 6", "FV:2/2": "Morning Mix", "FV:2/3": "Focus" } });
+const climate = (state = "heat", extra = {}) => ent("climate.nest", state, { friendly_name: "Nest", hvac_modes: ["heat", "off"], hvac_action: "heating", current_temperature: 19.8, temperature: 20.5, min_temp: 9, max_temp: 32, target_temp_step: 0.5, ...extra });
+
+async function mount(tag: string, cfg: object, list: ReturnType<typeof ent>[]) {
+  const calls: unknown[][] = [];
+  const el = document.createElement(tag) as any;
+  const hass = (l: typeof list) => ({ ...hassOf(l), callService: async (...a: unknown[]) => { calls.push(a); }, callWS: async () => ({ children: [] }) });
+  el.setConfig({ type: `custom:${tag}`, ...cfg });
+  el.hass = hass(list);
+  document.body.append(el);
+  await el.updateComplete;
+  const $ = (s: string) => el.shadowRoot.querySelector(s) as HTMLElement;
+  return { el, calls, $, all: (s: string) => [...el.shadowRoot.querySelectorAll(s)] as HTMLElement[], update: async (l: typeof list) => { el.hass = hass(l); await el.updateComplete; } };
+}
+afterEach(() => { document.body.innerHTML = ""; vi.useRealTimers(); });
+
+describe("NSP media", () => {
+  const line = (s: ReturnType<typeof ent>) => mediaLine(buildMedia(hassOf([s]), { type: "x", entity: "media_player.lounge" })!, "Lounge");
+  it("writes the line under the title", () => {
+    expect(line(player())).toEqual({ title: "Song", who: "Artist", where: "Playing on Lounge" });
+    expect(line(player("paused")).where).toBe("Paused on Lounge");
+    expect(line(player("playing", { media_artist: undefined, media_duration: undefined })).who).toBe("Live");
+    expect(line(ent("media_player.lounge", "idle", {}))).toEqual({ title: "Nothing playing", where: "Lounge" });
+  });
+  it("shows progress for a song and not for a live stream", async () => {
+    const c = await mount("nsp-media-card", { entity: "media_player.lounge" }, [player()]);
+    expect(c.$(".bar i").style.transform).toBe("scaleX(0.2500)");
+    await c.update([player("playing", { media_duration: undefined })]);
+    expect(c.$(".bar")).toBeNull();
+  });
+  it("sends transport and volume", async () => {
+    const c = await mount("nsp-media-card", { entity: "media_player.lounge" }, [player()]);
+    c.$('[aria-label="Pause"]').click(); c.$('[aria-label="Next"]').click();
+    const input = c.$("input") as HTMLInputElement;
+    input.value = "45"; input.dispatchEvent(new Event("change"));
+    expect(c.calls).toEqual([["media_player", "media_play_pause", { entity_id: "media_player.lounge" }], ["media_player", "media_next_track", { entity_id: "media_player.lounge" }], ["media_player", "volume_set", { entity_id: "media_player.lounge", volume_level: 0.45 }]]);
+  });
+  it("doesn't redraw for other entities", async () => {
+    const p = player(), c = await mount("nsp-media-card", { entity: "media_player.lounge" }, [p]);
+    const spy = vi.spyOn(c.el, "render");
+    await c.update([p, ent("sensor.other", "1")]);
+    expect(spy).not.toHaveBeenCalled();
+  });
+});
+
+describe("NSP media presets", () => {
+  const cfg = { type: "x", entity: "media_player.lounge" };
+  it("picks favourites by name or id, in order", () => {
+    expect(presetsOf(hassOf([favs]), { ...cfg, presets: ["Focus", "FV:2/1", "Gone"] }).map((p) => p.name)).toEqual(["Focus", "Radio 6"]);
+    expect(presetsOf(hassOf([favs]), cfg)).toHaveLength(3);
+  });
+  it("plays a favourite and outlines it for 10 seconds", async () => {
+    const c = await mount("nsp-media-presets-card", cfg, [player(), favs]);
+    vi.useFakeTimers();
+    c.all("button")[1].click(); await c.el.updateComplete;
+    expect(c.calls[0]).toEqual(["media_player", "play_media", { entity_id: "media_player.lounge", media_content_id: "FV:2/2", media_content_type: "favorite_item_id" }]);
+    expect(c.$(".on").textContent).toContain("Morning Mix");
+    vi.advanceTimersByTime(10_000); await c.el.updateComplete;
+    expect(c.$(".on")).toBeNull();
+  });
+});
+
+describe("NSP light presets", () => {
+  it("runs a scene and lights it for 10 seconds", async () => {
+    const c = await mount("nsp-light-presets-card", { scenes: ["scene.a", "scene.b"] }, [ent("scene.a", "unknown"), ent("scene.b", "unknown")]);
+    expect(c.$(".on")).toBeNull();
+    vi.useFakeTimers();
+    c.all("button")[0].click(); await c.el.updateComplete;
+    expect(c.calls).toEqual([["scene", "turn_on", { entity_id: "scene.a" }]]);
+    vi.advanceTimersByTime(9900); await c.el.updateComplete;
+    expect(c.all("button")[0].className).toBe("on");
+    vi.advanceTimersByTime(200); await c.el.updateComplete;
+    expect(c.$(".on")).toBeNull();
+  });
+});
+
+describe("NSP thermostat", () => {
+  const view = (s: ReturnType<typeof ent>) => thermoView(buildThermostat(hassOf([s]), { type: "x", entity: "climate.nest" }), s.attributes.current_temperature);
+  it("is orange only while heating", () => {
+    expect(view(climate())).toMatchObject({ status: "Heating", target: "20.5°", now: "19.8°", tone: "heat", canStep: true });
+    expect(view(climate("heat", { hvac_action: "idle" }))).toMatchObject({ status: "Holding", tone: "on" });
+    expect(view(climate("off", { hvac_action: "off", temperature: null }))).toMatchObject({ status: "Off", target: "–", tone: "off", canStep: false });
+    expect(view(climate("unavailable"))).toMatchObject({ status: "Unavailable", canStep: false });
+  });
+  it("sends several presses once", async () => {
+    const c = await mount("nsp-thermostat-card", { entity: "climate.nest" }, [climate()]);
+    vi.useFakeTimers();
+    c.$('[aria-label="Warmer"]').click(); c.$('[aria-label="Warmer"]').click();
+    vi.advanceTimersByTime(700);
+    expect(c.calls).toEqual([["climate", "set_temperature", { entity_id: "climate.nest", temperature: 21.5 }]]);
+  });
+  it("sends a press when the card goes away first", async () => {
+    const c = await mount("nsp-thermostat-card", { entity: "climate.nest" }, [climate()]);
+    c.$('[aria-label="Cooler"]').click(); c.el.remove();
+    expect(c.calls).toEqual([["climate", "set_temperature", { entity_id: "climate.nest", temperature: 20 }]]);
+  });
+  it("turns off and on from the name", async () => {
+    const c = await mount("nsp-thermostat-card", { entity: "climate.nest" }, [climate()]);
+    c.$(".who").click(); await c.el.updateComplete;
+    expect(c.$(".sub").textContent).toContain("Off");
+    await c.update([climate("off", { hvac_action: "off" })]);
+    c.$(".who").click();
+    expect(c.calls.map((x) => (x[2] as any).hvac_mode)).toEqual(["off", "heat"]);
+  });
+});
+
+describe("NSP editors", () => {
+  it("adds an empty light preset row", async () => {
+    const c = await mount("nsp-light-presets-card-editor", { scenes: ["scene.a"] }, []);
+    c.$(".add").click(); await c.el.updateComplete;
+    expect(c.all(".row")).toHaveLength(2);
+  });
+});

@@ -1,0 +1,51 @@
+import { LitElement, css } from "lit";
+import { setLocale } from "../../shared/format";
+import type { HassEntity, HomeAssistant } from "../../shared/types";
+
+// Cards for the Sonoff NSPanel Pro (480 x 480, slow processor): always dark, flat colours, no blur, shadows or looping
+// animation, and a redraw only when one of the card's own entities changes.
+
+export const nspStyles = css`
+  :host { display: block; height: 100%; --ink: #f2f2f2; --soft: #b9b9bb; --quiet: #8f8f91; --line: #2b2b2d; --track: #4b4b4d; --card: #1d1d1e; --heat: #ff8a3d; }
+  ha-card { display: flex; flex-direction: column; position: relative; box-sizing: border-box; height: 100%; min-height: 104px; overflow: hidden; border: 0; border-radius: 8px; box-shadow: none; background: var(--card); color: var(--ink);
+    font-family: Roboto, var(--ha-font-family-body, sans-serif); font-size: 16px; line-height: 1.2; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  button { font: inherit; color: inherit; border: 0; margin: 0; padding: 0; min-width: 0; background: none; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  button:active:not(:disabled) { opacity: .5; }
+  button:disabled { cursor: default; opacity: .35; }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--ink); outline-offset: -3px; }
+  svg { display: block; }
+  .cut { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .empty { margin: auto; padding: 0 20px; color: var(--quiet); text-align: center; }
+`;
+
+/** How long a tapped preset stays highlighted. Scenes have no "active" state and Sonos rarely says which favourite is on, so it then goes back to grey. */
+export const LIT_MS = 10_000;
+
+/** Keeps hass out of Lit's reactive properties, so the many state changes that don't concern the card cost nothing. */
+export abstract class NspCard<C extends { type: string }> extends LitElement {
+  protected _config?: C;
+  protected _hass?: HomeAssistant;
+
+  /** Entities whose changes redraw the card. */
+  protected abstract watched(hass: HomeAssistant): string[];
+
+  setConfig(config: C) {
+    if (!config || typeof config !== "object") throw new Error("Invalid configuration");
+    this._config = config;
+    this.requestUpdate();
+  }
+  set hass(hass: HomeAssistant) {
+    const old = this._hass;
+    this._hass = hass;
+    setLocale(hass);
+    if (!this._config) return;
+    if (!old || this.watched(hass).some((id) => old.states[id] !== hass.states[id])) this.requestUpdate();
+  }
+  getCardSize() { return 2; }
+  /** "auto": as tall as the design (104 px), so the cards stack to fill the panel. A set number of rows stretches them. */
+  getGridOptions(): Record<string, unknown> { return { columns: 12, rows: "auto", min_columns: 9, min_rows: 2 }; }
+  override shouldUpdate() { return !!this._config && !!this._hass; }
+}
+
+export const firstOf = (hass: HomeAssistant | undefined, domain: string): string | undefined => Object.keys(hass?.states ?? {}).find((e) => e.startsWith(`${domain}.`));
+export const nameOf = (s: HassEntity | undefined, id: string) => (s?.attributes.friendly_name as string | undefined) ?? id.split(".")[1]?.replace(/_/g, " ") ?? id;

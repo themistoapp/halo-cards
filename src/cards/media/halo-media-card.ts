@@ -5,7 +5,7 @@ import { GREY_DAY, GREY_NIGHT, randomOrigin, registerBloomProps } from "../../sh
 import { artPalette, paletteFromUrl, type ArtColours, type Palette } from "../../shared/colour";
 import type { HomeAssistant } from "../../shared/types";
 import { observeHeight } from "../../shared/util";
-import { accentK, bloomK, buildMedia, favouritesOf, fmtTime, playersOf, speakerFor, watchedMedia, type Favourite, type HaloMediaConfig, type MediaModel } from "./logic";
+import { accentK, bloomK, buildMedia, favouritesOf, fmtTime, loadThumbs, playersOf, speakerFor, watchedMedia, type Favourite, type HaloMediaConfig, type MediaModel } from "./logic";
 import { SPEAKER_HEIGHT, SPEAKER_IMAGES } from "./speakers";
 import { styles } from "./styles";
 
@@ -113,7 +113,7 @@ export class HaloMediaCard extends LitElement {
     const key = `${cfg.entity}|${fav ? hass.states[fav]?.last_updated : ""}`;
     if (fav && key !== this._thumbKey) {
       this._thumbKey = key;
-      this._loadThumbs(hass, cfg.entity).then((t) => { if (this._thumbKey === key) this._thumbs = t; }, () => {});
+      loadThumbs(hass, cfg.entity).then((t) => { if (this._thumbKey === key) this._thumbs = t; }, () => {});
     }
   }
 
@@ -126,17 +126,6 @@ export class HaloMediaCard extends LitElement {
   }
 
   private _model(): MediaModel | undefined { return this._hass && this._config ? buildMedia(this._hass, this._cfg) : undefined; }
-
-  private async _loadThumbs(hass: HomeAssistant, entity: string) {
-    type Node = { media_content_id: string; media_content_type: string; thumbnail?: string; children?: Node[] };
-    const browse = (type: string, id: string) => hass.callWS<Node>({ type: "media_player/browse_media", entity_id: entity, media_content_type: type, media_content_id: id });
-    const root = await browse("favorites", "");
-    const folders = (root.children || []).filter((n) => n.media_content_type === "favorites_folder");
-    const kids = (await Promise.all(folders.map((f) => browse("favorites_folder", f.media_content_id).catch(() => ({ children: [] } as unknown as Node))))).flatMap((f) => f.children || []);
-    const out: Record<string, string> = {};
-    for (const n of [...(root.children || []), ...kids]) if (n.thumbnail && n.media_content_type === "favorite_item_id") out[n.media_content_id] = n.thumbnail;
-    return out;
-  }
 
   private _svc(service: string, data: Record<string, unknown> = {}, entity = this._cfg.entity) {
     this._hass!.callService("media_player", service, { entity_id: entity, ...data });
