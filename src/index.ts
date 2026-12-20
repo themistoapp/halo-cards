@@ -34,7 +34,7 @@ import { NspLightPresetsCardEditor, NspMediaCardEditor, NspMediaPresetsCardEdito
 import { HaloBooleanBadge, HaloGaugeBadge, HaloThermostatBadge, HaloWeatherBadge } from "./cards/badges/halo-badges";
 import { HaloBooleanBadgeEditor, HaloGaugeBadgeEditor, HaloThermostatBadgeEditor, HaloWeatherBadgeEditor } from "./cards/badges/editors";
 
-export const VERSION = "0.34.0";
+export const VERSION = "0.34.1";
 
 // Each card stands alone: its own element, config and editor. Use any of them without the others.
 const CARDS: [string, CustomElementConstructor, string, CustomElementConstructor, string, string][] = [
