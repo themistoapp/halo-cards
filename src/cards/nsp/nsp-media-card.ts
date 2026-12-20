@@ -9,23 +9,23 @@ const PLAY = "M6 4v16l14-8z", PAUSE = "M6.5 5h3.800v14H6.500zM13.700 5h3.800v14h
 
 export class NspMediaCard extends NspCard<NspMediaConfig> {
   static override styles = [nspStyles, css`
-    ha-card { min-height: 276px; }
-    .top { flex: none; display: flex; align-items: center; gap: 24px; height: 124px; box-sizing: border-box; padding: 26px 28px 22px; }
-    .art { flex: none; width: 76px; height: 76px; border-radius: 6px; object-fit: cover; background: #2b2b2d; color: var(--quiet); display: grid; place-items: center; }
+    ha-card { min-height: 216px; }
+    .top { flex: none; display: flex; align-items: center; gap: 18px; height: 88px; box-sizing: border-box; padding: 14px 24px 8px; }
+    .art { flex: none; width: 64px; height: 64px; border-radius: 6px; object-fit: cover; background: #2b2b2d; color: var(--quiet); display: grid; place-items: center; }
     .txt { flex: 1; min-width: 0; }
-    .title { font-size: 23px; font-weight: 500; }
-    .sub { margin-top: 6px; font-size: 17px; color: var(--quiet); }
+    .title { font-size: 21px; font-weight: 500; }
+    .sub { margin-top: 4px; font-size: 16px; color: var(--quiet); }
     .sub b { color: var(--soft); font-weight: 500; }
-    .vol { flex: none; display: flex; align-items: center; gap: 12px; height: 56px; padding: 0 24px; color: #a3a3a5; }
+    .vol { flex: none; display: flex; align-items: center; gap: 12px; height: 52px; padding: 0 20px; color: #a3a3a5; }
     .vol svg { flex: none; }
-    .slide { position: relative; flex: 1; min-width: 0; height: 56px; }
-    .slide i { position: absolute; left: 0; top: 25px; width: 100%; height: 6px; border-radius: 3px; background: var(--track); }
+    .slide { position: relative; flex: 1; min-width: 0; height: 52px; }
+    .slide i { position: absolute; left: 0; top: 23px; width: 100%; height: 6px; border-radius: 3px; background: var(--track); }
     .slide i + i { background: var(--ink); }
-    input { -webkit-appearance: none; appearance: none; position: absolute; left: 0; top: 0; width: 100%; height: 56px; margin: 0; background: none; cursor: pointer; touch-action: pan-y; }
+    input { -webkit-appearance: none; appearance: none; position: absolute; left: 0; top: 0; width: 100%; height: 52px; margin: 0; background: none; cursor: pointer; touch-action: pan-y; }
     input::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; border-radius: 50%; background: var(--ink); }
     input::-moz-range-thumb { width: 24px; height: 24px; border: 0; border-radius: 50%; background: var(--ink); }
     input:disabled { cursor: default; opacity: .35; }
-    .keys { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); min-height: 80px; margin-top: 11px; border-top: 1px solid var(--line); color: #d4d4d6; }
+    .keys { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); min-height: 70px; padding-bottom: 4px; border-top: 1px solid var(--line); color: #d4d4d6; }
     .keys button { display: grid; place-items: center; }
     .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: #39393b; }
     .bar i { display: block; height: 4px; background: var(--ink); transform-origin: 0 0; }
@@ -45,8 +45,8 @@ export class NspMediaCard extends NspCard<NspMediaConfig> {
     super.setConfig(config);
   }
   protected watched(hass: HomeAssistant) { return watchedMedia(this._config!, hass); }
-  override getCardSize() { return 5; }
-  override getGridOptions() { return { columns: 12, rows: "auto", min_columns: 6, min_rows: 5 }; }
+  override getCardSize() { return 4; }
+  override getGridOptions() { return { columns: 12, rows: "auto", min_columns: 6, min_rows: 4 }; }
   override connectedCallback() { super.connectedCallback(); this.requestUpdate(); }
   override disconnectedCallback() { super.disconnectedCallback(); clearInterval(this._timer); clearTimeout(this._clear); this._timer = undefined; this._draft = undefined; }
 
@@ -81,7 +81,7 @@ export class NspMediaCard extends NspCard<NspMediaConfig> {
     const vol = this._draft ?? Math.round((m.volume ?? 0) * 100), playing = m.phase === "playing";
     return html`<ha-card>
       <div class="top">
-        ${m.art ? html`<img class="art" src=${m.art} alt="" width="76" height="76">`
+        ${m.art ? html`<img class="art" src=${m.art} alt="" width="64" height="64">`
           : html`<div class="art"><svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.600A4 4 0 1 0 14 17V7h4V3z"/></svg></div>`}
         <div class="txt"><div class="title cut">${t.title}</div><div class="sub cut">${t.who ? html`<b>${t.who}</b> • ` : nothing}${t.where}</div></div>
       </div>

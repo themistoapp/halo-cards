@@ -84,12 +84,17 @@ describe("NSP light presets", () => {
 });
 
 describe("NSP thermostat", () => {
-  const view = (s: ReturnType<typeof ent>) => thermoView(buildThermostat(hassOf([s]), { type: "x", entity: "climate.nest" }), s.attributes.current_temperature);
+  const view = (s: ReturnType<typeof ent>) => thermoView(buildThermostat(hassOf([s]), { type: "x", entity: "climate.nest" }));
   it("is orange only while heating", () => {
-    expect(view(climate())).toMatchObject({ status: "Heating", target: "20.5°", now: "19.8°", tone: "heat", canStep: true });
-    expect(view(climate("heat", { hvac_action: "idle" }))).toMatchObject({ status: "Holding", tone: "on" });
+    expect(view(climate())).toMatchObject({ status: "Heat", target: "20.5°", now: "20.0°", tone: "heat", canStep: true });
+    expect(view(climate("heat", { hvac_action: "idle" }))).toMatchObject({ status: "Heat", tone: "on" });
     expect(view(climate("off", { hvac_action: "off", temperature: null }))).toMatchObject({ status: "Off", target: "–", tone: "off", canStep: false });
     expect(view(climate("unavailable"))).toMatchObject({ status: "Unavailable", canStep: false });
+  });
+  it("shows temperatures to the nearest half degree", () => {
+    expect(view(climate("heat", { current_temperature: 19.2, temperature: 20.6 }))).toMatchObject({ now: "19.0°", target: "20.5°" });
+    expect(view(climate("heat", { temperature: 20.5, target_temp_step: 1 })).target).toBe("20.5°");
+    expect(view(climate("heat", { temperature: 21, target_temp_step: 1 })).target).toBe("21°");
   });
   it("sends several presses once", async () => {
     const c = await mount("nsp-thermostat-card", { entity: "climate.nest" }, [climate()]);
@@ -110,6 +115,9 @@ describe("NSP thermostat", () => {
     await c.update([climate("off", { hvac_action: "off" })]);
     c.$(".who").click();
     expect(c.calls.map((x) => (x[2] as any).hvac_mode)).toEqual(["off", "heat"]);
+    await c.el.updateComplete;
+    expect(c.$(".sub b").textContent).toBe("Heat");
+    expect(c.$(".t").className).not.toContain("heat");
   });
 });
 

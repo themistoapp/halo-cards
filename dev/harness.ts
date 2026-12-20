@@ -479,11 +479,11 @@ const nsp = (name: string, cfg: object, r: number) => ({ tag: `nsp-${name}-card`
 const SCENES: Record<string, Scene> = {
   // NSPanel Pro, at its 456 px of card width (480 less 12 each side). Rows here are 56 px, so cards are stretched a little.
   nsp: { w: 456, dark: true, tiles: [
-    nsp("media", { entity: "media_player.lounge" }, 5),
+    nsp("media", { entity: "media_player.lounge" }, 4),
     nsp("media-presets", { entity: "media_player.lounge", presets: ["Radio 6", "Morning Mix", "Chill Evenings", "Jazz Classics", "Focus"] }, 2),
     nsp("light-presets", { scenes: ["scene.bright", "scene.relax", "scene.movie", "scene.night"] }, 2),
     nsp("thermostat", { entity: "climate.hallway", name: "Nest" }, 2), nsp("thermostat", { entity: "climate.idle", name: "Spa" }, 2),
-    nsp("thermostat", { entity: "climate.off", name: "Off" }, 2), nsp("thermostat", { entity: "climate.range", name: "Range" }, 2)] },
+    nsp("thermostat", { entity: "climate.off", name: "Off" }, 2)] },
   "vehicle-m140i": one("halo-vehicle-card", m140i, 4),
   "media-nirvana": one("halo-media-card", media, 9, { over: nirvana() }),
   "media-nirvana-compact": one("halo-media-card", media, 2, { over: nirvana() }),

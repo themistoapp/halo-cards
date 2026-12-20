@@ -395,7 +395,7 @@ figures:
 
 ## NSPanel Pro cards
 
-Four cards for the Sonoff NSPanel Pro's 480 × 480 screen. They are always dark, whatever the theme, and kept light for its processor: flat colours, no blur or looping animation, and a redraw only when one of the card's own entities changes. Leave the height on automatic and they are 104 px tall (NSP Media is 276 px), so four small ones fit the screen with 12 px margins, 8 px gaps and Home Assistant's header hidden.
+Four cards for the Sonoff NSPanel Pro's 480 × 480 screen. They are always dark, whatever the theme, and kept light for its processor: flat colours, no blur or looping animation, and a redraw only when one of the card's own entities changes. Leave the height on automatic and they are 104 px tall (NSP Media is 216 px, the same as two small ones and the gap), so four small ones fit the screen with 12 px margins, 8 px gaps and Home Assistant's header hidden.
 
 ```yaml
 type: custom:nsp-media-card
@@ -406,11 +406,11 @@ name: Lounge            # optional, shown as "Playing on Lounge"
 ```yaml
 type: custom:nsp-media-presets-card
 entity: media_player.lounge
-presets: [Radio 6, Morning Mix, Focus]   # Sonos favourites by name or id, up to six; leave out for the first six
+presets: [Radio 6, Morning Mix, Focus]   # Sonos favourites by name or id; leave out for the first twelve
 favourites_entity: sensor.sonos_favorites   # optional, this is the default
 ```
 
-A tapped preset is outlined in white for 10 seconds, then goes back to grey. Presets can also be written out: `{ name, media_content_id, media_content_type, image }`.
+Four and a bit show at once; swipe sideways for the rest. A tapped preset is outlined in white for 10 seconds, then goes back to grey. Presets can also be written out: `{ name, media_content_id, media_content_type, image }`.
 
 ```yaml
 type: custom:nsp-light-presets-card
@@ -427,7 +427,7 @@ entity: climate.hallway
 name: Nest              # optional
 ```
 
-Tap the name or status to turn the heating on or off. The target is orange while heating, white when on and grey when off. The arrows are off while the thermostat is off. Presses are sent once you stop tapping.
+The line under the name shows the mode, Heat or Off: tap it or the name to change it. Only the colour of the target shows what the heating is doing: orange while heating, white when idle and grey when off. The arrows are off while the thermostat is off. Presses are sent once you stop tapping.
 
 ## Halo badges
 

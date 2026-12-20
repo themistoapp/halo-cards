@@ -37,7 +37,7 @@ export class NspThermostatCardEditor extends NspEditor<{ type: string }> {
 }
 
 export class NspMediaPresetsCardEditor extends NspEditor<NspMediaPresetsConfig> {
-  protected override labels = { entity: "Media player", presets: "Presets, up to 6 (empty: the first six favourites)", favourites_entity: "Sonos favourites sensor (optional)" };
+  protected override labels = { entity: "Media player", presets: "Presets, in order (empty: the first twelve favourites)", favourites_entity: "Sonos favourites sensor (optional)" };
   protected schema(): Field[] {
     const names = [...new Set(favouritesOf(this.hass!, { ...this._config!, favourites_include: undefined } as never).map((f) => f.name))];
     // Presets written by hand as objects can't be shown in a list of names, so leave those to YAML.
