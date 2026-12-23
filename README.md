@@ -24,7 +24,7 @@ Numbers, times and dates follow your Home Assistant profile: language, number fo
 | Today | `custom:halo-today-card` | 12 wide; height follows what is showing. 4 boxes across from 640 px wide (wall panel) |
 | Title | `custom:halo-title-card` | 12 × 2 greeting or date, 12 × 1 heading |
 | Backdrop | `custom:halo-backdrop-card` | 12 × 2 daylight tile, or hidden (no room taken) |
-| NSP Media, NSP Media Presets, NSP Light Presets, NSP Thermostat | `custom:nsp-…-card` | 12 wide, height automatic. For the NSPanel Pro: see [NSPanel Pro cards](#nspanel-pro-cards) |
+| NSP Media, NSP Media Presets, NSP Light Presets, NSP Thermostat, NSP Light | `custom:nsp-…-card` | 12 wide (NSP Light: 6 wide, or 12 for a room), height automatic. For the NSPanel Pro: see [NSPanel Pro cards](#nspanel-pro-cards) |
 
 And four badges for the row at the top of a view (`badges:`): thermostat, gauge, weather and on/off. See [Halo badges](#halo-badges).
 
@@ -395,7 +395,7 @@ figures:
 
 ## NSPanel Pro cards
 
-Four cards for the Sonoff NSPanel Pro's 480 × 480 screen. They are always dark, whatever the theme, and kept light for its processor: flat colours, no blur or looping animation, and a redraw only when one of the card's own entities changes. Leave the height on automatic and they are 104 px tall (NSP Media is 216 px, the same as two small ones and the gap), so four small ones fit the screen with 12 px margins, 8 px gaps and Home Assistant's header hidden.
+Five cards for the Sonoff NSPanel Pro's 480 × 480 screen. They are always dark, whatever the theme, and kept light for its processor: flat colours, no blur or looping animation, and a redraw only when one of the card's own entities changes. Leave the height on automatic and they are 104 px tall (NSP Media is 216 px, the same as two small ones and the gap), so four small ones fit the screen with 12 px margins, 8 px gaps and Home Assistant's header hidden.
 
 ```yaml
 type: custom:nsp-media-card
@@ -428,6 +428,29 @@ name: Nest              # optional
 ```
 
 The line under the name shows the mode, Heat or Off: tap it or the name to change it. Only the colour of the target shows what the heating is doing: orange while heating, white when idle and grey when off. The arrows are off while the thermostat is off. Presses are sent once you stop tapping.
+
+```yaml
+type: custom:nsp-light-card
+entity: light.dining
+name: Pendants          # optional
+fitting: pendant        # the line icon, below (default: bulb)
+icon: mdi:ceiling-light # optional: any mdi icon in place of the fitting
+```
+
+One light as a tile, 6 columns wide, so two share a row. The fitting's line icon and the line along the bottom take the light's own colour, and the brightness shows top right. Tap switches, slide sideways to dim, hold for more-info. When a light comes on, its light lines draw in under the fitting.
+
+Fittings: `bulb`, `downlight`, `spot`, `pendant`, `strip` (LED bar), `pole` (LED pole or floor bar), `tape` (LED tape), `lantern`, `path`, `bloom` (table lamp), `gem`, `chandelier`, `fairy`, `string` (festoon). The Halo Light card's `bar` gives `pole`. The icons are drawn at the weight of Home Assistant's outline icons, so they sit beside its own.
+
+```yaml
+type: custom:nsp-light-card
+name: Kitchen           # the room's heading, with how many are on and All off; leave out for no heading
+lights:
+  - { entity: light.kitchen_bar, name: LED bar, fitting: strip }
+  - { entity: light.kitchen_spots, name: Spotlights, fitting: spot }
+  - light.kitchen_pendants
+```
+
+A room is the same tiles two to a row, 12 columns wide, under a heading. **All off** shows while any are on.
 
 ## Halo badges
 

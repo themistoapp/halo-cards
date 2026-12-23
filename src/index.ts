@@ -30,7 +30,8 @@ import { NspMediaCard } from "./cards/nsp/nsp-media-card";
 import { NspMediaPresetsCard } from "./cards/nsp/nsp-media-presets-card";
 import { NspLightPresetsCard } from "./cards/nsp/nsp-light-presets-card";
 import { NspThermostatCard } from "./cards/nsp/nsp-thermostat-card";
-import { NspLightPresetsCardEditor, NspMediaCardEditor, NspMediaPresetsCardEditor, NspThermostatCardEditor } from "./cards/nsp/editors";
+import { NspLightCard } from "./cards/nsp/nsp-light-card";
+import { NspLightCardEditor, NspLightPresetsCardEditor, NspMediaCardEditor, NspMediaPresetsCardEditor, NspThermostatCardEditor } from "./cards/nsp/editors";
 import { HaloBooleanBadge, HaloGaugeBadge, HaloThermostatBadge, HaloWeatherBadge } from "./cards/badges/halo-badges";
 import { HaloBooleanBadgeEditor, HaloGaugeBadgeEditor, HaloThermostatBadgeEditor, HaloWeatherBadgeEditor } from "./cards/badges/editors";
 
@@ -55,6 +56,7 @@ const CARDS: [string, CustomElementConstructor, string, CustomElementConstructor
   ["nsp-media-card", NspMediaCard, "nsp-media-card-editor", NspMediaCardEditor, "NSP Media", "For the NSPanel Pro: artwork, track, volume, transport and song progress for one player."],
   ["nsp-media-presets-card", NspMediaPresetsCard, "nsp-media-presets-card-editor", NspMediaPresetsCardEditor, "NSP Media Presets", "For the NSPanel Pro: Sonos favourites in a row that scrolls sideways."],
   ["nsp-light-presets-card", NspLightPresetsCard, "nsp-light-presets-card-editor", NspLightPresetsCardEditor, "NSP Light Presets", "For the NSPanel Pro: a row of scenes that light up for 10 seconds when tapped."],
+  ["nsp-light-card", NspLightCard, "nsp-light-card-editor", NspLightCardEditor, "NSP Light", "For the NSPanel Pro: a light as a tile with a line icon for its fitting, or a room of them with All off. Tap switches, slide sideways to dim."],
   ["nsp-thermostat-card", NspThermostatCard, "nsp-thermostat-card-editor", NspThermostatCardEditor, "NSP Thermostat", "For the NSPanel Pro: target temperature, orange while heating. Tap the name to turn it on or off."],
 ];
 

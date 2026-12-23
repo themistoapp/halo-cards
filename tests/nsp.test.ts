@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "../src/index";
 import { buildMedia } from "../src/cards/media/logic";
-import { mediaLine, presetsOf, thermoView } from "../src/cards/nsp/logic";
+import { lightTile, mediaLine, presetsOf, thermoView } from "../src/cards/nsp/logic";
+import { fittingOf } from "../src/cards/nsp/light-icons";
 import { buildThermostat } from "../src/cards/thermostat/logic";
 import { ent, hassOf } from "./helpers";
 
@@ -121,7 +122,71 @@ describe("NSP thermostat", () => {
   });
 });
 
+describe("NSP light", () => {
+  const light = (id: string, state = "on", extra = {}) => ent(id, state, { friendly_name: id.split(".")[1], supported_color_modes: ["color_temp"], color_mode: "color_temp", color_temp_kelvin: 2700, brightness: 163, ...extra });
+  const press = (el: HTMLElement, type: string, x = 10) => el.dispatchEvent(new PointerEvent(type, { button: 0, clientX: x, clientY: 10, bubbles: true }));
+
+  it("reads a light into a tile", () => {
+    const t = lightTile(hassOf([light("light.pendants")]), { entity: "light.pendants", fitting: "pendant" });
+    expect(t).toMatchObject({ name: "pendants", fitting: "pendant", on: true, dimmable: true, pct: 64, level: "64%", label: "pendants, Warm · 64%" });
+    expect(lightTile(hassOf([light("light.a", "off")]), { entity: "light.a" }).level).toBe("Off");
+    expect(lightTile(hassOf([light("light.a", "on", { supported_color_modes: ["onoff"] })]), { entity: "light.a" }).level).toBe("On");
+    expect(lightTile(hassOf([]), { entity: "light.a" }).level).toBe("Unavailable");
+  });
+  it("takes the other cards' fitting names", () => {
+    expect(fittingOf("bar")).toBe("pole");
+    expect(fittingOf("Spot")).toBe("spot");
+    expect(fittingOf("nonsense")).toBe("bulb");
+  });
+  it("switches on tap and dims on a sideways slide", async () => {
+    const c = await mount("nsp-light-card", { entity: "light.pendants", fitting: "pendant" }, [light("light.pendants")]);
+    const tile = c.$(".tile");
+    expect(tile.className).toContain("lit");
+    expect(c.$(".lvl").textContent).toBe("64%");
+    press(tile, "pointerdown"); press(tile, "pointerup");
+    expect(c.calls.at(-1)).toEqual(["light", "toggle", { entity_id: "light.pendants" }]);
+    Object.defineProperty(tile, "getBoundingClientRect", { value: () => ({ width: 200, left: 0 }) });
+    press(tile, "pointerdown", 10); press(tile, "pointermove", 50); press(tile, "pointerup", 50);
+    expect(c.calls.at(-1)).toEqual(["light", "turn_on", { entity_id: "light.pendants", brightness_pct: 84 }]);
+  });
+  it("opens more-info on hold", async () => {
+    vi.useFakeTimers();
+    const c = await mount("nsp-light-card", { entity: "light.pendants" }, [light("light.pendants")]);
+    const seen: string[] = [];
+    c.el.addEventListener("hass-more-info", (e: CustomEvent) => seen.push(e.detail.entityId));
+    press(c.$(".tile"), "pointerdown"); vi.advanceTimersByTime(600); press(c.$(".tile"), "pointerup");
+    expect(seen).toEqual(["light.pendants"]);
+    expect(c.calls).toHaveLength(0);
+  });
+  it("shows a room with a count and All off", async () => {
+    const c = await mount("nsp-light-card", { name: "Kitchen", lights: [{ entity: "light.a", fitting: "spot" }, "light.b", "light.c"] },
+      [light("light.a"), light("light.b", "off"), light("light.c")]);
+    expect(c.all(".tile")).toHaveLength(3);
+    expect(c.$(".head .nm").textContent).toContain("2 on");
+    c.$(".off").click();
+    expect(c.calls.at(-1)).toEqual(["light", "turn_off", { entity_id: ["light.a", "light.c"] }]);
+    await c.update([light("light.a", "off"), light("light.b", "off"), light("light.c", "off")]);
+    expect(c.$(".off")).toBeNull();
+    expect(c.$(".head .nm").textContent).toContain("All off");
+  });
+  it("greys out an unavailable light and ignores taps", async () => {
+    const c = await mount("nsp-light-card", { entity: "light.gone" }, []);
+    expect(c.$(".tile").className).toContain("na");
+    press(c.$(".tile"), "pointerdown"); press(c.$(".tile"), "pointerup");
+    expect(c.calls).toHaveLength(0);
+  });
+});
+
 describe("NSP editors", () => {
+  it("turns one light into a room and adds a row", async () => {
+    const c = await mount("nsp-light-card-editor", { entity: "light.a", fitting: "pendant" }, []);
+    let cfg: any;
+    c.el.addEventListener("config-changed", (e: CustomEvent) => { cfg = e.detail.config; });
+    c.$(".mode").click(); await c.el.updateComplete;
+    expect(cfg).toEqual({ type: "custom:nsp-light-card-editor", lights: [{ entity: "light.a", fitting: "pendant" }] });
+    c.$(".add").click(); await c.el.updateComplete;
+    expect(c.all(".row")).toHaveLength(2);
+  });
   it("adds an empty light preset row", async () => {
     const c = await mount("nsp-light-presets-card-editor", { scenes: ["scene.a"] }, []);
     c.$(".add").click(); await c.el.updateComplete;

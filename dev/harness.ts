@@ -484,6 +484,12 @@ const SCENES: Record<string, Scene> = {
     nsp("light-presets", { scenes: ["scene.bright", "scene.relax", "scene.movie", "scene.night"] }, 2),
     nsp("thermostat", { entity: "climate.hallway", name: "Nest" }, 2), nsp("thermostat", { entity: "climate.idle", name: "Spa" }, 2),
     nsp("thermostat", { entity: "climate.off", name: "Off" }, 2)] },
+  // NSP Light: two tiles side by side, then a room of four.
+  "nsp-lights": { w: 456, dark: true, tiles: [
+    { ...nsp("light", { entity: "light.dining", name: "Pendants", fitting: "pendant" }, 2), col: 1, row: 1, c: 6 },
+    { ...nsp("light", { entity: "light.front", name: "Downlights", fitting: "downlight" }, 2), col: 7, row: 1, c: 6 },
+    { ...nsp("light", { name: "Kitchen", lights: [{ entity: "light.shelf", name: "LED bar", fitting: "strip" }, { entity: "light.hallway", name: "Spotlights", fitting: "spot" },
+      { entity: "light.tower", name: "Floor bar", fitting: "bar" }, { entity: "light.garage", fitting: "chandelier" }] }, 5), col: 1, row: 3, c: 12 }] },
   "vehicle-m140i": one("halo-vehicle-card", m140i, 4),
   "media-nirvana": one("halo-media-card", media, 9, { over: nirvana() }),
   "media-nirvana-compact": one("halo-media-card", media, 2, { over: nirvana() }),
