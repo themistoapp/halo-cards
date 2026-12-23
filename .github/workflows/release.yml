@@ -18,14 +18,26 @@ jobs:
       - run: npm run build
       - uses: actions/upload-artifact@v4
         with: { name: halo-cards, path: dist/halo-cards.js }
+  # Releases on a pushed v* tag, or by itself when main reaches a version in package.json that has no tag yet:
+  # then the tag (v + the version) and the release are made here, on the commit just pushed.
   release:
     needs: verify
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: github.event_name == 'push' && (startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v4
+      - id: tag
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then echo "name=${GITHUB_REF#refs/tags/}" >> "$GITHUB_OUTPUT"; exit 0; fi
+          tag="v$(node -p "require('./package.json').version")"
+          if git ls-remote --exit-code --tags origin "refs/tags/$tag" > /dev/null; then echo "$tag is already released"; else echo "name=$tag" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.tag.outputs.name
+        uses: actions/download-artifact@v4
         with: { name: halo-cards, path: dist }
-      - uses: softprops/action-gh-release@v2
+      - if: steps.tag.outputs.name
+        uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ steps.tag.outputs.name }}
+          target_commitish: ${{ github.sha }}
           files: dist/halo-cards.js
           generate_release_notes: true
