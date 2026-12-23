@@ -24,7 +24,7 @@ Numbers, times and dates follow your Home Assistant profile: language, number fo
 | Today | `custom:halo-today-card` | 12 wide; height follows what is showing. 4 boxes across from 640 px wide (wall panel) |
 | Title | `custom:halo-title-card` | 12 × 2 greeting or date, 12 × 1 heading |
 | Backdrop | `custom:halo-backdrop-card` | 12 × 2 daylight tile, or hidden (no room taken) |
-| NSP Media, NSP Media Presets, NSP Light Presets, NSP Thermostat, NSP Light | `custom:nsp-…-card` | 12 wide (NSP Light: 6 wide, or 12 for a room), height automatic. For the NSPanel Pro: see [NSPanel Pro cards](#nspanel-pro-cards) |
+| NSP Media, NSP Media Presets, NSP Light Presets, NSP Thermostat, NSP Light, NSP Area | `custom:nsp-…-card` | 12 wide (NSP Light: 6 wide, or 12 for a room), height automatic. For the NSPanel Pro: see [NSPanel Pro cards](#nspanel-pro-cards) |
 
 And four badges for the row at the top of a view (`badges:`): thermostat, gauge, weather and on/off. See [Halo badges](#halo-badges).
 
@@ -395,7 +395,7 @@ figures:
 
 ## NSPanel Pro cards
 
-Five cards for the Sonoff NSPanel Pro's 480 × 480 screen. They are always dark, whatever the theme, and kept light for its processor: flat colours, no blur or looping animation, and a redraw only when one of the card's own entities changes. Leave the height on automatic and they are 104 px tall (NSP Media is 216 px, the same as two small ones and the gap), so four small ones fit the screen with 12 px margins, 8 px gaps and Home Assistant's header hidden.
+Six cards for the Sonoff NSPanel Pro's 480 × 480 screen. They are always dark, whatever the theme, and kept light for its processor: flat colours, no blur or looping animation, and a redraw only when one of the card's own entities changes. Leave the height on automatic and they are 104 px tall (NSP Media is 216 px, the same as two small ones and the gap), so four small ones fit the screen with 12 px margins, 8 px gaps and Home Assistant's header hidden.
 
 ```yaml
 type: custom:nsp-media-card
@@ -435,6 +435,8 @@ entity: light.dining
 name: Pendants          # optional
 fitting: pendant        # the line icon, below (default: bulb)
 icon: mdi:ceiling-light # optional: any mdi icon in place of the fitting
+tap_action: { action: toggle }      # optional; default switches the light
+hold_action: { action: more-info }  # optional; this is the default
 ```
 
 One light as a tile, 6 columns wide, so two share a row. The fitting's line icon and the line along the bottom take the light's own colour, and the brightness shows top right. Tap switches, slide sideways to dim, hold for more-info. When a light comes on, its light lines draw in under the fitting.
@@ -450,7 +452,30 @@ lights:
   - light.kitchen_pendants
 ```
 
-A room is the same tiles two to a row, 12 columns wide, under a heading. **All off** shows while any are on.
+A room is the same tiles two to a row, 12 columns wide, under a heading. **All off** shows while any are on. Each light in a room takes its own `tap_action` and `hold_action` too.
+
+### Area header
+
+A room can have a slim heading on one 44 px line: its name, how long since motion, the motion sensor's battery and a pin for an override switch (one that keeps the lights on whatever your motion or button automations do). Add any of `motion`, `battery` or `override` to a room and it takes this heading in place of "3 on" and All off. For the heading alone, with no lights under it, use `custom:nsp-area-card` with the same options.
+
+```yaml
+type: custom:nsp-light-card       # or custom:nsp-area-card for the heading alone
+name: Hallway
+motion: binary_sensor.hallway_motion     # "Now" (in warm) while it sees someone, then "12 min", "3 h", "2 d"
+battery: sensor.hallway_motion_battery   # a percentage, or a binary low-battery sensor; orange under 20%
+override: switch.hallway_override        # the pin: lit while the switch is on
+lights: [light.hallway]
+```
+
+Each part has its own tap and hold, in Home Assistant's usual action format (the editor has an action picker for each):
+
+| Part | `…_tap_action` default | `…_hold_action` default |
+| --- | --- | --- |
+| `motion` | more-info | nothing |
+| `battery` | more-info | nothing |
+| `override` (the pin) | toggle the switch | more-info |
+
+So `override_hold_action: { action: navigate, navigation_path: /dashboard/automations }` or `motion_hold_action: { action: more-info, entity: binary_sensor.other }` work as you'd expect. Holding the room's name switches all its lights off. The time since motion counts up by itself (it is redrawn every 30 seconds); it comes from when Home Assistant last saw the sensor change, so straight after a restart it counts from the restart.
 
 ## Halo badges
 

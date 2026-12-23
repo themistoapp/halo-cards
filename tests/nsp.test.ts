@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "../src/index";
 import { buildMedia } from "../src/cards/media/logic";
-import { lightTile, mediaLine, presetsOf, thermoView } from "../src/cards/nsp/logic";
+import { batteryText, lightTile, mediaLine, motionText, partAction, presetsOf, thermoView } from "../src/cards/nsp/logic";
 import { fittingOf } from "../src/cards/nsp/light-icons";
 import { buildThermostat } from "../src/cards/thermostat/logic";
 import { ent, hassOf } from "./helpers";
@@ -173,6 +173,73 @@ describe("NSP light", () => {
     const c = await mount("nsp-light-card", { entity: "light.gone" }, []);
     expect(c.$(".tile").className).toContain("na");
     press(c.$(".tile"), "pointerdown"); press(c.$(".tile"), "pointerup");
+    expect(c.calls).toHaveLength(0);
+  });
+});
+
+describe("NSP area header", () => {
+  const motion = (state: string, minsAgo = 0) => ({ ...ent("binary_sensor.hall_motion", state, { device_class: "motion" }), last_changed: new Date(Date.now() - minsAgo * 60_000).toISOString() });
+  const hdr = { name: "Hallway", motion: "binary_sensor.hall_motion", battery: "sensor.hall_battery", override: "switch.hall_hold" };
+  const states = (m = motion("off", 2), held = "on", bat = "82") => [m, ent("sensor.hall_battery", bat, { unit_of_measurement: "%" }), ent("switch.hall_hold", held), ent("light.a", "on", { supported_color_modes: ["brightness"], brightness: 255 })];
+  const press = (el: HTMLElement, type: string) => el.dispatchEvent(new PointerEvent(type, { button: 0, clientX: 5, clientY: 5, bubbles: true }));
+
+  it("says how long since motion", () => {
+    expect(motionText(motion("on"))).toEqual({ text: "Now", now: true });
+    expect(motionText(motion("off", 0.2)).text).toBe("<1 min");
+    expect(motionText(motion("off", 12)).text).toBe("12 min");
+    expect(motionText(motion("off", 185)).text).toBe("3 h");
+    expect(motionText(motion("off", 3000)).text).toBe("2 d");
+    expect(motionText(undefined).text).toBe("–");
+  });
+  it("reads a battery percentage or a low-battery sensor", () => {
+    expect(batteryText(ent("sensor.b", "82.4"))).toEqual({ text: "82%", pct: 82, low: false });
+    expect(batteryText(ent("sensor.b", "12")).low).toBe(true);
+    expect(batteryText(ent("binary_sensor.b", "on"))).toMatchObject({ text: "Low", low: true });
+  });
+  it("defaults each part's tap and hold", () => {
+    expect(partAction({}, "override", "tap").action).toBe("toggle");
+    expect(partAction({}, "override", "hold").action).toBe("more-info");
+    expect(partAction({}, "motion", "tap").action).toBe("more-info");
+    expect(partAction({}, "battery", "hold").action).toBe("none");
+    expect(partAction({ motion_hold_action: { action: "navigate", navigation_path: "/x" } }, "motion", "hold").action).toBe("navigate");
+  });
+  it("shows the header over a room, and the pin toggles the override", async () => {
+    const c = await mount("nsp-light-card", { ...hdr, lights: ["light.a"] }, states());
+    expect(c.$(".area .nm").textContent).toBe("Hallway");
+    const [m, b] = c.all(".part");
+    expect(m.textContent).toContain("2 min");
+    expect(b.textContent).toContain("82%");
+    expect(c.$(".pin").className).toContain("held");
+    press(c.$(".pin"), "pointerdown"); press(c.$(".pin"), "pointerup");
+    expect(c.calls.at(-1)).toEqual(["homeassistant", "toggle", { entity_id: "switch.hall_hold" }]);
+  });
+  it("runs the configured tap and hold on motion and battery", async () => {
+    vi.useFakeTimers();
+    const c = await mount("nsp-area-card", { ...hdr, battery_hold_action: { action: "perform-action", perform_action: "script.check", data: {} } }, states(motion("on"), "off", "12"));
+    const seen: string[] = [];
+    c.el.addEventListener("hass-more-info", (e: CustomEvent) => seen.push(e.detail.entityId));
+    const [m, b] = c.all(".part");
+    expect(m.className).toContain("now");
+    expect(b.className).toContain("low");
+    expect(c.$(".pin").className).not.toContain("held");
+    press(m, "pointerdown"); press(m, "pointerup");
+    expect(seen).toEqual(["binary_sensor.hall_motion"]);
+    press(b, "pointerdown"); vi.advanceTimersByTime(600); press(b, "pointerup");
+    expect(c.calls.at(-1)).toEqual(["script", "check", {}, undefined]);
+    expect(c.$(".grid")).toBeNull();
+  });
+  it("switches the room off when the name is held", async () => {
+    vi.useFakeTimers();
+    const c = await mount("nsp-light-card", { ...hdr, lights: ["light.a"] }, states());
+    press(c.$(".area .nm"), "pointerdown"); vi.advanceTimersByTime(600); press(c.$(".area .nm"), "pointerup");
+    expect(c.calls.at(-1)).toEqual(["light", "turn_off", { entity_id: ["light.a"] }]);
+  });
+  it("follows a light's own tap_action", async () => {
+    const c = await mount("nsp-light-card", { entity: "light.a", tap_action: { action: "more-info" } }, states());
+    const seen: string[] = [];
+    c.el.addEventListener("hass-more-info", (e: CustomEvent) => seen.push(e.detail.entityId));
+    press(c.$(".tile"), "pointerdown"); press(c.$(".tile"), "pointerup");
+    expect(seen).toEqual(["light.a"]);
     expect(c.calls).toHaveLength(0);
   });
 });
