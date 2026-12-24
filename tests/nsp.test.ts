@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "../src/index";
 import { buildMedia } from "../src/cards/media/logic";
-import { batteryText, lightTile, mediaLine, motionText, partAction, plateAgo, plateHit, plateRows, presetsOf, thermoButton, thermoView, updateView, needsRestart, vehicleLook } from "../src/cards/nsp/logic";
+import { batteryText, lightTile, mediaLine, motionText, partAction, plateAgo, plateHit, plateRows, presetsOf, thermoButton, thermoView, updateView, vehicleLook } from "../src/cards/nsp/logic";
 import { VERSION } from "../src/version";
+import { nspEntityView } from "../src/cards/nsp/entity-logic";
 import { FITTING_NAMES, LIGHT_ICONS, fittingOf, glowStrength } from "../src/cards/nsp/light-icons";
 import { buildThermostat } from "../src/cards/thermostat/logic";
 import { ent, hassOf } from "./helpers";
@@ -393,22 +394,11 @@ describe("Halo update", () => {
     expect(view([up("off", { installed_version: "0.40.0", latest_version: "0.40.0" })])).toMatchObject({ kind: "reload", status: "0.40.0 installed · this screen runs 0.39.0", button: "Reload" });
     expect(view([up("off", { installed_version: "0.39.0" }), up("off", { installed_version: "1" }, "update.other")], { entity: "update.other" }).entity).toBe("update.other");
   });
-  it("works for any update entity, and offers a restart only when HACS asks for one", () => {
-    const edf = up("off", { title: "EDF", installed_version: "1.5.0", latest_version: "1.5.0", friendly_name: "EDF update" }, "update.edf_update");
-    const halo = up("off", { installed_version: "0.40.0", latest_version: "0.40.0" });
-    const v = (restart = false) => updateView(hassOf([edf, halo]), { type: "x", entity: "update.edf_update" }, "0.39.0", restart);
-    expect(v()).toMatchObject({ name: "EDF", kind: "current", status: "1.5.0 · up to date" });
-    expect(v(true)).toMatchObject({ kind: "restart", status: "1.5.0 installed · restart to load it", button: "Restart" });
-    // Only Halo Cards compares with the bundle this screen runs
-    expect(updateView(hassOf([edf, halo]), { type: "x" }, "0.39.0", true).kind).toBe("reload");
-    const issue = (name: string, extra = {}) => ({ domain: "hacs", issue_id: "restart_required_123_edf", translation_key: "restart_required", translation_placeholders: { name }, ...extra });
-    const h = hassOf([edf]);
-    expect(needsRestart([issue("EDF")], h, "update.edf_update")).toBe(true);
-    expect(needsRestart([issue("Octopus Energy")], h, "update.edf_update")).toBe(false);
-    expect(needsRestart([issue("EDF", { dismissed_version: "2026.12" })], h, "update.edf_update")).toBe(false);
-    expect(needsRestart([{ domain: "zha", issue_id: "restart", translation_placeholders: { name: "EDF" } }], h, "update.edf_update")).toBe(false);
+  it("works for any update entity, without comparing it to this screen's version", () => {
+    const edf = up("off", { title: "EDF", installed_version: "1.5.0", latest_version: "1.5.0" }, "update.edf_update");
+    expect(updateView(hassOf([edf]), { type: "x", entity: "update.edf_update" }, "0.39.0")).toMatchObject({ name: "EDF", kind: "current", status: "1.5.0 · up to date" });
   });
-  it("refreshes a Marketplace repository on Check, and finds its restart notice by repository id", async () => {
+  it("refreshes a Marketplace repository on Check", async () => {
     const el = document.createElement("halo-update-card") as any, ws: any[] = [], calls: unknown[][] = [];
     const edf = up("off", { title: null, friendly_name: "EDF", installed_version: "0.3.0", latest_version: "0.3.0" }, "update.edf");
     el.setConfig({ type: "custom:halo-update-card", entity: "update.edf" });
@@ -424,10 +414,6 @@ describe("Halo update", () => {
     await new Promise((r) => setTimeout(r)); await el.updateComplete;
     expect(ws).toContainEqual({ type: "marketplace/repository/refresh", repository: "514928133" });
     expect(calls).toEqual([]);
-    const h = hassOf([edf]), issue = (id: string, name = "Something else") => ({ domain: "marketplace", issue_id: id, translation_key: "restart_required_update", translation_placeholders: { name } });
-    expect(needsRestart([issue("restart_required_514928133_0.4.0")], h, "update.edf", "514928133")).toBe(true);
-    expect(needsRestart([issue("restart_required_99_1.0.0", "EDF")], h, "update.edf", "514928133")).toBe(false);
-    expect(needsRestart([issue("restart_required_99_1.0.0", "EDF")], h, "update.edf")).toBe(true);
   });
   it("says why a check failed", async () => {
     const el = document.createElement("halo-update-card") as any;
@@ -440,23 +426,6 @@ describe("Halo update", () => {
     el.shadowRoot.querySelector(".go").click();
     await new Promise((r) => setTimeout(r)); await new Promise((r) => setTimeout(r)); await el.updateComplete;
     expect(el.shadowRoot.querySelector(".st").textContent).toBe("Couldn't check: only an admin can check");
-  });
-  it("asks before restarting", async () => {
-    const el = document.createElement("halo-update-card") as any, calls: unknown[][] = [];
-    const list = [up("off", { title: "EDF", installed_version: "1.5.0", latest_version: "1.5.0" }, "update.edf_update")];
-    el.setConfig({ type: "custom:halo-update-card", entity: "update.edf_update" });
-    el.hass = { ...hassOf(list), callService: async (...a: unknown[]) => { calls.push(a); },
-      callWS: async () => ({ issues: [{ domain: "hacs", issue_id: "restart_required_1", translation_key: "restart_required", translation_placeholders: { name: "EDF" } }] }) };
-    document.body.append(el);
-    await el.updateComplete; await new Promise((r) => setTimeout(r)); await el.updateComplete;
-    const $ = (q: string) => [...el.shadowRoot.querySelectorAll(q)] as HTMLElement[];
-    expect(el.shadowRoot.querySelector(".st").textContent).toBe("1.5.0 installed · restart to load it");
-    $(".go")[0].click(); await el.updateComplete;
-    expect(calls).toEqual([]);
-    expect(el.shadowRoot.querySelector(".st").textContent).toBe("Restart now?");
-    expect($(".go").map((b) => b.textContent)).toEqual(["Cancel", "Restart"]);
-    $(".go")[1].click(); await el.updateComplete;
-    expect(calls).toEqual([["homeassistant", "restart", {}]]);
   });
   it("checks, installs and shows this bundle's own version", async () => {
     const c = await mount("halo-update-card", {}, [up("off", { installed_version: VERSION, latest_version: VERSION })]);
@@ -472,5 +441,35 @@ describe("Halo update", () => {
     await c.update([up("on", { installed_version: VERSION, latest_version: "99.0.0", in_progress: true })]);
     expect(c.$(".go")).toBeNull();
     expect(c.$(".bar")).not.toBeNull();
+  });
+});
+
+describe("NSP entity", () => {
+  const list = () => [ent("sensor.co2", "900", { friendly_name: "Office CO₂", unit_of_measurement: "ppm" }), ent("sensor.t", "21.4", { friendly_name: "Temp", unit_of_measurement: "°C" }),
+    ent("sensor.h", "48", { friendly_name: "Humidity", unit_of_measurement: "%" })];
+  it("reads the value, colour rules, bar and secondary readings", () => {
+    const v = nspEntityView(hassOf(list()), { type: "x", entity: "sensor.co2", bar: "dot", min: 400, max: 1400, target: 1000, colour: "teal",
+      colour_rules: [{ above: 800, colour: "#ff0000" }], secondary: ["sensor.t", { entity: "sensor.h", name: "RH" }] });
+    expect(v).toMatchObject({ layout: "row", name: "Office CO₂", value: "900", unit: "ppm", colour: "#ff0000" });
+    expect(v.bar).toEqual({ style: "dot", frac: 0.5, target: 0.6 });
+    expect(v.secondary).toEqual([{ name: "Temp", value: "21.4", unit: "°C" }, { name: "RH", value: "48", unit: "%" }]);
+    expect(v.graph).toBeUndefined();
+  });
+  it("keeps the bar, graph and extras optional, and one secondary reading on a half tile", () => {
+    const h = hassOf(list());
+    const plain = nspEntityView(h, { type: "x", entity: "sensor.co2" });
+    expect(plain.bar).toBeUndefined();
+    expect(nspEntityView(h, { type: "x", entity: "sensor.co2", bar: true }).bar?.style).toBe("line");
+    expect(nspEntityView(h, { type: "x", entity: "sensor.co2", graph: true }).graph).toBeUndefined(); // no graph on a row
+    expect(nspEntityView(h, { type: "x", entity: "sensor.co2", layout: "tile", graph: true }).graph?.hours).toBe(24);
+    expect(nspEntityView(h, { type: "x", entity: "sensor.co2", layout: "half", secondary: ["sensor.t", "sensor.h"] }).secondary).toHaveLength(1);
+  });
+  it("draws a row with its bar and secondary readings", async () => {
+    const c = await mount("nsp-entity-card", { entity: "sensor.co2", bar: "segments", min: 0, max: 1000, secondary: ["sensor.t"] }, list());
+    expect(c.$(".fig").textContent).toContain("900");
+    expect(c.el.shadowRoot.querySelectorAll(".segs i.on").length).toBe(9);
+    expect(c.$(".sec").textContent).toContain("Temp");
+    c.$("ha-card").dispatchEvent(new PointerEvent("pointerdown", { button: 0 }));
+    c.$("ha-card").dispatchEvent(new PointerEvent("pointerup", { button: 0 }));
   });
 });

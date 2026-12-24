@@ -395,7 +395,7 @@ figures:
 
 ## NSPanel Pro cards
 
-Eight cards for the Sonoff NSPanel Pro's 480 × 480 screen. They are always dark, whatever the theme, and kept light for its processor: flat colours, no blur or looping animation, and a redraw only when one of the card's own entities changes. Leave the height on automatic and they are 104 px tall (NSP Media is 216 px, the same as two small ones and the gap), so four small ones fit the screen with 12 px margins, 8 px gaps and Home Assistant's header hidden.
+Nine cards for the Sonoff NSPanel Pro's 480 × 480 screen. They are always dark, whatever the theme, and kept light for its processor: flat colours, no blur or looping animation, and a redraw only when one of the card's own entities changes. Leave the height on automatic and they are 104 px tall (NSP Media is 216 px, the same as two small ones and the gap), so four small ones fit the screen with 12 px margins, 8 px gaps and Home Assistant's header hidden.
 
 ```yaml
 type: custom:nsp-media-card
@@ -560,6 +560,43 @@ vehicle_icons:
 
 No webhook is needed. Home Assistant's UniFi Protect integration gives each camera with smart detection a Vehicle event entity, and when Protect reads a plate it fires with a `license_plate` attribute. The cars before the card opened come from Home Assistant's history (the last week; set `hours` to change it), so the integration must be recorded, as it is by default. If a car shows in Protect but never here, check that the camera has vehicle detection and licence plate recognition turned on in Protect, and that Home Assistant is up to date: older versions had a "License plate detected" sensor instead, which this card doesn't read.
 
+### NSP Entity
+
+`custom:nsp-entity-card` shows one reading in the NSP style, with the Halo Entity card's options for the value: any entity's state or an attribute, `unit`, `decimals`, `icon` and `name`.
+
+| `layout` | Size | What's in it |
+| --- | --- | --- |
+| `row` (default) | one slot, full width | icon, name and up to three secondary readings on the left, the figure on the right, the bar along the bottom |
+| `tile` | two slots | the figure large, secondary readings top right, the bar under it and the history graph across the bottom |
+| `half` | one slot, half width | name, figure, and a mini graph beside it or the bar under it, plus one secondary reading |
+
+Everything beyond the figure is optional:
+
+- **Bar:** `bar: line`, `segments` (ten battery-style cells) or `dot` (a dot on a scale). It runs from `min` to `max`; leave them out and percentages run 0 to 100, number entities use their own range and anything else 0 to 100. `target` adds a tick, such as a set point.
+- **Graph:** `graph: true` on a tile or half tile draws the last `graph_hours` (default 24, up to 168) of history, ending in a dot at the current reading. `min` and `max` pin its scale too.
+- **Secondary readings:** `secondary` lists other entities, as plain ids or with `name` and `attribute`.
+- **Colour:** `colour` is a palette name (`orange`, `teal`, `blue`, `yellow`…) or any CSS colour, for the icon, bar and graph. `colour_rules` change it by value; the first rule that matches wins.
+- **Actions:** `tap_action` (default more-info), `hold_action` and `double_tap_action`.
+
+The bar slides to each new reading and the graph's end dot moves with it; nothing loops.
+
+```yaml
+type: custom:nsp-entity-card
+entity: sensor.office_co2
+layout: tile
+graph: true
+bar: dot
+min: 400
+max: 1400
+target: 1000
+colour: teal
+colour_rules:
+  - { above: 1000, colour: orange }
+secondary:
+  - sensor.office_temperature
+  - { entity: sensor.office_humidity, name: Humidity }
+```
+
 ### Halo Update
 
 `custom:halo-update-card` keeps one thing up to date from one slot: Halo Cards itself by default, or any update entity you give it, such as an integration from the Marketplace (every repository it installs gets one), an add-on or Home Assistant. Use one card per item.
@@ -580,9 +617,8 @@ name: EDF                        # optional; the update's own title otherwise
 | blue, "1.5.0 is out · you have 1.4.0" | **Update**: install it |
 | blue, "Installing…", with a line along the bottom | (wait) |
 | orange, "0.40.0 installed · this screen runs 0.39.0" (Halo Cards) | **Reload**: this screen loads the new cards |
-| orange, "1.5.0 installed · restart to load it" (an integration) | **Restart**, then **Restart** again to confirm: Home Assistant restarts |
 
-For Halo Cards the card knows which version the screen it's on has loaded, so Reload shows on every screen still running the old cards until each is reloaded; with the Browser Mod integration an **All screens** button refreshes them all at once. For an integration, Restart shows only while the Marketplace's "restart required" notice for it is up in Settings → Repairs, and the card goes back to the green tick once Home Assistant has restarted. Home Assistant, add-ons and ESPHome restart themselves, so they only need Check and Update. Hold the card for the update's details.
+For Halo Cards the card knows which version the screen it's on has loaded, so Reload shows on every screen still running the old cards until each is reloaded; with the Browser Mod integration an **All screens** button refreshes them all at once. The card doesn't restart Home Assistant for you: if an integration's update needs one, Settings → Repairs says so. Hold the card for the update's details.
 
 Checking a Marketplace item needs an admin user; if the screen is signed in as someone else, the card says so.
 

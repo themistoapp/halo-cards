@@ -1,3 +1,4 @@
+import type { NspEntityConfig, NspSecondary } from "./entity-logic";
 import { LitElement, css, html } from "lit";
 import { state } from "lit/decorators.js";
 import type { HomeAssistant } from "../../shared/types";
@@ -135,6 +136,45 @@ export class NspPlatesCardEditor extends NspEditor<NspPlatesConfig> {
   protected schema(): Field[] {
     return [entity("event"), NAME, { name: "count", selector: { number: { min: 1, max: 10, mode: "box" } } }, { name: "plates", selector: { object: {} } },
       { name: "tap_action", selector: { ui_action: {} } }];
+  }
+}
+
+const ENTITY_SECONDARY: Field[] = [
+  { name: "entity", required: true, selector: { entity: {} } },
+  { type: "grid", name: "", schema: [{ name: "name", selector: { text: {} } }, { name: "attribute", selector: { text: {} } }] },
+];
+
+export class NspEntityCardEditor extends NspEditor<NspEntityConfig> {
+  static override styles = [LIST_CSS, css`h4 { margin: 20px 0 0; font-weight: 500; }`];
+  protected override labels: Record<string, string> = {
+    entity: "Entity", attribute: "Attribute instead of the state (optional)", name: "Name (optional)", icon: "Icon (optional)",
+    layout: "Layout", colour: "Colour (orange, teal, blue… or any CSS colour)", unit: "Unit (optional)", decimals: "Decimals",
+    bar: "Progress bar", min: "Min (bar and graph)", max: "Max (bar and graph)", target: "Target tick on the bar (optional)",
+    graph: "History graph (tile and half layouts)", graph_hours: "Graph hours", colour_rules: "Colour rules, e.g. - { above: 800, colour: orange }",
+    tap_action: "Tap (default more-info)", hold_action: "Hold", double_tap_action: "Double tap",
+  };
+  protected schema(): Field[] {
+    return [{ name: "entity", required: true, selector: { entity: {} } }, { name: "attribute", selector: { text: {} } },
+      { type: "grid", name: "", schema: [NAME, { name: "icon", selector: { icon: {} } }] },
+      { type: "grid", name: "", schema: [
+        { name: "layout", selector: { select: { mode: "dropdown", options: [{ value: "row", label: "Row (one slot)" }, { value: "tile", label: "Tile (two slots, room for a graph)" }, { value: "half", label: "Half (one slot, half width)" }] } } },
+        { name: "colour", selector: { text: {} } }] },
+      { type: "grid", name: "", schema: [{ name: "unit", selector: { text: {} } }, { name: "decimals", selector: { number: { min: 0, max: 4, mode: "box" } } }] },
+      { type: "grid", name: "", schema: [
+        { name: "bar", selector: { select: { mode: "dropdown", options: [{ value: "", label: "None" }, { value: "line", label: "Line" }, { value: "segments", label: "Segments" }, { value: "dot", label: "Dot on a scale" }] } } },
+        { name: "target", selector: { number: { mode: "box", step: "any" } } }] },
+      { type: "grid", name: "", schema: [{ name: "min", selector: { number: { mode: "box", step: "any" } } }, { name: "max", selector: { number: { mode: "box", step: "any" } } }] },
+      { type: "grid", name: "", schema: [{ name: "graph", selector: { boolean: {} } }, { name: "graph_hours", selector: { number: { min: 1, max: 168, mode: "box" } } }] },
+      { name: "colour_rules", selector: { object: {} } },
+      { name: "tap_action", selector: { ui_action: {} } }, { name: "hold_action", selector: { ui_action: {} } }];
+  }
+  override render() {
+    if (!this.hass || !this._config) return html``;
+    const cfg = this._config, list = (cfg.secondary ?? []).map((x) => (typeof x === "string" ? { entity: x } : x));
+    return html`${this.form(cfg, this.schema(), (v) => this.emit(clean({ ...cfg, ...v, bar: v.bar || undefined } as NspEntityConfig)))}
+      <h4>Secondary readings (up to three; one on a half tile)</h4>
+      ${rowList(this, list, ENTITY_SECONDARY, (rows) => this.emit(clean({ ...cfg, secondary: rows.length ? rows.map(clean) : undefined })), "Add reading", {} as NspSecondary,
+        { entity: "Entity", name: "Name (optional)", attribute: "Attribute (optional)" })}`;
   }
 }
 

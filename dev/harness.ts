@@ -57,7 +57,7 @@ function states(over: Record<string, ReturnType<typeof e>[1]> = {}) {
       e("sensor.fuel", "32", { unit_of_measurement: "L" }), e("sensor.petrol_range", "312", { unit_of_measurement: "mi" }), e("sensor.petrol_odo", "24310", { unit_of_measurement: "mi" }),
       e("binary_sensor.kitchen_motion", "on", { device_class: "motion" }), e("sensor.kitchen_motion_battery", "14", { unit_of_measurement: "%", device_class: "battery" }), e("switch.kitchen_hold", "off"),
       e("sensor.hall_motion_battery", "82", { unit_of_measurement: "%", device_class: "battery" }), e("switch.hall_hold", "on"),
-      e("lock.m140i", "locked"), e("switch.spa_filter", "on", { friendly_name: "Spa filter" }), e("update.halo_cards_update", "off", { title: "Halo Cards", installed_version: VERSION, latest_version: VERSION }), e("update.halo_new", "on", { title: "Halo Cards", installed_version: VERSION, latest_version: "9.9.0" }), e("update.halo_busy", "on", { title: "Halo Cards", installed_version: VERSION, latest_version: "9.9.0", in_progress: 60 }), e("update.halo_done", "off", { title: "Halo Cards", installed_version: "9.9.0", latest_version: "9.9.0" }), e("update.edf_update", "off", { title: "EDF", friendly_name: "EDF update", installed_version: "1.5.0", latest_version: "1.5.0" }), e("update.octopus_update", "on", { title: "Octopus Energy", installed_version: "13.2.0", latest_version: "13.4.1" }), e("event.driveway_vehicle", new Date(Date.now() - 2 * 60_000).toISOString(), { friendly_name: "Driveway Vehicle", event_type: "vehicle_detected", event_id: "p5", license_plate: "AB12CDE", confidence: 94, attributes: { color: { val: "white", confidence: 90 }, vehicleType: { val: "hatchback", confidence: 88 } } }), e("switch.spa_bubbles", "off", { friendly_name: "Spa bubbles" }), e("lock.spa_panel", "unlocked", { friendly_name: "Spa panel" }), e("device_tracker.m140i", "home"), e("zone.home", "0", { friendly_name: "Home" }),
+      e("lock.m140i", "locked"), e("switch.spa_filter", "on", { friendly_name: "Spa filter" }), e("update.halo_cards_update", "off", { title: "Halo Cards", installed_version: VERSION, latest_version: VERSION }), e("update.halo_new", "on", { title: "Halo Cards", installed_version: VERSION, latest_version: "9.9.0" }), e("update.halo_busy", "on", { title: "Halo Cards", installed_version: VERSION, latest_version: "9.9.0", in_progress: 60 }), e("update.halo_done", "off", { title: "Halo Cards", installed_version: "9.9.0", latest_version: "9.9.0" }), e("sensor.office_co2", "912", { friendly_name: "Office CO₂", unit_of_measurement: "ppm", device_class: "carbon_dioxide", state_class: "measurement" }), e("sensor.office_temp", "21.4", { friendly_name: "Temp", unit_of_measurement: "°C" }), e("sensor.office_humidity", "48", { friendly_name: "Humidity", unit_of_measurement: "%" }), e("sensor.water_tank", "68", { friendly_name: "Water tank", unit_of_measurement: "%" }), e("sensor.water_litres", "340", { friendly_name: "Volume", unit_of_measurement: "L" }), e("update.edf_update", "off", { title: "EDF", friendly_name: "EDF update", installed_version: "1.5.0", latest_version: "1.5.0" }), e("update.octopus_update", "on", { title: "Octopus Energy", installed_version: "13.2.0", latest_version: "13.4.1" }), e("event.driveway_vehicle", new Date(Date.now() - 2 * 60_000).toISOString(), { friendly_name: "Driveway Vehicle", event_type: "vehicle_detected", event_id: "p5", license_plate: "AB12CDE", confidence: 94, attributes: { color: { val: "white", confidence: 90 }, vehicleType: { val: "hatchback", confidence: 88 } } }), e("switch.spa_bubbles", "off", { friendly_name: "Spa bubbles" }), e("lock.spa_panel", "unlocked", { friendly_name: "Spa panel" }), e("device_tracker.m140i", "home"), e("zone.home", "0", { friendly_name: "Home" }),
       e("sensor.van_soc", "64", { unit_of_measurement: "%" }), e("sensor.van_range", "148", { unit_of_measurement: "mi" }), e("sensor.van_odo", "18902", { unit_of_measurement: "mi" }),
       e("binary_sensor.van_charging", "on"), e("device_tracker.van", "depot"),
       e("scene.movie", "2026-10-12T19:00:00Z", { friendly_name: "Movie", icon: "mdi:movie-open" }), e("scene.relax", "2026-10-12T18:00:00Z", { friendly_name: "Relax", icon: "mdi:sofa" }),
@@ -97,7 +97,7 @@ function states(over: Record<string, ReturnType<typeof e>[1]> = {}) {
 }
 
 const shape: Record<string, (x: number) => number> = {
-  "sensor.solar_power": (x) => Math.max(0, Math.sin(x * Math.PI)) * 1100, "sensor.soc": (x) => 30 + x * 32,
+  "sensor.office_co2": (x) => 620 + 180 * Math.sin(x * 12) + (x > 0.55 && x < 0.72 ? 260 : 0), "sensor.solar_power": (x) => Math.max(0, Math.sin(x * Math.PI)) * 1100, "sensor.soc": (x) => 30 + x * 32,
   "sensor.battery_power": (x) => 200 + Math.sin(x * 9) * 150, "sensor.grid_power": (x) => 900 - x * 300 + Math.sin(x * 12) * 120,
   "sensor.home_power": (x) => 1400 + Math.sin(x * 7) * 500,
 };
@@ -183,7 +183,6 @@ function makeHass(dark: boolean, over = {}): HomeAssistant {
     async callApi(_m: string, path: string) { return calendarEvents(path.split("?")[0].replace("calendars/", "")); },
     async callWS(m: { type?: string; statistic_ids?: string[]; start_time?: string }) {
       if (m?.type === "energy/solar_forecast") return solarForecast();
-      if (m?.type === "repairs/list_issues") return { issues: [{ domain: "hacs", issue_id: "restart_required_1_edf", translation_key: "restart_required", translation_placeholders: { name: "EDF" } }] };
       if (m?.type === "history/history_during_period") {
         const ago = (min: number) => (Date.now() - min * 60_000) / 1000;
         const row = (p: string, min: number, id: string, color: string, vehicleType: string) => ({ s: new Date(ago(min) * 1000).toISOString(), a: { license_plate: p, event_id: id, attributes: { color: { val: color, confidence: 90 }, vehicleType: { val: vehicleType, confidence: 88 } } }, lu: ago(min) });
@@ -497,6 +496,13 @@ const SCENES: Record<string, Scene> = {
   "nsp-plates": { w: 456, dark: true, tiles: [
     { ...nsp("plates", { entity: "event.driveway_vehicle", plates: { "AB12 CDE": "Sam’s car", "CD34 EFG": "Mum", "GH56 JKL": "Ocado van" } }, 4), col: 1, row: 1, c: 12 },
     { ...nsp("plates", { entity: "event.driveway_vehicle", count: 3, plates: { "AB12 CDE": "Sam’s car" } }, 3), col: 1, row: 5, c: 6 },
+  ] },
+  "nsp-entity": { w: 456, dark: true, tiles: [
+    { tag: "nsp-entity-card", cfg: { type: "custom:nsp-entity-card", entity: "sensor.office_co2", bar: "line", min: 400, max: 1400, colour_rules: [{ above: 800, colour: "orange" }], secondary: ["sensor.office_temp", "sensor.office_humidity"] }, r: 2, col: 1, row: 1, c: 12 },
+    { tag: "nsp-entity-card", cfg: { type: "custom:nsp-entity-card", entity: "sensor.office_co2", bar: "dot", min: 400, max: 1400, target: 1000, colour: "teal", secondary: ["sensor.office_temp"] }, r: 2, col: 1, row: 3, c: 12 },
+    { tag: "nsp-entity-card", cfg: { type: "custom:nsp-entity-card", entity: "sensor.office_co2", layout: "tile", graph: true, colour_rules: [{ above: 800, colour: "orange" }], secondary: ["sensor.office_temp", "sensor.office_humidity"] }, r: 4, col: 1, row: 5, c: 12 },
+    { tag: "nsp-entity-card", cfg: { type: "custom:nsp-entity-card", entity: "sensor.solar_power", layout: "half", graph: true, colour: "yellow", name: "Solar", secondary: ["sensor.office_temp"] }, r: 2, col: 1, row: 9, c: 6 },
+    { tag: "nsp-entity-card", cfg: { type: "custom:nsp-entity-card", entity: "sensor.water_tank", layout: "half", bar: "segments", colour: "teal", icon: "mdi:water", secondary: ["sensor.water_litres"] }, r: 2, col: 7, row: 9, c: 6 },
   ] },
   "nsp-update": { w: 456, dark: true, tiles: [
     { tag: "halo-update-card", cfg: { type: "custom:halo-update-card" }, r: 2, col: 1, row: 1, c: 12 },

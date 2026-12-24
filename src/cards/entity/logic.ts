@@ -173,7 +173,7 @@ export function readValue(hass: HomeAssistant, s: HassEntity | undefined, row: V
   return { value: text, unit: row.unit ?? "", available: true };
 }
 
-function iconFor(s: HassEntity | undefined, row: HaloEntityConfig): { icon: string; stateIcon: boolean } {
+export function iconFor(s: HassEntity | undefined, row: HaloEntityConfig): { icon: string; stateIcon: boolean } {
   if (row.icon) return { icon: row.icon, stateIcon: false };
   const domain = row.entity.split(".")[0];
   const byAttr = row.attribute ? ATTR_ICON.find(([re]) => re.test(row.attribute!))?.[1] : undefined;
