@@ -1,4 +1,4 @@
-import type { NspEntityConfig, NspSecondary } from "./entity-logic";
+import type { NspEntityConfig, NspMarker, NspSecondary } from "./entity-logic";
 import { LitElement, css, html } from "lit";
 import { state } from "lit/decorators.js";
 import type { HomeAssistant } from "../../shared/types";
@@ -144,6 +144,12 @@ const ENTITY_SECONDARY: Field[] = [
   { type: "grid", name: "", schema: [{ name: "name", selector: { text: {} } }, { name: "attribute", selector: { text: {} } }] },
 ];
 
+const ENTITY_MARKER: Field[] = [
+  { type: "grid", name: "", schema: [{ name: "entity", selector: { entity: {} } }, { name: "value", selector: { number: { mode: "box", step: "any" } } }] },
+  { type: "grid", name: "", schema: [{ name: "name", selector: { text: {} } }, { name: "colour", selector: { text: {} } },
+    { name: "zone", selector: { select: { mode: "dropdown", options: [{ value: "", label: "No zone" }, { value: "below", label: "Hatch below" }, { value: "above", label: "Hatch above" }] } } }] },
+];
+
 export class NspEntityCardEditor extends NspEditor<NspEntityConfig> {
   static override styles = [LIST_CSS, css`h4 { margin: 20px 0 0; font-weight: 500; }`];
   protected override labels: Record<string, string> = {
@@ -174,7 +180,10 @@ export class NspEntityCardEditor extends NspEditor<NspEntityConfig> {
     return html`${this.form(cfg, this.schema(), (v) => this.emit(clean({ ...cfg, ...v, bar: v.bar || undefined } as NspEntityConfig)))}
       <h4>Secondary readings (up to three; one on a half tile)</h4>
       ${rowList(this, list, ENTITY_SECONDARY, (rows) => this.emit(clean({ ...cfg, secondary: rows.length ? rows.map(clean) : undefined })), "Add reading", {} as NspSecondary,
-        { entity: "Entity", name: "Name (optional)", attribute: "Attribute (optional)" })}`;
+        { entity: "Entity", name: "Name (optional)", attribute: "Attribute (optional)" })}
+      <h4>Markers on the bar (optional)</h4>
+      ${rowList(this, cfg.markers ?? [], ENTITY_MARKER, (rows) => this.emit(clean({ ...cfg, markers: rows.length ? rows.map((r) => clean({ ...r, zone: r.zone || undefined })) : undefined })), "Add marker", {} as NspMarker,
+        { entity: "Entity (or a fixed value)", value: "Fixed value", name: "Name (optional)", colour: "Colour (default grey)", zone: "Zone" })}`;
   }
 }
 

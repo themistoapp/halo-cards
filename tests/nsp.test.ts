@@ -451,7 +451,7 @@ describe("NSP entity", () => {
     const v = nspEntityView(hassOf(list()), { type: "x", entity: "sensor.co2", bar: "dot", min: 400, max: 1400, target: 1000, colour: "teal",
       colour_rules: [{ above: 800, colour: "#ff0000" }], secondary: ["sensor.t", { entity: "sensor.h", name: "RH" }] });
     expect(v).toMatchObject({ layout: "row", name: "Office CO₂", value: "900", unit: "ppm", colour: "#ff0000" });
-    expect(v.bar).toEqual({ style: "dot", frac: 0.5, target: 0.6 });
+    expect(v.bar).toEqual({ style: "dot", frac: 0.5, target: 0.6, markers: [], zones: [] });
     expect(v.secondary).toEqual([{ name: "Temp", value: "21.4", unit: "°C" }, { name: "RH", value: "48", unit: "%" }]);
     expect(v.graph).toBeUndefined();
   });
@@ -463,6 +463,19 @@ describe("NSP entity", () => {
     expect(nspEntityView(h, { type: "x", entity: "sensor.co2", graph: true }).graph).toBeUndefined(); // no graph on a row
     expect(nspEntityView(h, { type: "x", entity: "sensor.co2", layout: "tile", graph: true }).graph?.hours).toBe(24);
     expect(nspEntityView(h, { type: "x", entity: "sensor.co2", layout: "half", secondary: ["sensor.t", "sensor.h"] }).secondary).toHaveLength(1);
+  });
+  it("puts markers on the bar, from entities or fixed values, with zones below and above", async () => {
+    const l = [ent("sensor.bat", "64", { unit_of_measurement: "%" }), ent("number.min", "10"), ent("number.max", "90"), ent("number.res", "30")];
+    const cfg = { type: "x", entity: "sensor.bat", bar: "segments" as const, markers: [{ entity: "number.min", zone: "below" as const }, { entity: "number.res", colour: "#0000ff" },
+      { entity: "number.max", zone: "above" as const }, { value: 50 }, { entity: "number.missing" }] };
+    const b = nspEntityView(hassOf(l), cfg).bar!;
+    expect(b.markers.map((m) => [m.frac, m.colour])).toEqual([[0.1, "#b9b9bb"], [0.3, "#0000ff"], [0.9, "#b9b9bb"], [0.5, "#b9b9bb"]]);
+    expect(b.zones).toEqual([{ from: 0, to: 0.1 }, { from: 0.9, to: 1 }]);
+    const c = await mount("nsp-entity-card", cfg, l);
+    expect(c.el.shadowRoot.querySelectorAll(".mk").length).toBe(4);
+    expect(c.el.shadowRoot.querySelectorAll(".segs i.z").length).toBe(2);
+    await c.update([ent("sensor.bat", "64", { unit_of_measurement: "%" }), ent("number.min", "20"), ent("number.max", "90"), ent("number.res", "30")]);
+    expect((c.el.shadowRoot.querySelector(".mk") as HTMLElement).style.left).toBe("20.0%");
   });
   it("draws a row with its bar and secondary readings", async () => {
     const c = await mount("nsp-entity-card", { entity: "sensor.co2", bar: "segments", min: 0, max: 1000, secondary: ["sensor.t"] }, list());

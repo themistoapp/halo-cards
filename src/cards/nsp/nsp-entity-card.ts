@@ -62,22 +62,28 @@ export class NspEntityCard extends NspCard<NspEntityConfig> {
     .half .bar { margin-top: auto; padding-bottom: 4px; }
 
     /* Bars */
-    .line { height: 4px; border-radius: 2px; background: var(--track); overflow: hidden; }
+    .bar { position: relative; }
+    .zn { position: absolute; top: 0; bottom: 0; background: repeating-linear-gradient(135deg, rgba(20,20,21,.75) 0 2px, transparent 2px 4.5px); pointer-events: none; }
+    .mk { position: absolute; top: -4px; width: 2px; height: 12px; margin-left: -1px; border-radius: 1px; background: var(--m); transition: left .6s ease-out; }
+    .segs .mk { top: -4px; height: 14px; }
+    .dot .mk { top: 1px; height: 12px; }
+    .line { height: 4px; }
+    .line .tr { position: relative; height: 100%; border-radius: 2px; background: var(--track); overflow: hidden; }
     .line i { display: block; height: 100%; border-radius: 2px; background: var(--c); transition: width .6s ease-out; }
     .segs { display: flex; gap: 3px; }
-    .segs i { flex: 1; height: 6px; border-radius: 1.5px; background: #3a3a3c; transition: background-color .3s; }
-    .segs i.on { background: var(--c); }
+    .segs i { flex: 1; height: 6px; border-radius: 1.5px; background-color: #3a3a3c; transition: background-color .3s; }
+    .segs i.on { background-color: var(--c); }
+    .segs i.z { background-image: repeating-linear-gradient(135deg, rgba(20,20,21,.75) 0 2px, transparent 2px 4.5px); }
     .dot { position: relative; height: 14px; }
     .dot::before { content: ""; position: absolute; top: 6px; left: 0; right: 0; height: 2px; border-radius: 1px; background: var(--track); }
     .dot .tk { position: absolute; top: 2px; width: 1.5px; height: 10px; margin-left: -.75px; background: var(--quiet); }
     .dot .kn { position: absolute; top: 2px; width: 10px; height: 10px; margin-left: -5px; border-radius: 5px; background: var(--c); transition: left .6s ease-out; }
-    .line .tk { display: none; }
 
     /* Graph */
     .g { position: relative; }
     .g svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
     .g .end { position: absolute; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 3px; background: var(--c); transition: top .6s ease-out; }
-    @media (prefers-reduced-motion: reduce) { .line i, .segs i, .dot .kn, .g .end { transition: none; } }
+    @media (prefers-reduced-motion: reduce) { .line i, .segs i, .dot .kn, .g .end, .mk { transition: none; } }
   `];
 
   static getConfigElement() { return document.createElement("nsp-entity-card-editor"); }
@@ -146,13 +152,16 @@ export class NspEntityCard extends NspCard<NspEntityConfig> {
     const b = v.bar;
     if (!b) return nothing;
     const pct = (f: number) => `${(f * 100).toFixed(1)}%`;
+    const inZone = (f: number) => b.zones.some((z) => f > z.from && f < z.to);
+    const zones = b.style === "segments" ? nothing : b.zones.map((z) => html`<span class="zn" style=${`left:${pct(z.from)};width:${pct(z.to - z.from)}`}></span>`);
+    const marks = b.markers.map((m) => html`<span class="mk" style=${`left:${pct(m.frac)};--m:${m.colour}`} title=${m.name ?? ""}></span>`);
     if (b.style === "segments") {
       const on = Math.round(b.frac * 10);
-      return html`<div class="bar segs">${Array.from({ length: 10 }, (_, i) => html`<i class=${i < on ? "on" : ""}></i>`)}</div>`;
+      return html`<div class="bar segs">${Array.from({ length: 10 }, (_, i) => html`<i class=${`${i < on ? "on" : ""} ${inZone((i + 0.5) / 10) ? "z" : ""}`}></i>`)}${marks}</div>`;
     }
     if (b.style === "dot")
-      return html`<div class="bar dot">${b.target !== undefined ? html`<span class="tk" style=${`left:${pct(b.target)}`}></span>` : nothing}<span class="kn" style=${`left:${pct(b.frac)}`}></span></div>`;
-    return html`<div class="bar line"><i style=${`width:${pct(b.frac)}`}></i></div>`;
+      return html`<div class="bar dot">${zones}${b.target !== undefined ? html`<span class="tk" style=${`left:${pct(b.target)}`}></span>` : nothing}${marks}<span class="kn" style=${`left:${pct(b.frac)}`}></span></div>`;
+    return html`<div class="bar line"><div class="tr"><i style=${`width:${pct(b.frac)}`}></i>${zones}</div>${marks}</div>`;
   }
 
   private _graph(v: NspEntityView) {

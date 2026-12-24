@@ -6,6 +6,11 @@ import { defaultScale, gaugeRange, iconFor, matchRule, pretty, readValue, type C
 
 export type NspEntityLayout = "row" | "tile" | "half";
 export type NspBarStyle = "line" | "segments" | "dot";
+/**
+ * A set point on the bar: from an entity (or one of its attributes) or a fixed `value`. `zone` hatches the bar below
+ * or above it, such as under a battery's minimum and over its maximum charge.
+ */
+export interface NspMarker { entity?: string; attribute?: string; value?: number; name?: string; colour?: string; zone?: "below" | "above" }
 export interface NspSecondary { entity: string; attribute?: string; name?: string; unit?: string; decimals?: number }
 
 export interface NspEntityConfig extends ActionSet {
@@ -27,6 +32,8 @@ export interface NspEntityConfig extends ActionSet {
   max?: number;
   /** A tick on the bar, such as a target. */
   target?: number;
+  /** Ticks at set points, and optionally a hatched zone below or above one. */
+  markers?: NspMarker[];
   /** The history graph, off unless set (tile and half layouts). */
   graph?: boolean;
   graph_hours?: number;
@@ -44,7 +51,7 @@ export interface NspEntityView {
   icon: string;
   stateIcon: boolean;
   colour: string;
-  bar?: { style: NspBarStyle; frac: number; target?: number };
+  bar?: { style: NspBarStyle; frac: number; target?: number; markers: { frac: number; colour: string; name?: string }[]; zones: { from: number; to: number }[] };
   graph?: { hours: number; scale: GraphScale };
   secondary: { name: string; value: string; unit: string }[];
 }
@@ -57,7 +64,9 @@ export const barStyleOf = (b: NspEntityConfig["bar"]): NspBarStyle | undefined =
   b === true ? "line" : b === "line" || b === "segments" || b === "dot" ? b : undefined;
 export const secondaryList = (cfg: NspEntityConfig): NspSecondary[] =>
   (cfg.secondary ?? []).map((x) => (typeof x === "string" ? { entity: x } : x)).filter((x) => x?.entity).slice(0, layoutOf(cfg) === "half" ? 1 : 3);
-export const nspEntityWatched = (cfg: NspEntityConfig) => [cfg.entity, ...secondaryList(cfg).map((x) => x.entity)];
+export const nspEntityWatched = (cfg: NspEntityConfig) =>
+  [cfg.entity, ...secondaryList(cfg).map((x) => x.entity), ...(cfg.markers ?? []).map((m) => m.entity).filter((e): e is string => !!e)];
+const MARKER_GREY = "#b9b9bb";
 
 export function nspEntityView(hass: HomeAssistant, cfg: NspEntityConfig): NspEntityView {
   const s = hass.states[cfg.entity], layout = layoutOf(cfg);
@@ -72,7 +81,16 @@ export function nspEntityView(hass: HomeAssistant, cfg: NspEntityConfig): NspEnt
   if (style && num !== undefined) {
     const [lo, hi] = gaugeRange({ type: "", entity: cfg.entity, gauge_min: cfg.min, gauge_max: cfg.max } as HaloEntityConfig, s, unit);
     const at = (n: number) => clamp01((n - lo) / (hi - lo || 1));
-    bar = { style, frac: at(num), target: cfg.target === undefined ? undefined : at(cfg.target) };
+    const markers: NonNullable<NspEntityView["bar"]>["markers"] = [], zones: NonNullable<NspEntityView["bar"]>["zones"] = [];
+    for (const m of cfg.markers ?? []) {
+      const n = m.entity ? readValue(hass, hass.states[m.entity], { entity: m.entity, attribute: m.attribute }).num : typeof m.value === "number" ? m.value : undefined;
+      if (n === undefined) continue;
+      const f = at(n);
+      markers.push({ frac: f, colour: chartColour(m.colour, true) ?? MARKER_GREY, name: m.name });
+      if (m.zone === "below" && f > 0) zones.push({ from: 0, to: f });
+      if (m.zone === "above" && f < 1) zones.push({ from: f, to: 1 });
+    }
+    bar = { style, frac: at(num), target: cfg.target === undefined ? undefined : at(cfg.target), markers, zones };
   }
   const hours = Math.max(1, Math.min(168, Math.round(cfg.graph_hours ?? 24)));
   const graph = cfg.graph && layout !== "row" && !cfg.attribute && s && num !== undefined

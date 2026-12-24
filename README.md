@@ -573,6 +573,7 @@ No webhook is needed. Home Assistant's UniFi Protect integration gives each came
 Everything beyond the figure is optional:
 
 - **Bar:** `bar: line`, `segments` (ten battery-style cells) or `dot` (a dot on a scale). It runs from `min` to `max`; leave them out and percentages run 0 to 100, number entities use their own range and anything else 0 to 100. `target` adds a tick, such as a set point.
+- **Markers:** `markers` puts ticks on the bar at set points, each from an `entity` (or its `attribute`) or a fixed `value`, so they follow changes such as a battery's charge limits. Each takes an optional `name` and `colour` (default grey), and `zone: below` or `zone: above` hatches the bar under or over it, leaving the usable range clear.
 - **Graph:** `graph: true` on a tile or half tile draws the last `graph_hours` (default 24, up to 168) of history, ending in a dot at the current reading. `min` and `max` pin its scale too.
 - **Secondary readings:** `secondary` lists other entities, as plain ids or with `name` and `attribute`.
 - **Colour:** `colour` is a palette name (`orange`, `teal`, `blue`, `yellow`…) or any CSS colour, for the icon, bar and graph. `colour_rules` change it by value; the first rule that matches wins.
@@ -595,6 +596,17 @@ colour_rules:
 secondary:
   - sensor.office_temperature
   - { entity: sensor.office_humidity, name: Humidity }
+```
+
+```yaml
+type: custom:nsp-entity-card
+entity: sensor.ecoflow_battery_level
+bar: segments
+colour: green
+markers:
+  - { entity: number.ecoflow_min_discharge_level, name: Min, zone: below }
+  - { entity: number.ecoflow_backup_reserve_level, name: Reserve, colour: blue }
+  - { entity: number.ecoflow_max_charge_level, name: Max, zone: above }
 ```
 
 ### Halo Update
