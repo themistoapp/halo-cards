@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "../src/index";
 import { buildMedia } from "../src/cards/media/logic";
-import { batteryText, lightTile, mediaLine, motionText, partAction, presetsOf, thermoButton, thermoView } from "../src/cards/nsp/logic";
+import { batteryText, lightTile, mediaLine, motionText, partAction, plateAgo, plateHit, plateRows, presetsOf, thermoButton, thermoView } from "../src/cards/nsp/logic";
 import { FITTING_NAMES, LIGHT_ICONS, fittingOf, glowStrength } from "../src/cards/nsp/light-icons";
 import { buildThermostat } from "../src/cards/thermostat/logic";
 import { ent, hassOf } from "./helpers";
@@ -313,5 +313,55 @@ describe("NSP editors", () => {
     const c = await mount("nsp-light-presets-card-editor", { scenes: ["scene.a"] }, []);
     c.$(".add").click(); await c.el.updateComplete;
     expect(c.all(".row")).toHaveLength(2);
+  });
+});
+
+describe("NSP plates", () => {
+  const cam = "event.driveway_vehicle";
+  const fire = (plate: string | undefined, at: string, id: string) => ent(cam, at, { friendly_name: "Driveway Vehicle", event_type: "vehicle_detected", event_id: id, license_plate: plate, confidence: 90 });
+  const cfg = { type: "x", entity: cam, plates: { "ab12 cde": "Sam’s car", "CD34EFG": "Mum" } };
+  it("reads plates, matches names whatever the spacing, and keeps one row per event", () => {
+    const h = (p: string, t: number, id: string) => plateHit(cam, { state: new Date(t).toISOString(), attributes: { license_plate: p, event_id: id } })!;
+    expect(plateHit(cam, { state: "2026-12-24T10:00:00Z", attributes: { event_type: "vehicle_detected" } })).toBeUndefined();
+    const rows = plateRows([h("AB12CDE", 1000, "a"), h("yk19wxz", 3000, "b"), h("YK19WXZ", 3000, "b"), h("CD34 EFG", 2000, "c"), h("ZZ1", 4000, "d")], cfg);
+    expect(rows.map((r) => [r.plate, r.name, r.known])).toEqual([["ZZ1", undefined, false], ["YK19 WXZ", undefined, false], ["CD34EFG", "Mum", true], ["AB12 CDE", "Sam’s car", true]]);
+    expect(plateRows([h("AB12CDE", 1, "a"), h("CD34EFG", 2, "b")], { ...cfg, count: 1 })).toHaveLength(1);
+    expect(plateRows([], { type: "x", plates: [{ plate: "AB12CDE", name: "Van" }] })).toEqual([]);
+  });
+  it("says how long ago", () => {
+    const now = new Date(2026, 11, 24, 15, 0).getTime();
+    expect(plateAgo(now - 20_000, now)).toBe("Now");
+    expect(plateAgo(now - 12 * 60_000, now)).toBe("12 min");
+    expect(plateAgo(now - 3 * 3600_000, now)).toBe("3 h");
+    expect(plateAgo(new Date(2026, 11, 23, 22, 0).getTime(), now)).toBe("Yesterday");
+  });
+  it("lists the history newest first, yellow for known plates, and lights up a new car once", async () => {
+    const el = document.createElement("nsp-plates-card") as any;
+    const t = (m: number) => new Date(Date.now() - m * 60_000).toISOString();
+    const hist = { [cam]: [
+      { s: t(300), a: { license_plate: "AB12CDE", event_id: "e1" }, lu: Date.now() / 1000 - 18000 },
+      { s: t(40), a: { license_plate: "YK19WXZ", event_id: "e2" }, lu: Date.now() / 1000 - 2400 },
+    ] };
+    let asked: any;
+    const hass = (l: ReturnType<typeof ent>[]) => ({ ...hassOf(l), callWS: async (m: unknown) => { asked = m; return hist; } });
+    el.setConfig({ ...cfg, type: "custom:nsp-plates-card" });
+    el.hass = hass([fire("YK19WXZ", t(40), "e2")]);
+    document.body.append(el);
+    await el.updateComplete; await new Promise((r) => setTimeout(r)); await el.updateComplete;
+    expect(asked).toMatchObject({ type: "history/history_during_period", entity_ids: [cam], no_attributes: false });
+    const rows = () => [...el.shadowRoot.querySelectorAll(".r")] as HTMLElement[];
+    expect(el.shadowRoot.querySelector(".hd .n").textContent).toBe("Driveway");
+    expect(rows().map((r) => r.querySelector(".p")!.textContent + "|" + r.querySelector(".nm")!.textContent + "|" + r.querySelector(".t")!.textContent))
+      .toEqual(["YK19 WXZ|Unknown|40 min", "AB12 CDE|Sam’s car|5 h"]);
+    expect(rows()[1].className).toContain("k");
+    expect(el.shadowRoot.querySelector(".new")).toBeNull();
+    el.hass = hass([fire("CD34EFG", t(0), "e3")]);
+    await el.updateComplete;
+    expect(rows()[0].className).toMatch(/k.*new/);
+    expect(rows()[0].querySelector(".nm")!.textContent).toBe("Mum");
+    expect(rows()).toHaveLength(3);
+  });
+  it("needs an entity", () => {
+    expect(() => (document.createElement("nsp-plates-card") as any).setConfig({ type: "x" })).toThrow();
   });
 });

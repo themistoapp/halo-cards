@@ -4,7 +4,7 @@ import type { HomeAssistant } from "../../shared/types";
 import { favouritesOf } from "../media/logic";
 import { allRowsOf, type SceneRow } from "../scenes/logic";
 import { FITTING_NAMES, LIGHT_ICONS } from "./light-icons";
-import { HEADER_PARTS, THERMO_ICONS, allLightRowsOf, isRoom, type NspThermoButton, type NspThermostatConfig, type NspLightConfig, type NspLightPresetsConfig, type NspLightRow, type NspMediaPresetsConfig } from "./logic";
+import { HEADER_PARTS, THERMO_ICONS, allLightRowsOf, isRoom, type NspThermoButton, type NspThermostatConfig, type NspLightConfig, type NspLightPresetsConfig, type NspLightRow, type NspMediaPresetsConfig, type NspPlatesConfig } from "./logic";
 
 type Field = { name: string; required?: boolean; selector?: unknown; type?: string; schema?: Field[]; title?: string; flatten?: boolean };
 const entity = (domain: string | string[]): Field => ({ name: "entity", required: true, selector: { entity: { domain } } });
@@ -124,6 +124,14 @@ const THERMO_BUTTON: Field[] = [
   { name: "colour", selector: { select: { mode: "dropdown", custom_value: true, options: ["blue", "orange", "green", "red", "white"] } } },
   { type: "expandable", name: "", flatten: true, title: "Tap and hold", schema: [{ name: "tap_action", selector: { ui_action: {} } }, { name: "hold_action", selector: { ui_action: {} } }] },
 ];
+
+export class NspPlatesCardEditor extends NspEditor<NspPlatesConfig> {
+  protected override labels = { entity: "Plate camera's Vehicle event entity", name: "Heading (optional)", count: "Cars to list", plates: "Plates you know, one per line as  AB12 CDE: Sam's car", tap_action: "Tap a row" };
+  protected schema(): Field[] {
+    return [entity("event"), NAME, { name: "count", selector: { number: { min: 1, max: 10, mode: "box" } } }, { name: "plates", selector: { object: {} } },
+      { name: "tap_action", selector: { ui_action: {} } }];
+  }
+}
 
 export class NspThermostatCardEditor extends NspEditor<NspThermostatConfig> {
   static override styles = [LIST_CSS, css`h4 { margin: 20px 0 0; font-weight: 500; }`];

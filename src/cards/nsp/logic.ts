@@ -238,3 +238,68 @@ export function batteryText(s: HassEntity | undefined): { text: string; pct: num
   const pct = Math.max(0, Math.min(100, Math.round(v)));
   return { text: `${pct}%`, pct, low: pct < 20 };
 }
+
+// --- Number plates ---
+
+export interface NspPlatesConfig {
+  type: string;
+  /** A UniFi Protect camera's "Vehicle" event entity; `entities` adds more cameras. */
+  entity?: string;
+  entities?: string[];
+  name?: string;
+  /** How many cars to list (default 5). */
+  count?: number;
+  /** How far back to look in the history when the card loads, in hours (default 168, a week). */
+  hours?: number;
+  /** Plates you know, as `AB12 CDE: Sam's car`. Spaces and case are ignored when matching. */
+  plates?: Record<string, string> | { plate: string; name?: string }[];
+  tap_action?: ActionConfig;
+}
+export interface PlateHit { id: string; t: number; plate: string; camera: string }
+export interface PlateRow { id: string; t: number; plate: string; name?: string; known: boolean; camera: string }
+
+export const normPlate = (s: unknown) => String(s ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+/** UK plates read without their space ("AB12CDE") get it back. */
+export const ukPlate = (p: string) => p.replace(/^([A-Z]{2}\d{2})([A-Z]{3})$/, "$1 $2");
+
+export const plateEntities = (c: NspPlatesConfig) => [...new Set([c.entity, ...(c.entities ?? [])].filter((e): e is string => !!e))];
+
+export function knownPlates(c: NspPlatesConfig): Map<string, { label: string; name: string }> {
+  const list = Array.isArray(c.plates) ? c.plates.map((p) => [p?.plate, p?.name] as const) : Object.entries(c.plates ?? {});
+  const out = new Map<string, { label: string; name: string }>();
+  for (const [p, n] of list) { const k = normPlate(p); if (k) out.set(k, { label: String(p).toUpperCase().trim(), name: String(n ?? "").trim() || ukPlate(k) }); }
+  return out;
+}
+
+/** One reading of a vehicle event entity, from the live state or a history row. Readings without a plate are skipped. */
+export function plateHit(camera: string, s: { state?: string; attributes?: Record<string, unknown> } | undefined, fallbackMs?: number): PlateHit | undefined {
+  const a = s?.attributes ?? {};
+  const plate = normPlate(a.license_plate);
+  if (!plate) return undefined;
+  const t = [s?.state, a.clock_best_wall].map((x) => Date.parse(String(x ?? ""))).find((x) => Number.isFinite(x)) ?? fallbackMs ?? 0;
+  return { id: String(a.event_id ?? `${camera}@${t}`), t, plate, camera };
+}
+
+/** Newest first, one row per Protect event (a later reading of the same event replaces the earlier). */
+export function plateRows(hits: Iterable<PlateHit>, c: NspPlatesConfig): PlateRow[] {
+  const byId = new Map<string, PlateHit>();
+  for (const h of hits) byId.set(h.id, h);
+  const known = knownPlates(c);
+  return [...byId.values()].sort((a, b) => b.t - a.t).slice(0, Math.max(1, c.count ?? 5)).map((h) => {
+    const k = known.get(h.plate);
+    return { id: h.id, t: h.t, camera: h.camera, plate: k?.label ?? ukPlate(h.plate), name: k?.name, known: !!k };
+  });
+}
+
+/** "Now", "12 min", "3 h", "Yesterday", "Mon", then "12 Dec". */
+export function plateAgo(t: number, now = Date.now()): string {
+  const mins = Math.floor((now - t) / 60_000);
+  if (mins < 1) return "Now";
+  if (mins < 60) return `${mins} min`;
+  const d = new Date(t), today = new Date(now);
+  const days = Math.round((new Date(today.toDateString()).getTime() - new Date(d.toDateString()).getTime()) / 86_400_000);
+  if (days === 0) return `${Math.floor(mins / 60)} h`;
+  if (days === 1) return "Yesterday";
+  if (days < 7) return d.toLocaleDateString(undefined, { weekday: "short" });
+  return d.toLocaleDateString(undefined, { day: "numeric", month: "short" });
+}

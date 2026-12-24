@@ -56,7 +56,7 @@ function states(over: Record<string, ReturnType<typeof e>[1]> = {}) {
       e("sensor.fuel", "32", { unit_of_measurement: "L" }), e("sensor.petrol_range", "312", { unit_of_measurement: "mi" }), e("sensor.petrol_odo", "24310", { unit_of_measurement: "mi" }),
       e("binary_sensor.kitchen_motion", "on", { device_class: "motion" }), e("sensor.kitchen_motion_battery", "14", { unit_of_measurement: "%", device_class: "battery" }), e("switch.kitchen_hold", "off"),
       e("sensor.hall_motion_battery", "82", { unit_of_measurement: "%", device_class: "battery" }), e("switch.hall_hold", "on"),
-      e("lock.m140i", "locked"), e("switch.spa_filter", "on", { friendly_name: "Spa filter" }), e("switch.spa_bubbles", "off", { friendly_name: "Spa bubbles" }), e("lock.spa_panel", "unlocked", { friendly_name: "Spa panel" }), e("device_tracker.m140i", "home"), e("zone.home", "0", { friendly_name: "Home" }),
+      e("lock.m140i", "locked"), e("switch.spa_filter", "on", { friendly_name: "Spa filter" }), e("event.driveway_vehicle", new Date(Date.now() - 2 * 60_000).toISOString(), { friendly_name: "Driveway Vehicle", event_type: "vehicle_detected", event_id: "p5", license_plate: "AB12CDE", confidence: 94 }), e("switch.spa_bubbles", "off", { friendly_name: "Spa bubbles" }), e("lock.spa_panel", "unlocked", { friendly_name: "Spa panel" }), e("device_tracker.m140i", "home"), e("zone.home", "0", { friendly_name: "Home" }),
       e("sensor.van_soc", "64", { unit_of_measurement: "%" }), e("sensor.van_range", "148", { unit_of_measurement: "mi" }), e("sensor.van_odo", "18902", { unit_of_measurement: "mi" }),
       e("binary_sensor.van_charging", "on"), e("device_tracker.van", "depot"),
       e("scene.movie", "2026-10-12T19:00:00Z", { friendly_name: "Movie", icon: "mdi:movie-open" }), e("scene.relax", "2026-10-12T18:00:00Z", { friendly_name: "Relax", icon: "mdi:sofa" }),
@@ -182,6 +182,11 @@ function makeHass(dark: boolean, over = {}): HomeAssistant {
     async callApi(_m: string, path: string) { return calendarEvents(path.split("?")[0].replace("calendars/", "")); },
     async callWS(m: { type?: string; statistic_ids?: string[]; start_time?: string }) {
       if (m?.type === "energy/solar_forecast") return solarForecast();
+      if (m?.type === "history/history_during_period") {
+        const ago = (min: number) => (Date.now() - min * 60_000) / 1000;
+        const row = (p: string, min: number, id: string) => ({ s: new Date(ago(min) * 1000).toISOString(), a: { license_plate: p, event_id: id }, lu: ago(min) });
+        return { "event.driveway_vehicle": [row("AB12CDE", 1500, "p1"), row("GH56JKL", 260, "p2"), row("CD34EFG", 95, "p3"), row("YK19WXZ", 38, "p4"), row("AB12CDE", 2, "p5")] };
+      }
       if (m?.type === "recorder/statistics_during_period") {
         const t0 = Date.parse(m.start_time!), n = Math.floor((Date.now() - t0) / 3600e3);
         return Object.fromEntries((m.statistic_ids ?? []).map((id) => [id, Array.from({ length: n }, (_, i) => ({ start: t0 + i * 3600e3, mean: shape[id]?.(((i % 24) / 24)) ?? 0 }))]));
@@ -487,6 +492,10 @@ const SCENES: Record<string, Scene> = {
     nsp("thermostat", { entity: "climate.hallway", name: "Nest" }, 2), nsp("thermostat", { entity: "climate.idle", name: "Spa" }, 2),
     nsp("thermostat", { entity: "climate.off", name: "Off" }, 2)] },
   // NSP thermostat: full width with spa buttons, then half columns (stacked) with and without Nest buttons.
+  "nsp-plates": { w: 456, dark: true, tiles: [
+    { ...nsp("plates", { entity: "event.driveway_vehicle", plates: { "AB12 CDE": "Sam’s car", "CD34 EFG": "Mum", "GH56 JKL": "Ocado van" } }, 4), col: 1, row: 1, c: 12 },
+    { ...nsp("plates", { entity: "event.driveway_vehicle", count: 3, plates: { "AB12 CDE": "Sam’s car" } }, 3), col: 1, row: 5, c: 6 },
+  ] },
   "nsp-thermo": { w: 456, dark: true, tiles: [
     { ...nsp("thermostat", { entity: "climate.idle", name: "Hot tub", buttons: [{ entity: "switch.spa_filter", name: "Filter" }, { entity: "switch.spa_bubbles", name: "Bubbles" }, { entity: "lock.spa_panel" }] }, 3), col: 1, row: 1, c: 12 },
     { ...nsp("thermostat", { entity: "climate.hallway", name: "Nest" }, 2), col: 1, row: 4, c: 12 },

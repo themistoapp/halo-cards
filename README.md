@@ -395,7 +395,7 @@ figures:
 
 ## NSPanel Pro cards
 
-Six cards for the Sonoff NSPanel Pro's 480 × 480 screen. They are always dark, whatever the theme, and kept light for its processor: flat colours, no blur or looping animation, and a redraw only when one of the card's own entities changes. Leave the height on automatic and they are 104 px tall (NSP Media is 216 px, the same as two small ones and the gap), so four small ones fit the screen with 12 px margins, 8 px gaps and Home Assistant's header hidden.
+Seven cards for the Sonoff NSPanel Pro's 480 × 480 screen. They are always dark, whatever the theme, and kept light for its processor: flat colours, no blur or looping animation, and a redraw only when one of the card's own entities changes. Leave the height on automatic and they are 104 px tall (NSP Media is 216 px, the same as two small ones and the gap), so four small ones fit the screen with 12 px margins, 8 px gaps and Home Assistant's header hidden.
 
 ```yaml
 type: custom:nsp-media-card
@@ -517,6 +517,24 @@ Each part has its own tap and hold, in Home Assistant's usual action format (the
 | `override` (the pin) | toggle the switch | more-info |
 
 So `override_hold_action: { action: navigate, navigation_path: /dashboard/automations }` or `motion_hold_action: { action: more-info, entity: binary_sensor.other }` work as you'd expect. Holding the room's name switches all its lights off. The time since motion counts up by itself (it is redrawn every 30 seconds); it comes from when Home Assistant last saw the sensor change, so straight after a restart it counts from the restart.
+
+### Number plates
+
+`custom:nsp-plates-card` lists the last few number plates UniFi Protect read, newest first: the plate, your name for it, and how long ago. Plates you've named show on yellow, like a UK plate; any other plate is outlined, with "Unknown". A car that arrives while the card is showing lights its row up once.
+
+```yaml
+type: custom:nsp-plates-card
+entity: event.driveway_vehicle    # the plate camera's "Vehicle" event entity, from the UniFi Protect integration
+entities: [event.gate_vehicle]    # optional, more plate cameras in the same list
+name: Driveway                    # optional; defaults to the camera's name
+count: 5                          # optional, how many cars to list (default 5)
+plates:                           # optional; spaces and capitals are ignored when matching
+  AB12 CDE: Sam’s car
+  CD34 EFG: Mum
+tap_action: { action: more-info } # optional, the default; opens that camera's Vehicle entity
+```
+
+No webhook is needed. Home Assistant's UniFi Protect integration gives each camera with smart detection a Vehicle event entity, and when Protect reads a plate it fires with a `license_plate` attribute. The cars before the card opened come from Home Assistant's history (the last week; set `hours` to change it), so the integration must be recorded, as it is by default. If a car shows in Protect but never here, check that the camera has vehicle detection and licence plate recognition turned on in Protect, and that Home Assistant is up to date: older versions had a "License plate detected" sensor instead, which this card doesn't read.
 
 ## Halo badges
 
