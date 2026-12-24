@@ -395,7 +395,7 @@ figures:
 
 ## NSPanel Pro cards
 
-Nine cards for the Sonoff NSPanel Pro's 480 × 480 screen. They are always dark, whatever the theme, and kept light for its processor: flat colours, no blur or looping animation, and a redraw only when one of the card's own entities changes. Leave the height on automatic and they are 104 px tall (NSP Media is 216 px, the same as two small ones and the gap), so four small ones fit the screen with 12 px margins, 8 px gaps and Home Assistant's header hidden.
+Ten cards for the Sonoff NSPanel Pro's 480 × 480 screen. They are always dark, whatever the theme, and kept light for its processor: flat colours, no blur or looping animation, and a redraw only when one of the card's own entities changes. Leave the height on automatic and they are 104 px tall (NSP Media is 216 px, the same as two small ones and the gap), so four small ones fit the screen with 12 px margins, 8 px gaps and Home Assistant's header hidden.
 
 ```yaml
 type: custom:nsp-media-card
@@ -607,6 +607,31 @@ markers:
   - { entity: number.ecoflow_min_discharge_level, name: Min, zone: below }
   - { entity: number.ecoflow_backup_reserve_level, name: Reserve, colour: blue }
   - { entity: number.ecoflow_max_charge_level, name: Max, zone: above }
+```
+
+### NSP Weather station
+
+`custom:nsp-weather-card` shows your weather station in two slots: a line drawing of the mast on the left, with a coloured dot on each part (wind vane, cups, rain bucket, sensor box) and a faint line from each to its reading. Each reading comes from its own sensor, so any station's integration works, and every one is optional.
+
+| Part | Shows | Options |
+| --- | --- | --- |
+| Vane | where the wind comes from, as a compass point, with an arrow showing which way it blows | `wind_direction`: degrees (0 = north) or text such as `SW` |
+| Cups | wind speed, and the gust underneath | `wind_speed`, `wind_gust` |
+| Rain bucket | rain today, and the rate now | `rain_today`, `rain_rate` |
+| Sensor box | temperature, then humidity, pressure and its trend | `temperature`, `humidity`, `pressure`, `pressure_trend` (text such as `steady`, or a change such as `+0.4`, shown as rising, falling or steady) |
+
+Tap a reading for its sensor's details. The arrow turns to each new direction.
+
+```yaml
+type: custom:nsp-weather-card
+wind_direction: sensor.station_wind_direction
+wind_speed: sensor.station_wind_speed
+wind_gust: sensor.station_wind_gust
+rain_today: sensor.station_rain_today
+rain_rate: sensor.station_rain_rate
+temperature: sensor.station_temperature
+humidity: sensor.station_humidity
+pressure: sensor.station_pressure
 ```
 
 ### Halo Update

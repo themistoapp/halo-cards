@@ -4,6 +4,7 @@ import { buildMedia } from "../src/cards/media/logic";
 import { batteryText, lightTile, mediaLine, motionText, partAction, plateAgo, plateHit, plateRows, presetsOf, thermoButton, thermoView, updateView, vehicleLook } from "../src/cards/nsp/logic";
 import { VERSION } from "../src/version";
 import { nspEntityView } from "../src/cards/nsp/entity-logic";
+import { compassPoint, weatherRows } from "../src/cards/nsp/weather-logic";
 import { FITTING_NAMES, LIGHT_ICONS, fittingOf, glowStrength } from "../src/cards/nsp/light-icons";
 import { buildThermostat } from "../src/cards/thermostat/logic";
 import { ent, hassOf } from "./helpers";
@@ -488,5 +489,38 @@ describe("NSP entity", () => {
     expect(c.$(".sec").textContent).toContain("Temp");
     c.$("ha-card").dispatchEvent(new PointerEvent("pointerdown", { button: 0 }));
     c.$("ha-card").dispatchEvent(new PointerEvent("pointerup", { button: 0 }));
+  });
+});
+
+describe("NSP weather station", () => {
+  const list = (dir = "45") => [ent("sensor.dir", dir, { unit_of_measurement: "°" }), ent("sensor.spd", "7.9", { unit_of_measurement: "km/h" }), ent("sensor.gust", "20.0", { unit_of_measurement: "km/h" }),
+    ent("sensor.rain", "1.4", { unit_of_measurement: "mm" }), ent("sensor.rate", "0.2", { unit_of_measurement: "mm/h" }), ent("sensor.t", "14.2", { unit_of_measurement: "°C" }),
+    ent("sensor.h", "80", { unit_of_measurement: "%" }), ent("sensor.p", "1022", { unit_of_measurement: "hPa" }), ent("sensor.tr", "-1.2")];
+  const cfg = { type: "x", wind_direction: "sensor.dir", wind_speed: "sensor.spd", wind_gust: "sensor.gust", rain_today: "sensor.rain", rain_rate: "sensor.rate",
+    temperature: "sensor.t", humidity: "sensor.h", pressure: "sensor.p", pressure_trend: "sensor.tr" };
+  it("reads each part from its own sensor", () => {
+    const [d, w, r, a] = weatherRows(hassOf(list()), cfg);
+    expect(d).toMatchObject({ value: "NE", detail: "from 45°", rotate: 225 });
+    expect(w).toMatchObject({ value: "7.9", unit: "km/h", detail: "Gust 20 km/h" });
+    expect(r).toMatchObject({ value: "1.4", unit: "mm", detail: "Now 0.2 mm/h" });
+    expect(a).toMatchObject({ value: "14.2", unit: "°C", detail: "80% · 1022 hPa, falling" });
+  });
+  it("takes a direction as text, and leaves out what isn't set", () => {
+    const [d] = weatherRows(hassOf(list("sw")), cfg);
+    expect(d).toMatchObject({ value: "SW", detail: "", rotate: 45 });
+    expect(compassPoint(350)).toBe("N");
+    const rows = weatherRows(hassOf(list()), { type: "x", temperature: "sensor.t" });
+    expect(rows.map((x) => x.value)).toEqual(["–", "–", "–", "14.2"]);
+    expect(rows[3].detail).toBe("");
+  });
+  it("draws the station and a row per part, each opening its sensor", async () => {
+    const c = await mount("nsp-weather-card", cfg, list());
+    expect(c.el.shadowRoot.querySelectorAll(".art circle[fill='#5fe0d4']").length).toBe(2);
+    const rows = [...c.el.shadowRoot.querySelectorAll(".r")] as HTMLElement[];
+    expect(rows.map((r) => r.querySelector(".v")!.textContent)).toEqual(["NE", "7.9km/h", "1.4mm", "14.2°"]);
+    let opened = "";
+    c.el.addEventListener("hass-more-info", (e: Event) => { opened = (e as CustomEvent).detail.entityId; });
+    rows[2].click();
+    expect(opened).toBe("sensor.rain");
   });
 });
