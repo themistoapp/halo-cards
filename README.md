@@ -453,7 +453,7 @@ buttons:
 | `colour` | The colour when on: `blue` (default), `orange`, `green`, `red`, `white` or any CSS colour. Eco defaults to green, heat and unlocked to orange. |
 | `tap_action`, `hold_action` | Home Assistant's usual actions. Default: tap toggles, hold opens more-info. |
 
-A button shows its new state as soon as it's tapped, and turning on plays its icon's small change once: the filter's pleats and the leaf's vein draw in, the bubbles rise, the lock's shackle lifts. In a narrow column the buttons show icons only. With buttons the card takes three grid rows and resizes to any number: the thermostat and its buttons share whatever height it's given.
+A button shows its new state as soon as it's tapped, and turning on plays its icon's small change once: the filter cartridge’s pleats and the leaf's vein draw in, the bubbles rise, the lock's shackle lifts. In a narrow column the buttons show icons only. With buttons the card takes three grid rows and resizes to any number: the thermostat and its buttons share whatever height it's given.
 
 ```yaml
 type: custom:nsp-light-card

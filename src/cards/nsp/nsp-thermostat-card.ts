@@ -10,7 +10,8 @@ const chevron = (d: string) => html`<svg width="30" height="30" viewBox="0 0 24 
 
 /** Built-in button icons, on the 24 px grid: outline at 1.6, detail at 1. Detail marked "draw" draws in once when the button turns on. */
 const ICONS: Record<string, ReturnType<typeof svg>> = {
-  filter: svg`<path d="M8.5 4h7A1.5 1.5 0 0 1 17 5.5v13a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 7 18.5v-13A1.5 1.5 0 0 1 8.5 4z"/><path class="d draw" pathLength="1" d="M10 6.5v11M12 6.5v11M14 6.5v11"/>`,
+  // A cartridge like a Lay-Z-Spa's: a short pleated cylinder with a hole through its end cap.
+  filter: svg`<path d="M6 6.5a6 2 0 1 0 12 0a6 2 0 1 0-12 0zM6 6.5v11M18 6.5v11M6 17.5a6 2 0 0 0 12 0"/><path class="d" d="M10.6 6.5a1.4 .5 0 1 0 2.8 0a1.4 .5 0 1 0-2.8 0z"/><path class="d draw" pathLength="1" d="M8.5 8.4v10.6M12 8.6v11M15.5 8.4v10.6"/>`,
   bubbles: svg`<circle class="bub" cx="9" cy="15.5" r="3.5"/><circle class="bub b2" cx="15.5" cy="9" r="2.5"/><circle class="bub b3 d" cx="16" cy="17" r="1.6"/><circle class="bub b2 d" cx="8.5" cy="6.5" r="1.4"/>`,
   lock: svg`<path class="shk" d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/><path d="M7.5 11h9a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2z"/><path class="d" d="M12 14.5v2"/>`,
   eco: svg`<path d="M6.5 17.5C6.5 10 10.5 5 19 5c0 8.5-5 12.5-12.5 12.5z"/><path class="d draw" pathLength="1" d="M4.5 19.5L14 10"/>`,
