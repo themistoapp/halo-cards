@@ -473,9 +473,13 @@ describe("NSP entity", () => {
     expect(b.zones).toEqual([{ from: 0, to: 0.1 }, { from: 0.9, to: 1 }]);
     const c = await mount("nsp-entity-card", cfg, l);
     expect(c.el.shadowRoot.querySelectorAll(".mk").length).toBe(4);
-    expect(c.el.shadowRoot.querySelectorAll(".segs i.z").length).toBe(2);
+    const zs = [...c.el.shadowRoot.querySelectorAll(".segs .zn")] as HTMLElement[];
+    expect(zs.map((z) => [z.style.left, z.style.width])).toEqual([["0.0%", "10.0%"], ["90.0%", "10.0%"]]);
     await c.update([ent("sensor.bat", "64", { unit_of_measurement: "%" }), ent("number.min", "20"), ent("number.max", "90"), ent("number.res", "30")]);
     expect((c.el.shadowRoot.querySelector(".mk") as HTMLElement).style.left).toBe("20.0%");
+    // A zone that ends part way through a cell hatches only that part
+    await c.update([ent("sensor.bat", "64", { unit_of_measurement: "%" }), ent("number.min", "4"), ent("number.max", "90"), ent("number.res", "30")]);
+    expect((c.el.shadowRoot.querySelector(".segs .zn") as HTMLElement).style.width).toBe("4.0%");
   });
   it("draws a row with its bar and secondary readings", async () => {
     const c = await mount("nsp-entity-card", { entity: "sensor.co2", bar: "segments", min: 0, max: 1000, secondary: ["sensor.t"] }, list());
