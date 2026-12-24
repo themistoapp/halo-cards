@@ -562,10 +562,10 @@ No webhook is needed. Home Assistant's UniFi Protect integration gives each came
 
 ### Halo Update
 
-`custom:halo-update-card` keeps one thing up to date from one slot: Halo Cards itself by default, or any update entity you give it, such as an integration from HACS (every repository HACS installs gets one), an add-on or Home Assistant. Use one card per item.
+`custom:halo-update-card` keeps one thing up to date from one slot: Halo Cards itself by default, or any update entity you give it, such as an integration from the Marketplace (every repository it installs gets one), an add-on or Home Assistant. Use one card per item.
 
 ```yaml
-type: custom:halo-update-card    # Halo Cards itself; it finds HACS's entity on its own
+type: custom:halo-update-card    # Halo Cards itself; it finds its update entity on its own
 ```
 
 ```yaml
@@ -576,13 +576,15 @@ name: EDF                        # optional; the update's own title otherwise
 
 | It shows | Tap the button to |
 | --- | --- |
-| a green tick, "1.4.0 · up to date" | **Check**: look for a new version now |
+| a green tick, "1.4.0 · up to date" | **Check**: fetch the repository from GitHub now, like the Marketplace's own *Update information* |
 | blue, "1.5.0 is out · you have 1.4.0" | **Update**: install it |
 | blue, "Installing…", with a line along the bottom | (wait) |
 | orange, "0.40.0 installed · this screen runs 0.39.0" (Halo Cards) | **Reload**: this screen loads the new cards |
 | orange, "1.5.0 installed · restart to load it" (an integration) | **Restart**, then **Restart** again to confirm: Home Assistant restarts |
 
-For Halo Cards the card knows which version the screen it's on has loaded, so Reload shows on every screen still running the old cards until each is reloaded; with the Browser Mod integration an **All screens** button refreshes them all at once. For an integration, Restart shows only while HACS's "restart required" notice is up in Settings → Repairs, and the card goes back to the green tick once Home Assistant has restarted. Home Assistant, add-ons and ESPHome restart themselves, so they only need Check and Update. Hold the card for the update's details.
+For Halo Cards the card knows which version the screen it's on has loaded, so Reload shows on every screen still running the old cards until each is reloaded; with the Browser Mod integration an **All screens** button refreshes them all at once. For an integration, Restart shows only while the Marketplace's "restart required" notice for it is up in Settings → Repairs, and the card goes back to the green tick once Home Assistant has restarted. Home Assistant, add-ons and ESPHome restart themselves, so they only need Check and Update. Hold the card for the update's details.
+
+Checking a Marketplace item needs an admin user; if the screen is signed in as someone else, the card says so.
 
 ## Halo badges
 

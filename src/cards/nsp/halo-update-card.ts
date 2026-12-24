@@ -15,9 +15,9 @@ const ICONS = {
 };
 
 /**
- * One update entity in one slot: Halo Cards by default, or any other (an integration from HACS, an add-on, Home Assistant).
+ * One update entity in one slot: Halo Cards by default, or any other (an integration from the Marketplace, an add-on, Home Assistant).
  * Check asks for news now, Update installs, then Reload (Halo Cards, on a screen still running the old bundle) or
- * Restart (an integration HACS says needs it) finishes the job.
+ * Restart (an integration the Marketplace says needs it) finishes the job.
  */
 export class HaloUpdateCard extends NspCard<HaloUpdateConfig> {
   static override styles = [nspStyles, css`
@@ -41,6 +41,10 @@ export class HaloUpdateCard extends NspCard<HaloUpdateConfig> {
   /** Restart was tapped once: it waits for a second tap before restarting Home Assistant. */
   @state() private _confirm = false;
   @state() private _restart = false;
+  /** Why the last Check failed, shown until the next one. */
+  @state() private _error?: string;
+  /** The Marketplace repository behind the entity (its registry unique id), which a real refresh needs. */
+  private _repo?: { entity: string; id?: string };
   private _timer?: number;
   private _confirmTimer?: number;
   private _seen?: HassEntity;
@@ -51,16 +55,52 @@ export class HaloUpdateCard extends NspCard<HaloUpdateConfig> {
   override disconnectedCallback() { super.disconnectedCallback(); clearTimeout(this._timer); clearTimeout(this._confirmTimer); this._seen = undefined; }
 
   override willUpdate() {
-    // HACS's restart notice lives in Home Assistant's repairs, so look again whenever the update itself changes.
+    // The restart notice lives in Home Assistant's repairs, so look again whenever the update itself changes.
     const v = this._view(), s = v.entity ? this._hass!.states[v.entity] : undefined;
     if (s && s !== this._seen) { this._seen = s; void this._loadRepairs(v.entity); }
   }
 
+  /** The repository id, from the entity registry: only Marketplace update entities have one. */
+  private async _repoId(entity: string): Promise<string | undefined> {
+    if (this._repo?.entity === entity) return this._repo.id;
+    let id: string | undefined;
+    try {
+      const r = await this._hass!.callWS<{ platform?: string; unique_id?: string }>({ type: "config/entity_registry/get", entity_id: entity });
+      if (r?.platform === "marketplace" && r.unique_id) id = String(r.unique_id);
+    } catch { /* not registered, or not allowed: fall back to the generic update */ }
+    this._repo = { entity, id };
+    return id;
+  }
+
   private async _loadRepairs(entity?: string) {
     try {
+      const repo = entity ? await this._repoId(entity) : undefined;
       const r = await this._hass!.callWS<{ issues?: RepairIssue[] }>({ type: "repairs/list_issues" });
-      this._restart = needsRestart(r?.issues ?? [], this._hass!, entity);
+      this._restart = needsRestart(r?.issues ?? [], this._hass!, entity, repo);
     } catch { this._restart = false; }
+  }
+
+  /**
+   * Look for a new version now. The Marketplace's update entities ignore Home Assistant's generic update action, so for
+   * them this asks the Marketplace to fetch the repository from GitHub, as its own "Update information" does.
+   */
+  private async _check(entity: string) {
+    this._checking = true;
+    this._error = undefined;
+    clearTimeout(this._timer);
+    const hass = this._hass!, repo = await this._repoId(entity);
+    try {
+      if (repo) await hass.callWS({ type: "marketplace/repository/refresh", repository: repo });
+      else {
+        await hass.callService("homeassistant", "update_entity", { entity_id: entity });
+        await new Promise((r) => { this._timer = window.setTimeout(r, 4000); });
+      }
+    } catch (e) {
+      const m = (e as { code?: string; message?: string })?.code === "unauthorized" ? "only an admin can check" : (e as { message?: string })?.message;
+      this._error = `Couldn't check${m ? `: ${m}` : ""}`;
+    }
+    this._checking = false;
+    void this._loadRepairs(entity);
   }
 
   private _more() {
@@ -84,20 +124,14 @@ export class HaloUpdateCard extends NspCard<HaloUpdateConfig> {
       hass.callService("homeassistant", "restart", {});
       return;
     }
-    if (v.kind === "current") {
-      hass.callService("homeassistant", "update_entity", { entity_id: v.entity });
-      void this._loadRepairs(v.entity);
-      this._checking = true;
-      clearTimeout(this._timer);
-      this._timer = window.setTimeout(() => { this._checking = false; }, 5000);
-    }
+    if (v.kind === "current") void this._check(v.entity);
   }
 
   private _all() { this._hass!.callService("browser_mod", "refresh", {}); }
 
   override render() {
     const hass = this._hass!, v = this._view(), confirming = this._confirm && v.kind === "restart";
-    const status = confirming ? "Restart now?" : this._checking && v.kind === "current" ? "Checking…" : v.status;
+    const status = confirming ? "Restart now?" : this._checking && v.kind === "current" ? "Checking…" : this._error && v.kind === "current" ? this._error : v.status;
     const browserMod = !!(hass as unknown as { services?: Record<string, Record<string, unknown>> }).services?.browser_mod?.refresh;
     const quiet = v.kind === "current" || v.kind === "missing";
     return html`<ha-card>

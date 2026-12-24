@@ -408,6 +408,39 @@ describe("Halo update", () => {
     expect(needsRestart([issue("EDF", { dismissed_version: "2026.12" })], h, "update.edf_update")).toBe(false);
     expect(needsRestart([{ domain: "zha", issue_id: "restart", translation_placeholders: { name: "EDF" } }], h, "update.edf_update")).toBe(false);
   });
+  it("refreshes a Marketplace repository on Check, and finds its restart notice by repository id", async () => {
+    const el = document.createElement("halo-update-card") as any, ws: any[] = [], calls: unknown[][] = [];
+    const edf = up("off", { title: null, friendly_name: "EDF", installed_version: "0.3.0", latest_version: "0.3.0" }, "update.edf");
+    el.setConfig({ type: "custom:halo-update-card", entity: "update.edf" });
+    el.hass = { ...hassOf([edf]), callService: async (...a: unknown[]) => { calls.push(a); }, callWS: async (m: any) => {
+      ws.push(m);
+      if (m.type === "config/entity_registry/get") return { platform: "marketplace", unique_id: "514928133" };
+      if (m.type === "repairs/list_issues") return { issues: [] };
+      return null;
+    } };
+    document.body.append(el);
+    await el.updateComplete; await new Promise((r) => setTimeout(r));
+    el.shadowRoot.querySelector(".go").click();
+    await new Promise((r) => setTimeout(r)); await el.updateComplete;
+    expect(ws).toContainEqual({ type: "marketplace/repository/refresh", repository: "514928133" });
+    expect(calls).toEqual([]);
+    const h = hassOf([edf]), issue = (id: string, name = "Something else") => ({ domain: "marketplace", issue_id: id, translation_key: "restart_required_update", translation_placeholders: { name } });
+    expect(needsRestart([issue("restart_required_514928133_0.4.0")], h, "update.edf", "514928133")).toBe(true);
+    expect(needsRestart([issue("restart_required_99_1.0.0", "EDF")], h, "update.edf", "514928133")).toBe(false);
+    expect(needsRestart([issue("restart_required_99_1.0.0", "EDF")], h, "update.edf")).toBe(true);
+  });
+  it("says why a check failed", async () => {
+    const el = document.createElement("halo-update-card") as any;
+    el.setConfig({ type: "custom:halo-update-card", entity: "update.edf" });
+    el.hass = { ...hassOf([up("off", { title: null, friendly_name: "EDF", installed_version: "0.3.0", latest_version: "0.3.0" }, "update.edf")]), callService: async () => {},
+      callWS: async (m: any) => { if (m.type === "config/entity_registry/get") return { platform: "marketplace", unique_id: "1" };
+        if (m.type === "marketplace/repository/refresh") throw { code: "unauthorized", message: "Unauthorized" }; return { issues: [] }; } };
+    document.body.append(el);
+    await el.updateComplete;
+    el.shadowRoot.querySelector(".go").click();
+    await new Promise((r) => setTimeout(r)); await new Promise((r) => setTimeout(r)); await el.updateComplete;
+    expect(el.shadowRoot.querySelector(".st").textContent).toBe("Couldn't check: only an admin can check");
+  });
   it("asks before restarting", async () => {
     const el = document.createElement("halo-update-card") as any, calls: unknown[][] = [];
     const list = [up("off", { title: "EDF", installed_version: "1.5.0", latest_version: "1.5.0" }, "update.edf_update")];
@@ -429,8 +462,8 @@ describe("Halo update", () => {
     const c = await mount("halo-update-card", {}, [up("off", { installed_version: VERSION, latest_version: VERSION })]);
     expect(c.$(".st").textContent).toBe(`${VERSION} · up to date`);
     c.$(".go").click();
+    await new Promise((r) => setTimeout(r)); await c.el.updateComplete;
     expect(c.calls[0]).toEqual(["homeassistant", "update_entity", { entity_id: "update.halo_cards_update" }]);
-    await c.el.updateComplete;
     expect(c.$(".st").textContent).toBe("Checking…");
     await c.update([up("on", { installed_version: VERSION, latest_version: "99.0.0" })]);
     expect(c.$(".go").textContent).toBe("Update");
