@@ -253,10 +253,45 @@ export interface NspPlatesConfig {
   hours?: number;
   /** Plates you know, as `AB12 CDE: Sam's car`. Spaces and case are ignored when matching. */
   plates?: Record<string, string> | { plate: string; name?: string }[];
+  /** Swap the icon for a vehicle type: `suv: mdi:jeepney`, or your own single-colour SVG as `suv: /local/icons/x5.svg`. */
+  vehicle_icons?: Record<string, string>;
   tap_action?: ActionConfig;
 }
-export interface PlateHit { id: string; t: number; plate: string; camera: string }
-export interface PlateRow { id: string; t: number; plate: string; name?: string; known: boolean; camera: string }
+export interface PlateHit { id: string; t: number; plate: string; camera: string; colour?: string; vtype?: string }
+export interface PlateRow { id: string; t: number; plate: string; name?: string; known: boolean; camera: string; icon: string; tint: string; desc?: string }
+
+/** Protect's vehicle types, as the card's own words and Home Assistant's icon for each. */
+const VEHICLES: [RegExp, string, string][] = [
+  [/^(sedan|saloon)$/, "sedan", "mdi:car-side"],
+  [/^hatch(back)?$/, "hatchback", "mdi:car-hatchback"],
+  [/^(suv|crossover|jeep)$/, "SUV", "mdi:car-estate"],
+  [/^(wagon|estate|stationwagon)$/, "estate", "mdi:car-estate"],
+  [/^pickup(truck)?$/, "pickup", "mdi:car-pickup"],
+  [/^(minivan|mpv|peoplecarrier)$/, "people carrier", "mdi:van-passenger"],
+  [/^van$/, "van", "mdi:van-utility"],
+  [/^(truck|lorry|semi|semitruck)$/, "lorry", "mdi:truck"],
+  [/^bus$/, "bus", "mdi:bus-side"],
+  [/^(motorcycle|motorbike|scooter)$/, "motorbike", "mdi:motorbike"],
+  [/^(bicycle|bike)$/, "bicycle", "mdi:bicycle"],
+  [/^(sports|sportscar|coupe|convertible)$/, "sports car", "mdi:car-sports"],
+];
+/** Car colours, lifted a little so they read on the dark card; black is drawn dark grey or it would vanish. */
+const CAR_COLOURS: Record<string, string> = {
+  white: "#f2f2f2", silver: "#c7c7cc", grey: "#8e8e93", gray: "#8e8e93", black: "#5c5c60", red: "#ff5a52", maroon: "#c0443e", blue: "#4d8dff", navy: "#4a6fd1",
+  green: "#5fd18b", yellow: "#f5c518", gold: "#d4af37", orange: "#ff8a3d", brown: "#a0703c", beige: "#d8c3a0", purple: "#a77bf3", pink: "#ff7eb6",
+};
+const word = (v: unknown) => String((v && typeof v === "object" ? (v as { val?: unknown }).val : v) ?? "").toLowerCase().replace(/[^a-z]/g, "");
+
+/** The icon, its colour and a description such as "Red SUV" for a reading's colour and type. */
+export function vehicleLook(colour: string | undefined, vtype: string | undefined, icons: Record<string, string> = {}) {
+  const v = vtype ? VEHICLES.find(([re]) => re.test(vtype)) : undefined;
+  const custom = Object.entries(icons).find(([k]) => word(k) === vtype || (v && word(k) === word(v[1])))?.[1];
+  const tint = (colour && CAR_COLOURS[colour]) || "#8f8f91";
+  const col = colour && CAR_COLOURS[colour] ? colour[0].toUpperCase() + colour.slice(1) : "";
+  const kind = v?.[1] ?? (vtype ? vtype : "");
+  const desc = col && kind ? `${col} ${kind}` : col ? `${col} car` : kind ? kind[0].toUpperCase() + kind.slice(1) : undefined;
+  return { icon: custom ?? v?.[2] ?? "mdi:car-side", tint, desc };
+}
 
 export const normPlate = (s: unknown) => String(s ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
 /** UK plates read without their space ("AB12CDE") get it back. */
@@ -277,7 +312,9 @@ export function plateHit(camera: string, s: { state?: string; attributes?: Recor
   const plate = normPlate(a.license_plate);
   if (!plate) return undefined;
   const t = [s?.state, a.clock_best_wall].map((x) => Date.parse(String(x ?? ""))).find((x) => Number.isFinite(x)) ?? fallbackMs ?? 0;
-  return { id: String(a.event_id ?? `${camera}@${t}`), t, plate, camera };
+  const more = (a.attributes ?? {}) as Record<string, unknown>;
+  const colour = word(more.color ?? more.colour ?? a.color) || undefined, vtype = word(more.vehicleType ?? more.vehicle_type ?? a.vehicle_type) || undefined;
+  return { id: String(a.event_id ?? `${camera}@${t}`), t, plate, camera, colour, vtype };
 }
 
 /** Newest first, one row per Protect event (a later reading of the same event replaces the earlier). */
@@ -287,7 +324,7 @@ export function plateRows(hits: Iterable<PlateHit>, c: NspPlatesConfig): PlateRo
   const known = knownPlates(c);
   return [...byId.values()].sort((a, b) => b.t - a.t).slice(0, Math.max(1, c.count ?? 5)).map((h) => {
     const k = known.get(h.plate);
-    return { id: h.id, t: h.t, camera: h.camera, plate: k?.label ?? ukPlate(h.plate), name: k?.name, known: !!k };
+    return { id: h.id, t: h.t, camera: h.camera, plate: k?.label ?? ukPlate(h.plate), name: k?.name, known: !!k, ...vehicleLook(h.colour, h.vtype, c.vehicle_icons) };
   });
 }
 

@@ -19,6 +19,8 @@ export class NspPlatesCard extends NspCard<NspPlatesConfig> {
     .p { flex: none; min-width: 112px; line-height: 18px; box-sizing: border-box; padding: 3px 8px; border-radius: 4px; border: 1.5px solid var(--track); font-size: 15px; font-weight: 500;
       letter-spacing: .6px; text-align: center; font-variant-numeric: tabular-nums; white-space: nowrap; }
     .k .p { background: #f5c518; border-color: #f5c518; color: #111; }
+    .vi { flex: none; width: 24px; height: 24px; align-self: center; --mdc-icon-size: 24px; display: block; }
+    .vm { background: currentColor; -webkit-mask: var(--src) center / contain no-repeat; mask: var(--src) center / contain no-repeat; }
     .nm { flex: 1; min-width: 0; font-size: 15px; line-height: 26px; color: var(--quiet); }
     .k .nm { color: var(--ink); }
     .t { flex: none; font-size: 14px; line-height: 26px; color: var(--quiet); }
@@ -28,6 +30,7 @@ export class NspPlatesCard extends NspCard<NspPlatesConfig> {
       .r { padding: 4px 12px 0; gap: 8px; }
       .p { min-width: 84px; padding: 2px 5px; font-size: 13px; letter-spacing: .3px; }
       .nm { font-size: 14px; }
+      .vi { width: 20px; height: 20px; --mdc-icon-size: 20px; }
       .t { font-size: 13px; }
     }
     .new { animation: hit 1.4s ease-out; }
@@ -116,6 +119,12 @@ export class NspPlatesCard extends NspCard<NspPlatesConfig> {
     runAction(this, this._hass!, a, camera);
   }
 
+  /** Home Assistant's icon, or your own SVG file drawn through a mask so it takes the car's colour too. */
+  private _icon(icon: string, tint: string) {
+    return icon.includes("/") ? html`<span class="vi vm" style=${`color:${tint};--src:url("${icon.replace(/"/g, "")}")`}></span>`
+      : html`<ha-icon class="vi" .icon=${icon} style=${`color:${tint}`}></ha-icon>`;
+  }
+
   override render() {
     const hass = this._hass!, cfg = this._config!, ids = this.watched(), rows = plateRows(this._hits, cfg), now = Date.now();
     const first = hass.states[ids[0]];
@@ -126,8 +135,8 @@ export class NspPlatesCard extends NspCard<NspPlatesConfig> {
       ${!first ? html`<div class="empty">${ids[0]} wasn't found</div>`
         : !rows.length ? html`<div class="empty">No plates read yet</div>`
         : repeat(rows, (r) => r.id, (r) => html`
-          <button class="r ${r.known ? "k" : ""} ${r.id === this._new ? "new" : ""}" aria-label=${`${r.plate}, ${r.name ?? "unknown"}, ${plateAgo(r.t, now)}`} @click=${() => this._tap(r.camera)}>
-            <span class="p">${r.plate}</span><span class="nm cut">${r.name ?? "Unknown"}</span><span class="t">${plateAgo(r.t, now)}</span>
+          <button class="r ${r.known ? "k" : ""} ${r.id === this._new ? "new" : ""}" aria-label=${`${r.plate}, ${[r.name, r.desc].filter(Boolean).join(", ") || "unknown"}, ${plateAgo(r.t, now)}`} @click=${() => this._tap(r.camera)}>
+            <span class="p">${r.plate}</span>${this._icon(r.icon, r.tint)}<span class="nm cut">${r.name ?? r.desc ?? "Unknown"}</span><span class="t">${plateAgo(r.t, now)}</span>
           </button>`)}
     </ha-card>`;
   }
