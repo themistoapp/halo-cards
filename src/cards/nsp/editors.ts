@@ -1,5 +1,6 @@
 import type { NspEntityConfig, NspMarker, NspSecondary } from "./entity-logic";
 import { EXTRAS, type NspFlightsConfig } from "./flights-logic";
+import type { NspTailwindConfig } from "./tailwind-logic";
 import type { NspServicesConfig, ServicesConfig } from "../services/logic";
 import { camerasOf, type NspCamera, type NspCameraConfig } from "./camera-logic";
 import { LitElement, css, html } from "lit";
@@ -186,6 +187,14 @@ export class NspFlightsCardEditor extends NspEditor<NspFlightsConfig> {
       { name: "show", selector: { select: { multiple: true, mode: "list", options: Object.entries(EXTRAS).map(([value, label]) => ({ value, label })) } } }, { name: "services", selector: { text: { multiple: true } } }, { name: "tap_action", selector: { ui_action: {} } }];
   }
   override render() { return this.hass && this._config ? this.form({ count: 4, distance: "mi", radar: true, graph: true, ...this._config }, this.schema(), (v) => this.emit(v)) : html``; }
+}
+
+export class NspTailwindCardEditor extends NspEditor<NspTailwindConfig> {
+  protected override labels = { name: "Heading (optional)", device: "Tailwind server (only if you have more than one)", boards: "Boards to show, by name (empty: all)", server: "Server version along the bottom", tap_action: "Tap a board" };
+  protected schema(): Field[] {
+    return [NAME, { name: "boards", selector: { text: { multiple: true } } }, { name: "server", selector: { boolean: {} } }, { name: "device", selector: { device: { integration: "homelab" } } }, { name: "tap_action", selector: { ui_action: {} } }];
+  }
+  override render() { return this.hass && this._config ? this.form({ server: true, ...this._config }, this.schema(), (v) => this.emit(v)) : html``; }
 }
 
 const SECTIONS: Field = { name: "sections", selector: { object: {} } };

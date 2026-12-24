@@ -35,10 +35,11 @@ import { NspAreaCard, NspLightCard } from "./cards/nsp/nsp-light-card";
 import { NspPlatesCard } from "./cards/nsp/nsp-plates-card";
 import { NspCameraCard } from "./cards/nsp/nsp-camera-card";
 import { NspFlightsCard } from "./cards/nsp/nsp-flights-card";
+import { NspTailwindCard } from "./cards/nsp/nsp-tailwind-card";
 import { NspServicesCard } from "./cards/nsp/nsp-services-card";
 import { HaloServicesCard } from "./cards/services/halo-services-card";
 import { HaloUpdateCard } from "./cards/nsp/halo-update-card";
-import { NspAreaCardEditor, NspLightCardEditor, NspLightPresetsCardEditor, NspMediaCardEditor, NspMediaPresetsCardEditor, NspPlatesCardEditor, NspThermostatCardEditor, HaloUpdateCardEditor, NspEntityCardEditor, NspCameraCardEditor, HaloServicesCardEditor, NspServicesCardEditor, NspFlightsCardEditor } from "./cards/nsp/editors";
+import { NspAreaCardEditor, NspLightCardEditor, NspLightPresetsCardEditor, NspMediaCardEditor, NspMediaPresetsCardEditor, NspPlatesCardEditor, NspThermostatCardEditor, HaloUpdateCardEditor, NspEntityCardEditor, NspCameraCardEditor, HaloServicesCardEditor, NspServicesCardEditor, NspFlightsCardEditor, NspTailwindCardEditor } from "./cards/nsp/editors";
 import { HaloBooleanBadge, HaloGaugeBadge, HaloThermostatBadge, HaloWeatherBadge } from "./cards/badges/halo-badges";
 import { HaloBooleanBadgeEditor, HaloGaugeBadgeEditor, HaloThermostatBadgeEditor, HaloWeatherBadgeEditor } from "./cards/badges/editors";
 
@@ -80,7 +81,8 @@ const CARDS: [string, CustomElementConstructor, string, CustomElementConstructor
   ["nsp-plates-card", NspPlatesCard, "nsp-plates-card-editor", NspPlatesCardEditor, "NSP Plates", "For the NSPanel Pro: the last few number plates UniFi Protect read, newest first. Plates you name show on yellow with their name."],
   ["nsp-camera-card", NspCameraCard, "nsp-camera-card-editor", NspCameraCardEditor, "NSP Camera", "For the NSPanel Pro: stills that go live on a tap, over the latest triggers such as a person or vehicle. With several cameras it turns to the one that has just triggered."],
   ["nsp-services-card", NspServicesCard, "nsp-services-card-editor", NspServicesCardEditor, "NSP Services", "For the NSPanel Pro: how many services are up, the routes to them, and a short list with anything down first. Needs Uptime Kuma."],
-  ["nsp-flights-card", NspFlightsCard, "nsp-flights-card-editor", NspFlightsCardEditor, "NSP Flights", "For the NSPanel Pro: what your ADS-B receiver hears. Aircraft now, range and message rate, a small radar and the nearest few. Needs the receiver package in the README."],
+  ["nsp-flights-card", NspFlightsCard, "nsp-flights-card-editor", NspFlightsCardEditor, "NSP Flights", "For the NSPanel Pro: what your ADS-B receiver hears. Aircraft now and today, a small radar, the last 24 hours and the nearest few. Needs the HomeLab integration."],
+  ["nsp-tailwind-card", NspTailwindCard, "nsp-tailwind-card-editor", NspTailwindCardEditor, "NSP Tailwind", "For the NSPanel Pro: your Tailwind LED boards. Which are online, cards in the deck, firmware and Wi-Fi. Needs the HomeLab integration."],
   ["nsp-entity-card", NspEntityCard, "nsp-entity-card-editor", NspEntityCardEditor, "NSP Entity", "For the NSPanel Pro: one reading as a row, a two-slot tile or a half tile, with an optional progress bar, history graph and up to three secondary readings."],
   ["nsp-thermostat-card", NspThermostatCard, "nsp-thermostat-card-editor", NspThermostatCardEditor, "NSP Thermostat", "For the NSPanel Pro: target temperature, orange while heating. Tap the name to turn it on or off."],
 ];

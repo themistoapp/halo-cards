@@ -25,7 +25,7 @@ Numbers, times and dates follow your Home Assistant profile: language, number fo
 | Title | `custom:halo-title-card` | 12 × 2 greeting or date, 12 × 1 heading |
 | Backdrop | `custom:halo-backdrop-card` | 12 × 2 daylight tile, or hidden (no room taken) |
 | Services (Uptime Kuma) | `custom:halo-services-card` | full width, height follows the services |
-| NSP Media, NSP Media Presets, NSP Light Presets, NSP Thermostat, NSP Light, NSP Area, NSP Camera, NSP Services, NSP Flights | `custom:nsp-…-card` | 12 wide (NSP Light: 6 wide, or 12 for a room), height automatic. For the NSPanel Pro: see [NSPanel Pro cards](#nspanel-pro-cards) |
+| NSP Media, NSP Media Presets, NSP Light Presets, NSP Thermostat, NSP Light, NSP Area, NSP Camera, NSP Services, NSP Flights, NSP Tailwind | `custom:nsp-…-card` | 12 wide (NSP Light: 6 wide, or 12 for a room), height automatic. For the NSPanel Pro: see [NSPanel Pro cards](#nspanel-pro-cards) |
 
 And four badges for the row at the top of a view (`badges:`): thermostat, gauge, weather and on/off. See [Halo badges](#halo-badges).
 
@@ -682,6 +682,20 @@ tap_action: { action: url, url_path: "http://192.168.0.10:8080" }   # optional; 
 `show` takes any of `closest`, `highest`, `fastest`, `military`, `helicopters`, `common` (most common type), `busiest` (hour today), `new_types`, `record` (furthest ever), `best` (range since the receiver restarted), `messages`, `signal`, `strong` (share of signals that are too strong) and `since` (how long the receiver has been running).
 
 If the receiver stops, the card says so rather than showing old aircraft.
+
+### NSP Tailwind
+
+`custom:nsp-tailwind-card` shows your Tailwind LED boards: which are online, how many cards are in each deck (lit up on a little LED panel), firmware, running time and Wi-Fi strength, with the server's version along the bottom. A board that has dropped off says when it was last seen. Tap a board for its details.
+
+It needs the [HomeLab integration](https://github.com/themistoapp/ha-halo-homelab) with Tailwind and its diagnostics token added. It finds the server and boards by itself.
+
+```yaml
+type: custom:nsp-tailwind-card
+boards: [Kitchen, Hall]   # optional; which to show, in this order. All by default, online first
+server: true              # optional, the default; the server's version
+```
+
+`name` changes the heading, `device` picks a server if you have more than one, and `tap_action` replaces what tapping a board does.
 
 ### NSP Entity
 
