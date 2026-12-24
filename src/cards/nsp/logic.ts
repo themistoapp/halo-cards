@@ -340,3 +340,39 @@ export function plateAgo(t: number, now = Date.now()): string {
   if (days < 7) return d.toLocaleDateString(undefined, { weekday: "short" });
   return d.toLocaleDateString(undefined, { day: "numeric", month: "short" });
 }
+
+// --- Halo Cards update ---
+
+export interface HaloUpdateConfig { type: string; entity?: string; name?: string; hold_action?: ActionConfig }
+export interface UpdateView {
+  entity?: string;
+  kind: "missing" | "current" | "update" | "installing" | "reload";
+  status: string;
+  button?: string;
+  icon: "ok" | "get" | "reload" | "none";
+  colour: string;
+  progress?: number;
+}
+const bare = (v: unknown) => String(v ?? "").trim().replace(/^v/i, "");
+
+/** HACS's update entity for Halo Cards: the one named in the config, else one whose id or title says Halo Cards. */
+export function findUpdateEntity(hass: HomeAssistant, cfg: { entity?: string }): string | undefined {
+  if (cfg.entity) return cfg.entity;
+  const ids = Object.keys(hass.states).filter((e) => e.startsWith("update."));
+  return ids.find((e) => /halo[_ ]?cards/i.test(e)) ?? ids.find((e) => /halo[_ -]?cards/i.test(String(hass.states[e]?.attributes.title ?? hass.states[e]?.attributes.friendly_name ?? "")));
+}
+
+/** What the update card shows. `running` is the version of the bundle this screen loaded. */
+export function updateView(hass: HomeAssistant, cfg: HaloUpdateConfig, running: string): UpdateView {
+  const entity = findUpdateEntity(hass, cfg), s = entity ? hass.states[entity] : undefined;
+  if (!s) return { entity, kind: "missing", status: `${running} · HACS update entity not found`, icon: "none", colour: "#8f8f91" };
+  const a = s.attributes, installed = bare(a.installed_version), latest = bare(a.latest_version);
+  const busy = a.in_progress;
+  if (busy === true || typeof busy === "number")
+    return { entity, kind: "installing", status: `Installing ${latest || "the update"}…`, icon: "get", colour: "#5ac8fa", progress: typeof busy === "number" ? Math.max(0, Math.min(100, busy)) : undefined };
+  if (installed && installed !== bare(running))
+    return { entity, kind: "reload", status: `${installed} installed · this screen runs ${bare(running)}`, button: "Reload", icon: "reload", colour: "#ff8a3d" };
+  if (s.state === "on" && latest && latest !== installed)
+    return { entity, kind: "update", status: `${latest} is out · you have ${installed || bare(running)}`, button: "Update", icon: "get", colour: "#5ac8fa" };
+  return { entity, kind: "current", status: `${installed || bare(running)} · up to date`, button: "Check", icon: "ok", colour: "#5fd18b" };
+}

@@ -1,4 +1,5 @@
 import "../src/index";
+import { VERSION } from "../src/version";
 import { MDI } from "./mdi-sample";
 import { agilePreset, solarPreset } from "../src/cards/graph/logic";
 import type { HomeAssistant } from "../src/shared/types";
@@ -56,7 +57,7 @@ function states(over: Record<string, ReturnType<typeof e>[1]> = {}) {
       e("sensor.fuel", "32", { unit_of_measurement: "L" }), e("sensor.petrol_range", "312", { unit_of_measurement: "mi" }), e("sensor.petrol_odo", "24310", { unit_of_measurement: "mi" }),
       e("binary_sensor.kitchen_motion", "on", { device_class: "motion" }), e("sensor.kitchen_motion_battery", "14", { unit_of_measurement: "%", device_class: "battery" }), e("switch.kitchen_hold", "off"),
       e("sensor.hall_motion_battery", "82", { unit_of_measurement: "%", device_class: "battery" }), e("switch.hall_hold", "on"),
-      e("lock.m140i", "locked"), e("switch.spa_filter", "on", { friendly_name: "Spa filter" }), e("event.driveway_vehicle", new Date(Date.now() - 2 * 60_000).toISOString(), { friendly_name: "Driveway Vehicle", event_type: "vehicle_detected", event_id: "p5", license_plate: "AB12CDE", confidence: 94, attributes: { color: { val: "white", confidence: 90 }, vehicleType: { val: "hatchback", confidence: 88 } } }), e("switch.spa_bubbles", "off", { friendly_name: "Spa bubbles" }), e("lock.spa_panel", "unlocked", { friendly_name: "Spa panel" }), e("device_tracker.m140i", "home"), e("zone.home", "0", { friendly_name: "Home" }),
+      e("lock.m140i", "locked"), e("switch.spa_filter", "on", { friendly_name: "Spa filter" }), e("update.halo_cards_update", "off", { title: "Halo Cards", installed_version: VERSION, latest_version: VERSION }), e("update.halo_new", "on", { title: "Halo Cards", installed_version: VERSION, latest_version: "9.9.0" }), e("update.halo_busy", "on", { title: "Halo Cards", installed_version: VERSION, latest_version: "9.9.0", in_progress: 60 }), e("update.halo_done", "off", { title: "Halo Cards", installed_version: "9.9.0", latest_version: "9.9.0" }), e("event.driveway_vehicle", new Date(Date.now() - 2 * 60_000).toISOString(), { friendly_name: "Driveway Vehicle", event_type: "vehicle_detected", event_id: "p5", license_plate: "AB12CDE", confidence: 94, attributes: { color: { val: "white", confidence: 90 }, vehicleType: { val: "hatchback", confidence: 88 } } }), e("switch.spa_bubbles", "off", { friendly_name: "Spa bubbles" }), e("lock.spa_panel", "unlocked", { friendly_name: "Spa panel" }), e("device_tracker.m140i", "home"), e("zone.home", "0", { friendly_name: "Home" }),
       e("sensor.van_soc", "64", { unit_of_measurement: "%" }), e("sensor.van_range", "148", { unit_of_measurement: "mi" }), e("sensor.van_odo", "18902", { unit_of_measurement: "mi" }),
       e("binary_sensor.van_charging", "on"), e("device_tracker.van", "depot"),
       e("scene.movie", "2026-10-12T19:00:00Z", { friendly_name: "Movie", icon: "mdi:movie-open" }), e("scene.relax", "2026-10-12T18:00:00Z", { friendly_name: "Relax", icon: "mdi:sofa" }),
@@ -495,6 +496,12 @@ const SCENES: Record<string, Scene> = {
   "nsp-plates": { w: 456, dark: true, tiles: [
     { ...nsp("plates", { entity: "event.driveway_vehicle", plates: { "AB12 CDE": "Sam’s car", "CD34 EFG": "Mum", "GH56 JKL": "Ocado van" } }, 4), col: 1, row: 1, c: 12 },
     { ...nsp("plates", { entity: "event.driveway_vehicle", count: 3, plates: { "AB12 CDE": "Sam’s car" } }, 3), col: 1, row: 5, c: 6 },
+  ] },
+  "nsp-update": { w: 456, dark: true, tiles: [
+    { tag: "halo-update-card", cfg: { type: "custom:halo-update-card" }, r: 2, col: 1, row: 1, c: 12 },
+    { tag: "halo-update-card", cfg: { type: "custom:halo-update-card", entity: "update.halo_new" }, r: 2, col: 1, row: 3, c: 12 },
+    { tag: "halo-update-card", cfg: { type: "custom:halo-update-card", entity: "update.halo_busy" }, r: 2, col: 1, row: 5, c: 12 },
+    { tag: "halo-update-card", cfg: { type: "custom:halo-update-card", entity: "update.halo_done" }, r: 2, col: 1, row: 7, c: 12 },
   ] },
   "nsp-thermo": { w: 456, dark: true, tiles: [
     { ...nsp("thermostat", { entity: "climate.idle", name: "Hot tub", buttons: [{ entity: "switch.spa_filter", name: "Filter" }, { entity: "switch.spa_bubbles", name: "Bubbles" }, { entity: "lock.spa_panel" }] }, 3), col: 1, row: 1, c: 12 },

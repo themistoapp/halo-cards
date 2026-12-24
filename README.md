@@ -395,7 +395,7 @@ figures:
 
 ## NSPanel Pro cards
 
-Seven cards for the Sonoff NSPanel Pro's 480 × 480 screen. They are always dark, whatever the theme, and kept light for its processor: flat colours, no blur or looping animation, and a redraw only when one of the card's own entities changes. Leave the height on automatic and they are 104 px tall (NSP Media is 216 px, the same as two small ones and the gap), so four small ones fit the screen with 12 px margins, 8 px gaps and Home Assistant's header hidden.
+Eight cards for the Sonoff NSPanel Pro's 480 × 480 screen. They are always dark, whatever the theme, and kept light for its processor: flat colours, no blur or looping animation, and a redraw only when one of the card's own entities changes. Leave the height on automatic and they are 104 px tall (NSP Media is 216 px, the same as two small ones and the gap), so four small ones fit the screen with 12 px margins, 8 px gaps and Home Assistant's header hidden.
 
 ```yaml
 type: custom:nsp-media-card
@@ -559,6 +559,24 @@ vehicle_icons:
 ```
 
 No webhook is needed. Home Assistant's UniFi Protect integration gives each camera with smart detection a Vehicle event entity, and when Protect reads a plate it fires with a `license_plate` attribute. The cars before the card opened come from Home Assistant's history (the last week; set `hours` to change it), so the integration must be recorded, as it is by default. If a car shows in Protect but never here, check that the camera has vehicle detection and licence plate recognition turned on in Protect, and that Home Assistant is up to date: older versions had a "License plate detected" sensor instead, which this card doesn't read.
+
+### Halo Update
+
+`custom:halo-update-card` keeps Halo Cards itself up to date, from one slot. It finds the HACS update entity for Halo Cards by itself, so it needs no options.
+
+```yaml
+type: custom:halo-update-card
+entity: update.halo_cards_update   # optional; found by itself
+```
+
+| It shows | Tap the button to |
+| --- | --- |
+| a green tick, "0.39.0 · up to date" | **Check**: HACS looks on GitHub now |
+| blue, "0.40.0 is out" | **Update**: HACS installs it |
+| blue, "Installing…", with a line along the bottom | (wait) |
+| orange, "0.40.0 installed · this screen runs 0.39.0" | **Reload**: this screen loads the new cards |
+
+The card knows which version the screen it's on has loaded, so the orange state shows on every screen still running the old cards until each is reloaded. With the Browser Mod integration, an **All screens** button also refreshes every screen at once. Hold the card for HACS's details.
 
 ## Halo badges
 

@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "../src/index";
 import { buildMedia } from "../src/cards/media/logic";
-import { batteryText, lightTile, mediaLine, motionText, partAction, plateAgo, plateHit, plateRows, presetsOf, thermoButton, thermoView, vehicleLook } from "../src/cards/nsp/logic";
+import { batteryText, lightTile, mediaLine, motionText, partAction, plateAgo, plateHit, plateRows, presetsOf, thermoButton, thermoView, updateView, vehicleLook } from "../src/cards/nsp/logic";
+import { VERSION } from "../src/version";
 import { FITTING_NAMES, LIGHT_ICONS, fittingOf, glowStrength } from "../src/cards/nsp/light-icons";
 import { buildThermostat } from "../src/cards/thermostat/logic";
 import { ent, hassOf } from "./helpers";
@@ -376,5 +377,35 @@ describe("NSP plates", () => {
   });
   it("needs an entity", () => {
     expect(() => (document.createElement("nsp-plates-card") as any).setConfig({ type: "x" })).toThrow();
+  });
+});
+
+describe("Halo update", () => {
+  const up = (state: string, a: object, id = "update.halo_cards_update") => ent(id, state, { title: "Halo Cards", ...a });
+  const view = (l: ReturnType<typeof ent>[], cfg = {}) => updateView(hassOf(l), { type: "x", ...cfg }, "0.39.0");
+  it("finds the HACS entity and works out the state", () => {
+    expect(view([]).kind).toBe("missing");
+    expect(view([up("off", { installed_version: "0.39.0", latest_version: "0.39.0" }, "update.hacs_thing")]).entity).toBe("update.hacs_thing");
+    expect(view([up("off", { installed_version: "v0.39.0", latest_version: "v0.39.0" })])).toMatchObject({ kind: "current", status: "0.39.0 · up to date", button: "Check" });
+    expect(view([up("on", { installed_version: "0.39.0", latest_version: "0.40.0" })])).toMatchObject({ kind: "update", status: "0.40.0 is out · you have 0.39.0", button: "Update" });
+    expect(view([up("on", { installed_version: "0.39.0", latest_version: "0.40.0", in_progress: 40 })])).toMatchObject({ kind: "installing", progress: 40 });
+    expect(view([up("on", { installed_version: "0.39.0", latest_version: "0.40.0", in_progress: true })]).progress).toBeUndefined();
+    expect(view([up("off", { installed_version: "0.40.0", latest_version: "0.40.0" })])).toMatchObject({ kind: "reload", status: "0.40.0 installed · this screen runs 0.39.0", button: "Reload" });
+    expect(view([up("off", { installed_version: "0.39.0" }), up("off", { installed_version: "1" }, "update.other")], { entity: "update.other" }).entity).toBe("update.other");
+  });
+  it("checks, installs and shows this bundle's own version", async () => {
+    const c = await mount("halo-update-card", {}, [up("off", { installed_version: VERSION, latest_version: VERSION })]);
+    expect(c.$(".st").textContent).toBe(`${VERSION} · up to date`);
+    c.$(".go").click();
+    expect(c.calls[0]).toEqual(["homeassistant", "update_entity", { entity_id: "update.halo_cards_update" }]);
+    await c.el.updateComplete;
+    expect(c.$(".st").textContent).toBe("Checking GitHub…");
+    await c.update([up("on", { installed_version: VERSION, latest_version: "99.0.0" })]);
+    expect(c.$(".go").textContent).toBe("Update");
+    c.$(".go").click();
+    expect(c.calls[1]).toEqual(["update", "install", { entity_id: "update.halo_cards_update" }]);
+    await c.update([up("on", { installed_version: VERSION, latest_version: "99.0.0", in_progress: true })]);
+    expect(c.$(".go")).toBeNull();
+    expect(c.$(".bar")).not.toBeNull();
   });
 });

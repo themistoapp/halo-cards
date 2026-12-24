@@ -32,11 +32,13 @@ import { NspLightPresetsCard } from "./cards/nsp/nsp-light-presets-card";
 import { NspThermostatCard } from "./cards/nsp/nsp-thermostat-card";
 import { NspAreaCard, NspLightCard } from "./cards/nsp/nsp-light-card";
 import { NspPlatesCard } from "./cards/nsp/nsp-plates-card";
-import { NspAreaCardEditor, NspLightCardEditor, NspLightPresetsCardEditor, NspMediaCardEditor, NspMediaPresetsCardEditor, NspPlatesCardEditor, NspThermostatCardEditor } from "./cards/nsp/editors";
+import { HaloUpdateCard } from "./cards/nsp/halo-update-card";
+import { NspAreaCardEditor, NspLightCardEditor, NspLightPresetsCardEditor, NspMediaCardEditor, NspMediaPresetsCardEditor, NspPlatesCardEditor, NspThermostatCardEditor, HaloUpdateCardEditor } from "./cards/nsp/editors";
 import { HaloBooleanBadge, HaloGaugeBadge, HaloThermostatBadge, HaloWeatherBadge } from "./cards/badges/halo-badges";
 import { HaloBooleanBadgeEditor, HaloGaugeBadgeEditor, HaloThermostatBadgeEditor, HaloWeatherBadgeEditor } from "./cards/badges/editors";
 
-export const VERSION = "0.39.0";
+import { VERSION } from "./version";
+export { VERSION };
 
 // Each card stands alone: its own element, config and editor. Use any of them without the others.
 const CARDS: [string, CustomElementConstructor, string, CustomElementConstructor, string, string][] = [
@@ -59,6 +61,7 @@ const CARDS: [string, CustomElementConstructor, string, CustomElementConstructor
   ["nsp-light-presets-card", NspLightPresetsCard, "nsp-light-presets-card-editor", NspLightPresetsCardEditor, "NSP Light Presets", "For the NSPanel Pro: a row of scenes that light up for 10 seconds when tapped."],
   ["nsp-light-card", NspLightCard, "nsp-light-card-editor", NspLightCardEditor, "NSP Light", "For the NSPanel Pro: a light as a tile with a line icon for its fitting, or a room of them under a heading with motion, battery and an override pin. Tap switches, slide sideways to dim."],
   ["nsp-area-card", NspAreaCard, "nsp-area-card-editor", NspAreaCardEditor, "NSP Area", "For the NSPanel Pro: an area's name, how long since motion, the motion sensor's battery and a pin for an override switch, on one slim line."],
+  ["halo-update-card", HaloUpdateCard, "halo-update-card-editor", HaloUpdateCardEditor, "Halo Update", "Halo Cards' own version: check for, install and load a new release from HACS, and see which screens still run the old one."],
   ["nsp-plates-card", NspPlatesCard, "nsp-plates-card-editor", NspPlatesCardEditor, "NSP Plates", "For the NSPanel Pro: the last few number plates UniFi Protect read, newest first. Plates you name show on yellow with their name."],
   ["nsp-thermostat-card", NspThermostatCard, "nsp-thermostat-card-editor", NspThermostatCardEditor, "NSP Thermostat", "For the NSPanel Pro: target temperature, orange while heating. Tap the name to turn it on or off."],
 ];
