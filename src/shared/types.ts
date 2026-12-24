@@ -24,7 +24,7 @@ export interface HomeAssistant {
   formatEntityState?(stateObj: HassEntity, state?: string): string;
   formatEntityAttributeValue?(stateObj: HassEntity, attribute: string, value?: unknown): string;
   formatEntityAttributeName?(stateObj: HassEntity, attribute: string): string;
-  entities?: Record<string, { device_id?: string; display_precision?: number }>;
+  entities?: Record<string, { device_id?: string; translation_key?: string; display_precision?: number }>;
   devices?: Record<string, { model?: string; name?: string }>;
 }
 

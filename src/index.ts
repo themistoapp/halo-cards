@@ -34,8 +34,11 @@ import { NspEntityCard } from "./cards/nsp/nsp-entity-card";
 import { NspWeatherCard } from "./cards/nsp/nsp-weather-card";
 import { NspAreaCard, NspLightCard } from "./cards/nsp/nsp-light-card";
 import { NspPlatesCard } from "./cards/nsp/nsp-plates-card";
+import { NspCameraCard } from "./cards/nsp/nsp-camera-card";
+import { NspServicesCard } from "./cards/nsp/nsp-services-card";
+import { HaloServicesCard } from "./cards/services/halo-services-card";
 import { HaloUpdateCard } from "./cards/nsp/halo-update-card";
-import { NspAreaCardEditor, NspLightCardEditor, NspLightPresetsCardEditor, NspMediaCardEditor, NspMediaPresetsCardEditor, NspPlatesCardEditor, NspThermostatCardEditor, HaloUpdateCardEditor, NspEntityCardEditor, NspWeatherCardEditor } from "./cards/nsp/editors";
+import { NspAreaCardEditor, NspLightCardEditor, NspLightPresetsCardEditor, NspMediaCardEditor, NspMediaPresetsCardEditor, NspPlatesCardEditor, NspThermostatCardEditor, HaloUpdateCardEditor, NspEntityCardEditor, NspCameraCardEditor, HaloServicesCardEditor, NspServicesCardEditor, NspWeatherCardEditor } from "./cards/nsp/editors";
 import { HaloBooleanBadge, HaloGaugeBadge, HaloThermostatBadge, HaloWeatherBadge } from "./cards/badges/halo-badges";
 import { HaloBooleanBadgeEditor, HaloGaugeBadgeEditor, HaloThermostatBadgeEditor, HaloWeatherBadgeEditor } from "./cards/badges/editors";
 
@@ -66,6 +69,7 @@ const CARDS: [string, CustomElementConstructor, string, CustomElementConstructor
   ["halo-today-card", HaloTodayCard, "halo-today-card-editor", HaloTodayCardEditor, "Halo Today", "Today at a glance: your next events, the weather, bins, low vehicles, cheap Agile slots and what's playing, ordered by what matters now, under a greeting that can be polite, cheeky or rude."],
   ["halo-title-card", HaloTitleCard, "halo-title-card-editor", HaloTitleCardEditor, "Halo Title", "A greeting with the date and weather, the day as a big number, or a section heading with a subtitle and entity chips."],
   ["halo-backdrop-card", HaloBackdropCard, "halo-backdrop-card-editor", HaloBackdropCardEditor, "Halo Backdrop", "Paints the view's background with a sky that follows the sun, from first light to an aurora at night, with an optional daylight tile: time to sunset and since sunrise."],
+  ["halo-services-card", HaloServicesCard, "halo-services-card-editor", HaloServicesCardEditor, "Halo Services", "Your self-hosted services from Uptime Kuma: status, uptime, addresses and ports, under the route they share, such as Cloudflare, tunnel and proxy."],
   // For the NSPanel Pro wall panel.
   ["nsp-media-card", NspMediaCard, "nsp-media-card-editor", NspMediaCardEditor, "NSP Media", "For the NSPanel Pro: artwork, track, volume, transport and song progress for one player."],
   ["nsp-media-presets-card", NspMediaPresetsCard, "nsp-media-presets-card-editor", NspMediaPresetsCardEditor, "NSP Media Presets", "For the NSPanel Pro: Sonos favourites in a row that scrolls sideways."],
@@ -75,6 +79,8 @@ const CARDS: [string, CustomElementConstructor, string, CustomElementConstructor
   ["halo-update-card", HaloUpdateCard, "halo-update-card-editor", HaloUpdateCardEditor, "Halo Update", "One update in one slot: Halo Cards itself by default, or any update entity such as an integration from the Marketplace. Check, install, then reload or restart to finish."],
   ["nsp-plates-card", NspPlatesCard, "nsp-plates-card-editor", NspPlatesCardEditor, "NSP Plates", "For the NSPanel Pro: the last few number plates UniFi Protect read, newest first. Plates you name show on yellow with their name."],
   ["nsp-weather-card", NspWeatherCard, "nsp-weather-card-editor", NspWeatherCardEditor, "NSP Weather station", "For the NSPanel Pro: your weather station in two slots, a line drawing of the mast with each part tied to its reading (wind, direction, rain, temperature)."],
+  ["nsp-camera-card", NspCameraCard, "nsp-camera-card-editor", NspCameraCardEditor, "NSP Camera", "For the NSPanel Pro: stills that go live on a tap, over the latest triggers such as a person or vehicle. With several cameras it turns to the one that has just triggered."],
+  ["nsp-services-card", NspServicesCard, "nsp-services-card-editor", NspServicesCardEditor, "NSP Services", "For the NSPanel Pro: how many services are up, the routes to them, and a short list with anything down first. Needs Uptime Kuma."],
   ["nsp-entity-card", NspEntityCard, "nsp-entity-card-editor", NspEntityCardEditor, "NSP Entity", "For the NSPanel Pro: one reading as a row, a two-slot tile or a half tile, with an optional progress bar, history graph and up to three secondary readings."],
   ["nsp-thermostat-card", NspThermostatCard, "nsp-thermostat-card-editor", NspThermostatCardEditor, "NSP Thermostat", "For the NSPanel Pro: target temperature, orange while heating. Tap the name to turn it on or off."],
 ];
