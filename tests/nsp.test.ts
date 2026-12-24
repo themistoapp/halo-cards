@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "../src/index";
 import { buildMedia } from "../src/cards/media/logic";
-import { batteryText, lightTile, mediaLine, motionText, partAction, plateAgo, plateHit, plateRows, presetsOf, thermoButton, thermoView } from "../src/cards/nsp/logic";
+import { batteryText, lightTile, mediaLine, motionText, partAction, plateAgo, plateHit, plateRows, presetsOf, thermoButton, thermoView, vehicleLook } from "../src/cards/nsp/logic";
 import { FITTING_NAMES, LIGHT_ICONS, fittingOf, glowStrength } from "../src/cards/nsp/light-icons";
 import { buildThermostat } from "../src/cards/thermostat/logic";
 import { ent, hassOf } from "./helpers";
@@ -328,6 +328,17 @@ describe("NSP plates", () => {
     expect(plateRows([h("AB12CDE", 1, "a"), h("CD34EFG", 2, "b")], { ...cfg, count: 1 })).toHaveLength(1);
     expect(plateRows([], { type: "x", plates: [{ plate: "AB12CDE", name: "Van" }] })).toEqual([]);
   });
+  it("picks Home Assistant's icon and the car's colour, and describes unnamed cars", () => {
+    expect(vehicleLook("red", "suv")).toEqual({ icon: "mdi:car-estate", tint: "#ff5a52", desc: "Red SUV" });
+    expect(vehicleLook("white", "hatchback")).toMatchObject({ icon: "mdi:car-hatchback", desc: "White hatchback" });
+    expect(vehicleLook("black", "pickuptruck")).toMatchObject({ icon: "mdi:car-pickup", tint: "#5c5c60", desc: "Black pickup" });
+    expect(vehicleLook(undefined, "motorcycle")).toMatchObject({ icon: "mdi:motorbike", tint: "#8f8f91", desc: "Motorbike" });
+    expect(vehicleLook("blue", undefined)).toMatchObject({ icon: "mdi:car-side", desc: "Blue car" });
+    expect(vehicleLook(undefined, undefined)).toEqual({ icon: "mdi:car-side", tint: "#8f8f91", desc: undefined });
+    expect(vehicleLook("red", "suv", { SUV: "/local/x5.svg" }).icon).toBe("/local/x5.svg");
+    const h = plateHit("event.x", { state: "2026-12-24T10:00:00Z", attributes: { license_plate: "AB12CDE", event_id: "e", attributes: { color: { val: "Grey", confidence: 80 }, vehicleType: { val: "pickupTruck", confidence: 70 } } } })!;
+    expect([h.colour, h.vtype]).toEqual(["grey", "pickuptruck"]);
+  });
   it("says how long ago", () => {
     const now = new Date(2026, 11, 24, 15, 0).getTime();
     expect(plateAgo(now - 20_000, now)).toBe("Now");
@@ -359,6 +370,8 @@ describe("NSP plates", () => {
     await el.updateComplete;
     expect(rows()[0].className).toMatch(/k.*new/);
     expect(rows()[0].querySelector(".nm")!.textContent).toBe("Mum");
+    expect((rows()[0].querySelector("ha-icon") as any).icon).toBe("mdi:car-side");
+    expect((rows()[0].querySelector(".vi") as HTMLElement).style.color).not.toBe("");
     expect(rows()).toHaveLength(3);
   });
   it("needs an entity", () => {

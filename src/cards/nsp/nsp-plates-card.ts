@@ -20,6 +20,7 @@ export class NspPlatesCard extends NspCard<NspPlatesConfig> {
       letter-spacing: .6px; text-align: center; font-variant-numeric: tabular-nums; white-space: nowrap; }
     .k .p { background: #f5c518; border-color: #f5c518; color: #111; }
     .vi { flex: none; width: 24px; height: 24px; align-self: center; --mdc-icon-size: 24px; display: block; }
+    .vi ha-icon { display: block; width: 100%; height: 100%; color: inherit; }
     .vm { background: currentColor; -webkit-mask: var(--src) center / contain no-repeat; mask: var(--src) center / contain no-repeat; }
     .nm { flex: 1; min-width: 0; font-size: 15px; line-height: 26px; color: var(--quiet); }
     .k .nm { color: var(--ink); }
@@ -122,7 +123,7 @@ export class NspPlatesCard extends NspCard<NspPlatesConfig> {
   /** Home Assistant's icon, or your own SVG file drawn through a mask so it takes the car's colour too. */
   private _icon(icon: string, tint: string) {
     return icon.includes("/") ? html`<span class="vi vm" style=${`color:${tint};--src:url("${icon.replace(/"/g, "")}")`}></span>`
-      : html`<ha-icon class="vi" .icon=${icon} style=${`color:${tint}`}></ha-icon>`;
+      : html`<span class="vi" style=${`color:${tint}`}><ha-icon .icon=${icon}></ha-icon></span>`;
   }
 
   override render() {

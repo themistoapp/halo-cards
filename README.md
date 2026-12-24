@@ -534,6 +534,30 @@ plates:                           # optional; spaces and capitals are ignored wh
 tap_action: { action: more-info } # optional, the default; opens that camera's Vehicle entity
 ```
 
+Each row also shows the vehicle's type as one of Home Assistant's icons, in the car's colour, when Protect detects them. Plates you haven't named say what Protect saw, such as "Red SUV", in place of "Unknown". Black cars are drawn dark grey so they don't vanish on the dark card; with no colour the icon is grey, and with no type it is a plain car.
+
+| Protect type | Icon |
+| --- | --- |
+| sedan | `mdi:car-side` |
+| hatchback | `mdi:car-hatchback` |
+| SUV, estate | `mdi:car-estate` |
+| pickup | `mdi:car-pickup` |
+| van | `mdi:van-utility` |
+| people carrier | `mdi:van-passenger` |
+| truck (lorry) | `mdi:truck` |
+| bus | `mdi:bus-side` |
+| motorcycle | `mdi:motorbike` |
+| bicycle | `mdi:bicycle` |
+| anything else | `mdi:car-side` |
+
+Swap any of them with `vehicle_icons`, using another `mdi:` icon or your own single-colour SVG, which takes the car's colour too:
+
+```yaml
+vehicle_icons:
+  suv: mdi:jeepney
+  hatchback: /local/icons/1-series.svg
+```
+
 No webhook is needed. Home Assistant's UniFi Protect integration gives each camera with smart detection a Vehicle event entity, and when Protect reads a plate it fires with a `license_plate` attribute. The cars before the card opened come from Home Assistant's history (the last week; set `hours` to change it), so the integration must be recorded, as it is by default. If a car shows in Protect but never here, check that the camera has vehicle detection and licence plate recognition turned on in Protect, and that Home Assistant is up to date: older versions had a "License plate detected" sensor instead, which this card doesn't read.
 
 ## Halo badges
