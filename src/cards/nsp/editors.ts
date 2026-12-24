@@ -1,4 +1,5 @@
 import type { NspEntityConfig, NspMarker, NspSecondary } from "./entity-logic";
+import type { NspServicesConfig, ServicesConfig } from "../services/logic";
 import { camerasOf, type NspCamera, type NspCameraConfig } from "./camera-logic";
 import { LitElement, css, html } from "lit";
 import { state } from "lit/decorators.js";
@@ -173,6 +174,24 @@ export class NspCameraCardEditor extends NspEditor<NspCameraConfig> {
     return html`<h4>Cameras</h4>${rowList(this, cams, custom ? CAMERA : [...CAMERA, CAMERA_TRIGGERS], set, "Add camera", { entity: "" })}
       <h4>Card</h4>${this.form({ layout: "large", fit: "cover", auto_focus: true, ...rest }, this.schema(), (v) => this.emit({ ...v, cameras: cams }))}`;
   }
+}
+
+const SECTIONS: Field = { name: "sections", selector: { object: {} } };
+const SECTIONS_LABEL = "Sections, each with a route and services (empty: every monitor in Uptime Kuma)";
+
+export class HaloServicesCardEditor extends NspEditor<ServicesConfig> {
+  protected override labels = { name: "Heading (optional)", sections: SECTIONS_LABEL };
+  protected schema(): Field[] { return [NAME, SECTIONS]; }
+}
+
+export class NspServicesCardEditor extends NspEditor<NspServicesConfig> {
+  protected override labels = { name: "Heading (optional)", count: "Services to list, anything down first", routes: "Show the routes", favourites: "List these when nothing is down", sections: SECTIONS_LABEL, tap_action: "Tap a service" };
+  protected schema(): Field[] {
+    const names = [...new Set((this._config!.sections ?? []).flatMap((s) => s?.services ?? []).map((s) => (typeof s === "string" ? s : s?.name)).filter(Boolean))];
+    return [NAME, { type: "grid", name: "", schema: [{ name: "count", selector: { number: { min: 0, max: 10, mode: "box" } } }, { name: "routes", selector: { boolean: {} } }] },
+      { name: "favourites", selector: { select: { multiple: true, reorder: true, custom_value: true, mode: "dropdown", options: names } } }, SECTIONS, { name: "tap_action", selector: { ui_action: {} } }];
+  }
+  override render() { return this.hass && this._config ? this.form({ count: 4, routes: true, ...this._config }, this.schema(), (v) => this.emit(v)) : html``; }
 }
 
 const ENTITY_SECONDARY: Field[] = [

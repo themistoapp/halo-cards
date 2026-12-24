@@ -495,7 +495,32 @@ function camStates() {
     s("binary_sensor.drive_person_detected", "on", {}, 0.3), s("binary_sensor.drive_vehicle_detected", "off", {}, 12), s("binary_sensor.drive_animal_detected", "off", {}, 200), s("binary_sensor.drive_package_detected", "off", {}, 9999),
     s("event.drive_vehicle", at(12), { event_type: "detected", license_plate: "AB12CDE" }, 12)]);
 }
+// Made-up services behind an Uptime Kuma: ?scene=services, with &tunnel to take the tunnel down.
+function kumaStates(tunnelDown: boolean) {
+  const states: Record<string, any> = {}, entities: Record<string, any> = {}, devices: Record<string, any> = {};
+  const at = new Date(Date.now() - 12 * 60_000).toISOString();
+  ([["Cloudflare", 14, 100], ["Tunnel", 9, 99.98], ["Proxy", 3, 100], ["Home DNS", 2, 99.2], ["Tailscale", 6, 99.9], ["Blog", 38, 99.94], ["Shop", 52, 99.81], ["Photos", 19, 99.9], ["Films", 24, 99.62], ["Downloads", 9, 98.2], ["Home Assistant", 12, 99.99], ["Code", 13, 99.9]] as [string, number, number][]).forEach(([name, ms, up], i) => {
+    const down = name === "Downloads" || (tunnelDown && name === "Tunnel"), slug = name.toLowerCase().replace(/ /g, "_");
+    devices[`k${i}`] = { name };
+    for (const [key, state, unit] of [["status", down ? "down" : "up"], ["response_time", down ? "unknown" : String(ms), "ms"], ["uptime_30d", String(up), "%"]] as [string, string, string?][]) {
+      const id = `sensor.${slug}_${key}`;
+      entities[id] = { platform: "uptime_kuma", device_id: `k${i}`, translation_key: key };
+      states[id] = { entity_id: id, state, attributes: unit ? { unit_of_measurement: unit } : {}, last_changed: at, last_updated: at };
+    }
+  });
+  return { states, entities, devices };
+}
+const KUMA = kumaStates(q.has("tunnel"));
+const SERVICES = { sections: [
+  { name: "Public", address_label: "Public", host: "192.168.0.10", route: ["Cloudflare", "Tunnel", { name: "Proxy" }], services: [
+    { name: "Blog", icon: "mdi:post", address: "blog.example.com", port: 8001, links: [{ label: "Admin", text: "Dashboard", url: "blog.example.com/admin" }] }, { name: "Shop", icon: "mdi:cart", address: "shop.example.com", port: 8002 }, { name: "API", address: "api.example.com/v1", port: 8003 }] },
+  { name: "Private", address_label: "Lab", host: "192.168.0.10", route: [{ any: [{ name: "Home DNS", when: "At home" }, { name: "Tailscale", when: "Away" }] }, "Proxy"], services: [
+    { name: "Photos", group: "Media", icon: "mdi:image-multiple", address: "photos.lab.example.com", port: 8010 }, { name: "Films", group: "Media", icon: "mdi:filmstrip", address: "films.lab.example.com", port: 8011, port_note: "also 8096" },
+    { name: "Downloads", group: "Media", icon: "/nowhere/missing.png", address: "downloads.lab.example.com", port: 8012, port_note: "peers 51413" }, { name: "Home Assistant", group: "Server", icon: "mdi:home-assistant", address: "ha.lab.example.com", port: 8123, host: "192.168.0.11" },
+    { name: "Code", group: "Server", icon: "mdi:code-tags", address: "code.lab.example.com", port: 8013 }, { name: "Router", group: "Server", icon: "mdi:router-network", address: "router.lab.example.com" }] }] };
 const SCENES: Record<string, Scene> = {
+  "services": { w: Number(q.get("w") ?? 1376), dark: true, tiles: [{ tag: "halo-services-card", cfg: { type: "custom:halo-services-card", ...SERVICES }, r: 20 }] },
+  "nsp-services": { w: 456, dark: true, tiles: [{ ...nsp("services", { ...SERVICES, favourites: ["Home Assistant", "Photos", "Films"] }, 7) }] },
   // NSPanel Pro, at its 456 px of card width (480 less 12 each side). Rows here are 56 px, so cards are stretched a little.
   nsp: { w: 456, dark: true, tiles: [
     nsp("media", { entity: "media_player.lounge" }, 4),
@@ -620,7 +645,9 @@ if (sceneName && SCENES[sceneName]) {
     box.style.cssText = `grid-column:${t.col ? `${t.col} / ` : ""}span ${t.c ?? 12};grid-row:${t.row ? `${t.row} / ` : ""}span ${t.r};min-width:0`;
     const card = document.createElement(t.tag) as any;
     card.layout = "grid";
-    card.setConfig(t.cfg); card.hass = makeHass(dark, sc.over);
+    const hass = makeHass(dark, sc.over) as any;
+    if (sceneName.endsWith("services")) card.hass = { ...hass, states: { ...hass.states, ...KUMA.states }, entities: KUMA.entities, devices: KUMA.devices };
+    card.setConfig(t.cfg); if (!card._hass) card.hass = hass;
     box.append(card); grid.append(box);
   }
   if (sc.page) {
