@@ -1,4 +1,5 @@
 import type { NspEntityConfig, NspMarker, NspSecondary } from "./entity-logic";
+import type { NspFlightsConfig } from "./flights-logic";
 import type { NspServicesConfig, ServicesConfig } from "../services/logic";
 import { camerasOf, type NspCamera, type NspCameraConfig } from "./camera-logic";
 import { LitElement, css, html } from "lit";
@@ -174,6 +175,16 @@ export class NspCameraCardEditor extends NspEditor<NspCameraConfig> {
     return html`<h4>Cameras</h4>${rowList(this, cams, custom ? CAMERA : [...CAMERA, CAMERA_TRIGGERS], set, "Add camera", { entity: "" })}
       <h4>Card</h4>${this.form({ layout: "large", fit: "cover", auto_focus: true, ...rest }, this.schema(), (v) => this.emit({ ...v, cameras: cams }))}`;
   }
+}
+
+export class NspFlightsCardEditor extends NspEditor<NspFlightsConfig> {
+  protected override labels = { entity: "Receiver's sensor", name: "Heading (optional)", count: "Aircraft to list, nearest first", distance: "Distances in", radar: "Radar", services: "Uptime Kuma monitors to tick along the bottom (optional)", tap_action: "Tap the card" };
+  protected schema(): Field[] {
+    return [entity("sensor"), NAME, { type: "grid", name: "", schema: [{ name: "count", selector: { number: { min: 0, max: 8, mode: "box" } } },
+      { name: "distance", selector: { select: { mode: "dropdown", options: [{ value: "mi", label: "Miles" }, { value: "km", label: "Kilometres" }, { value: "nm", label: "Nautical miles" }] } } }] },
+      { name: "radar", selector: { boolean: {} } }, { name: "services", selector: { text: { multiple: true } } }, { name: "tap_action", selector: { ui_action: {} } }];
+  }
+  override render() { return this.hass && this._config ? this.form({ count: 4, distance: "mi", radar: true, ...this._config }, this.schema(), (v) => this.emit(v)) : html``; }
 }
 
 const SECTIONS: Field = { name: "sections", selector: { object: {} } };

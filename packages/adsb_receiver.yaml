@@ -1,0 +1,69 @@
+# One sensor for an ADS-B receiver running readsb: ultrafeeder, tar1090 and most feeder images. For the NSP Flights card.
+# Save as config/packages/adsb_receiver.yaml, change the two addresses to your receiver's, and restart Home Assistant.
+# configuration.yaml needs, once:
+#   homeassistant:
+#     packages: !include_dir_named packages
+
+rest_command:
+  adsb_aircraft:
+    url: http://192.168.0.10:8080/data/aircraft.json
+    timeout: 8
+  adsb_stats:
+    url: http://192.168.0.10:8080/data/stats.json
+    timeout: 8
+
+template:
+  - triggers:
+      - trigger: time_pattern
+        seconds: /30
+      - trigger: homeassistant
+        event: start
+    actions:
+      - action: rest_command.adsb_aircraft
+        response_variable: aircraft
+        continue_on_error: true
+      - action: rest_command.adsb_stats
+        response_variable: stats
+        continue_on_error: true
+      - variables:
+          answered: "{{ aircraft is defined and aircraft.status == 200 and aircraft.content is mapping }}"
+          feed: "{{ aircraft.content if answered else {} }}"
+          heard: "{{ feed.aircraft | default([]) | selectattr('seen', 'defined') | selectattr('seen', 'lt', 60) | list }}"
+          stat: "{{ stats.content if stats is defined and stats.status == 200 and stats.content is mapping else {} }}"
+    sensor:
+      - name: ADS-B aircraft
+        unique_id: adsb_receiver_aircraft
+        icon: mdi:airplane
+        unit_of_measurement: aircraft
+        state_class: measurement
+        availability: "{{ answered }}"
+        state: "{{ heard | count }}"
+        attributes:
+          # When the receiver wrote this, in seconds, so a receiver that has stopped shows up as well as one that is off.
+          receiver_now: "{{ feed.now | default(0) | int }}"
+          with_position: "{{ heard | selectattr('lat', 'defined') | list | count }}"
+          messages_per_second: >-
+            {% set m = stat.last1min | default({}) %}
+            {% set t = (m.end | default(0)) - (m.start | default(0)) %}
+            {{ (m.messages_valid | default(m.messages | default(0)) / t) | round(0) | int if t > 0 else none }}
+          # Metres: over the last 15 minutes, and since the receiver started.
+          range: "{{ (stat.last15min | default({})).max_distance | default(none) }}"
+          range_best: "{{ (stat.total | default({})).max_distance | default(none) }}"
+          # The nearest eight, after any squawking 7500, 7600 or 7700. Distance is in nautical miles, and needs the receiver to know where it is.
+          planes: >-
+            {% set ns = namespace(l=[]) %}
+            {% set located = heard | selectattr('r_dst', 'defined') | sort(attribute='r_dst') | list %}
+            {% set urgent = located | selectattr('squawk', 'defined') | selectattr('squawk', 'in', ['7500', '7600', '7700']) | list %}
+            {% for a in (urgent + (located | reject('in', urgent) | list))[:8] %}
+            {% set ns.l = ns.l + [{'hex': a.hex | default(''), 'flight': a.flight | default('') | trim, 'reg': a.r | default(''), 'type': a.t | default(''),
+              'alt': a.alt_baro | default(none), 'climb': a.baro_rate | default(0), 'speed': a.gs | default(none), 'track': a.track | default(none),
+              'distance': a.r_dst, 'bearing': a.r_dir | default(0), 'emergency': a.emergency | default('none'), 'squawk': a.squawk | default('')}] %}
+            {% endfor %}
+            {{ ns.l }}
+          # Everything with a position, up to 40, for the radar: distance, bearing and track.
+          radar: >-
+            {% set ns = namespace(l=[]) %}
+            {% for a in (heard | selectattr('r_dst', 'defined') | selectattr('r_dir', 'defined') | sort(attribute='r_dst') | list)[:40] %}
+            {% set ns.l = ns.l + [[a.r_dst | round(1), a.r_dir | round(0) | int, a.track | default(-1) | round(0) | int]] %}
+            {% endfor %}
+            {{ ns.l }}

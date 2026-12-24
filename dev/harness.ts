@@ -510,6 +510,14 @@ function kumaStates(tunnelDown: boolean) {
   });
   return { states, entities, devices };
 }
+function adsbStates() {
+  const planes = [["BAW27K", "A320", 7025, 1800, 3.4, 48, 95], ["EZY81FT", "A21N", 11900, -1500, 9.8, 190, 340], ["GBXYZ", "C172", 2100, 0, 14.2, 280, 120], ["RYR4QU", "B738", 37000, 0, 22.7, 131, 210], ["VIR3N", "B789", 39000, 0, 61, 300, 280]] as [string, string, number, number, number, number, number][];
+  const extra = Array.from({ length: 13 }, (_, i) => [28 + i * 7.3, (i * 83) % 360, (i * 131) % 360]);
+  const at = (min: number) => ({ receiver_now: Date.now() / 1000 - min * 60, with_position: 18, messages_per_second: 412, range: 231500, range_best: 372000, radar: [...planes.map((p) => [p[4], p[5], p[6]]), ...extra],
+    planes: planes.map((p, i) => ({ hex: `40${i}`, flight: p[0], type: p[1], alt: p[2], climb: p[3], distance: p[4], bearing: p[5], track: p[6], emergency: "none", squawk: i === 3 ? "7700" : "1000" })) });
+  const s = (id: string, min: number) => [id, { entity_id: id, state: "23", attributes: at(min), last_changed: "", last_updated: "" }];
+  return Object.fromEntries([s("sensor.adsb", 0), s("sensor.adsb_old", 14)]);
+}
 const KUMA = kumaStates(q.has("tunnel"));
 const SERVICES = { sections: [
   { name: "Public", address_label: "Public", host: "192.168.0.10", route: ["Cloudflare", "Tunnel", { name: "Proxy" }], services: [
@@ -520,6 +528,8 @@ const SERVICES = { sections: [
     { name: "Code", group: "Server", icon: "mdi:code-tags", address: "code.lab.example.com", port: 8013 }, { name: "Router", group: "Server", icon: "mdi:router-network", address: "router.lab.example.com" }] }] };
 const SCENES: Record<string, Scene> = {
   "services": { w: Number(q.get("w") ?? 1376), dark: true, tiles: [{ tag: "halo-services-card", cfg: { type: "custom:halo-services-card", ...SERVICES }, r: 20 }] },
+  "nsp-flights": { w: 456, dark: true, over: adsbStates(), tiles: [
+    { ...nsp("flights", { entity: "sensor.adsb", services: ["Films", "Downloads"] }, 7), col: 1, row: 1, c: 12 }, { ...nsp("flights", { entity: "sensor.adsb_old", count: 2 }, 5), col: 1, row: 8, c: 12 }] },
   "nsp-services": { w: 456, dark: true, tiles: [{ ...nsp("services", { ...SERVICES, favourites: ["Home Assistant", "Photos", "Films"] }, 7) }] },
   // NSPanel Pro, at its 456 px of card width (480 less 12 each side). Rows here are 56 px, so cards are stretched a little.
   nsp: { w: 456, dark: true, tiles: [
@@ -646,7 +656,7 @@ if (sceneName && SCENES[sceneName]) {
     const card = document.createElement(t.tag) as any;
     card.layout = "grid";
     const hass = makeHass(dark, sc.over) as any;
-    if (sceneName.endsWith("services")) card.hass = { ...hass, states: { ...hass.states, ...KUMA.states }, entities: KUMA.entities, devices: KUMA.devices };
+    if (/services|flights/.test(sceneName)) card.hass = { ...hass, states: { ...hass.states, ...KUMA.states }, entities: KUMA.entities, devices: KUMA.devices };
     card.setConfig(t.cfg); if (!card._hass) card.hass = hass;
     box.append(card); grid.append(box);
   }

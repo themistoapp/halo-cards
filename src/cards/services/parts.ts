@@ -33,7 +33,7 @@ const MARKS: Record<Health, unknown> = {
   up: svg`<path d="M5 12.5l4.5 4.5L19 7.5"/>`, down: svg`<path d="M7 7l10 10M17 7L7 17"/>`, pending: svg`<path d="M12 6v7M12 17.5v.1"/>`,
   maintenance: svg`<path d="M12 6v7M12 17.5v.1"/>`, unknown: svg`<path d="M7 12h10"/>`, none: svg`<path d="M7 12h10"/>`,
 };
-const mark = (h: Health) => html`<svg class="mark ${TONES[h]}" viewBox="0 0 24 24" role="img" aria-label=${WORDS[h]}>${MARKS[h]}</svg>`;
+export const mark = (h: Health) => html`<svg class="mark ${TONES[h]}" viewBox="0 0 24 24" role="img" aria-label=${WORDS[h]}>${MARKS[h]}</svg>`;
 
 /** The way in that a section's services share: each step ticked, ending at the services themselves. */
 export function routeView(sec: Section) {

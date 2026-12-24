@@ -25,7 +25,7 @@ Numbers, times and dates follow your Home Assistant profile: language, number fo
 | Title | `custom:halo-title-card` | 12 × 2 greeting or date, 12 × 1 heading |
 | Backdrop | `custom:halo-backdrop-card` | 12 × 2 daylight tile, or hidden (no room taken) |
 | Services (Uptime Kuma) | `custom:halo-services-card` | full width, height follows the services |
-| NSP Media, NSP Media Presets, NSP Light Presets, NSP Thermostat, NSP Light, NSP Area, NSP Camera, NSP Services | `custom:nsp-…-card` | 12 wide (NSP Light: 6 wide, or 12 for a room), height automatic. For the NSPanel Pro: see [NSPanel Pro cards](#nspanel-pro-cards) |
+| NSP Media, NSP Media Presets, NSP Light Presets, NSP Thermostat, NSP Light, NSP Area, NSP Camera, NSP Services, NSP Flights | `custom:nsp-…-card` | 12 wide (NSP Light: 6 wide, or 12 for a room), height automatic. For the NSPanel Pro: see [NSPanel Pro cards](#nspanel-pro-cards) |
 
 And four badges for the row at the top of a view (`badges:`): thermostat, gauge, weather and on/off. See [Halo badges](#halo-badges).
 
@@ -446,7 +446,7 @@ figures:
 
 ## NSPanel Pro cards
 
-Eleven cards for the Sonoff NSPanel Pro's 480 × 480 screen. They are always dark, whatever the theme, and kept light for its processor: flat colours, no blur or looping animation, and a redraw only when one of the card's own entities changes. Leave the height on automatic and they are 104 px tall (NSP Media is 216 px, the same as two small ones and the gap), so four small ones fit the screen with 12 px margins, 8 px gaps and Home Assistant's header hidden.
+Twelve cards for the Sonoff NSPanel Pro's 480 × 480 screen. They are always dark, whatever the theme, and kept light for its processor: flat colours, no blur or looping animation, and a redraw only when one of the card's own entities changes. Leave the height on automatic and they are 104 px tall (NSP Media is 216 px, the same as two small ones and the gap), so four small ones fit the screen with 12 px margins, 8 px gaps and Home Assistant's header hidden.
 
 ```yaml
 type: custom:nsp-media-card
@@ -660,6 +660,34 @@ routes: true                          # optional, the default
 tap_action: { action: more-info }     # optional, the default
 sections: []                          # as in the Halo Services card; leave out for every monitor
 ```
+
+### NSP Flights
+
+`custom:nsp-flights-card` shows what your own ADS-B receiver hears: how many aircraft now, how far it reaches, its message rate, a small radar, and the nearest few with their height and distance. An aircraft squawking 7500, 7600 or 7700 goes to the top in red.
+
+```yaml
+type: custom:nsp-flights-card
+entity: sensor.ads_b_aircraft
+count: 4                          # optional; aircraft to list, up to 8
+distance: mi                      # optional; mi (default), km or nm
+radar: true                       # optional, the default
+services: [ADS-B receiver, FR24 feeder]   # optional; Uptime Kuma monitors to tick along the bottom
+tap_action: { action: url, url_path: "http://192.168.0.10:8080" }   # optional; opens your map
+```
+
+It needs a receiver running readsb (ultrafeeder, tar1090 and most feeder images) and one sensor, which Home Assistant fills from the receiver every 30 seconds:
+
+1. Save [`packages/adsb_receiver.yaml`](packages/adsb_receiver.yaml) as `config/packages/adsb_receiver.yaml`, and change its two addresses to your receiver's.
+2. If you don't use packages yet, add this to `configuration.yaml` (under `homeassistant:` if you already have one):
+   ```yaml
+   homeassistant:
+     packages: !include_dir_named packages
+   ```
+3. Restart Home Assistant. `sensor.ads_b_aircraft` appears.
+
+*Range* is the furthest aircraft in the last 15 minutes and *Best* the furthest since the receiver started. Distances need the receiver to know its own location. If it stops, the card says so rather than showing old aircraft.
+
+Home Assistant's recorder keeps every reading, about 2.5 KB each time. To save the space, add `sensor.ads_b_aircraft` to the recorder's excluded entities; the card doesn't use its history.
 
 ### NSP Entity
 
