@@ -34,7 +34,7 @@ export const styles = css`
   .bx { position: relative; overflow: hidden; box-sizing: border-box; border-radius: 14px; background: var(--box); padding: 10px 12px 11px; min-width: 0; display: flex; flex-direction: column; gap: 4px; text-align: left;
     border: 0; color: inherit; font: inherit; -webkit-tap-highlight-color: transparent; }
   button.bx { cursor: pointer; }
-  button.bx:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+  button.bx:focus-visible { outline: var(--halo-focus, 0px) solid var(--action); outline-offset: 2px; }
   .bx.hot { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--t) 70%, transparent); }
   .bx.full { grid-column: span 2; }
   .bx.tall { min-height: 166px; }

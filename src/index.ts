@@ -40,6 +40,15 @@ import { HaloBooleanBadgeEditor, HaloGaugeBadgeEditor, HaloThermostatBadgeEditor
 import { VERSION } from "./version";
 export { VERSION };
 
+// Focus rings only for keyboard users: Tab turns them on, any tap or click turns them off again. Touch screens (the
+// NSPanel) otherwise ring whatever was last tapped. The cards read --halo-focus, which reaches into their shadow roots.
+if (typeof window !== "undefined" && !(window as unknown as { __haloFocus?: boolean }).__haloFocus) {
+  (window as unknown as { __haloFocus?: boolean }).__haloFocus = true;
+  const ring = (w: string) => document.documentElement.style.setProperty("--halo-focus", w);
+  window.addEventListener("keydown", (e) => { if (e.key === "Tab") ring("2px"); }, true);
+  window.addEventListener("pointerdown", () => ring("0px"), true);
+}
+
 // Each card stands alone: its own element, config and editor. Use any of them without the others.
 const CARDS: [string, CustomElementConstructor, string, CustomElementConstructor, string, string][] = [
   ["halo-energy-card", HaloEnergyCard, "halo-energy-card-editor", HaloEnergyCardEditor, "Halo Energy", "EcoFlow Stream energy card: live flows, history graphs, backup reserve and operating mode."],
@@ -61,7 +70,7 @@ const CARDS: [string, CustomElementConstructor, string, CustomElementConstructor
   ["nsp-light-presets-card", NspLightPresetsCard, "nsp-light-presets-card-editor", NspLightPresetsCardEditor, "NSP Light Presets", "For the NSPanel Pro: a row of scenes that light up for 10 seconds when tapped."],
   ["nsp-light-card", NspLightCard, "nsp-light-card-editor", NspLightCardEditor, "NSP Light", "For the NSPanel Pro: a light as a tile with a line icon for its fitting, or a room of them under a heading with motion, battery and an override pin. Tap switches, slide sideways to dim."],
   ["nsp-area-card", NspAreaCard, "nsp-area-card-editor", NspAreaCardEditor, "NSP Area", "For the NSPanel Pro: an area's name, how long since motion, the motion sensor's battery and a pin for an override switch, on one slim line."],
-  ["halo-update-card", HaloUpdateCard, "halo-update-card-editor", HaloUpdateCardEditor, "Halo Update", "Halo Cards' own version: check for, install and load a new release from HACS, and see which screens still run the old one."],
+  ["halo-update-card", HaloUpdateCard, "halo-update-card-editor", HaloUpdateCardEditor, "Halo Update", "One update in one slot: Halo Cards itself by default, or any update entity such as an integration from HACS. Check, install, then reload or restart to finish."],
   ["nsp-plates-card", NspPlatesCard, "nsp-plates-card-editor", NspPlatesCardEditor, "NSP Plates", "For the NSPanel Pro: the last few number plates UniFi Protect read, newest first. Plates you name show on yellow with their name."],
   ["nsp-thermostat-card", NspThermostatCard, "nsp-thermostat-card-editor", NspThermostatCardEditor, "NSP Thermostat", "For the NSPanel Pro: target temperature, orange while heating. Tap the name to turn it on or off."],
 ];

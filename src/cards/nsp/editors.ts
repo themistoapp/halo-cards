@@ -126,7 +126,7 @@ const THERMO_BUTTON: Field[] = [
 ];
 
 export class HaloUpdateCardEditor extends NspEditor<HaloUpdateConfig> {
-  protected override labels = { entity: "HACS update entity (optional, found by itself)", name: "Name (optional)" };
+  protected override labels = { entity: "Update entity (empty: Halo Cards itself)", name: "Name (optional; the update's own title otherwise)" };
   protected schema(): Field[] { return [{ name: "entity", selector: { entity: { domain: "update" } } }, NAME]; }
 }
 

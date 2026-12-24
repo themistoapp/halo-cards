@@ -44,7 +44,7 @@ export class HaloEntityCard extends LitElement {
     ha-card.m-l { min-height: 184px; }
     .tile { position: relative; z-index: 1; flex: 1 1 auto; min-height: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none;
       --fig: clamp(18px, 26cqw, 38px); --chip-bg: var(--sunken); --chip-ico: var(--surface); }
-    .tile:focus-visible { outline: 2px solid var(--action); outline-offset: -2px; border-radius: inherit; }
+    .tile:focus-visible { outline: var(--halo-focus, 0px) solid var(--action); outline-offset: -2px; border-radius: inherit; }
     /* With no graph, the figure sits low. */
     .nog .val { margin-top: auto; }
     .off .val, .off .det { opacity: .5; }

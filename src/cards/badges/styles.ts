@@ -24,7 +24,7 @@ export const badgeStyles = [gradientStyles, css`
     --pressed: inset 0 1.5px 4px rgba(0,0,0,.7), inset 0 -1px 0 rgba(255,255,255,.06); }
   .hb.shadow { box-shadow: var(--raise); }
   .hb:active { transform: scale(.97); }
-  .hb:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .hb:focus-visible { outline: var(--halo-focus, 0px) solid var(--ink); outline-offset: 2px; }
   .hb.icon-only { padding: 0; width: var(--ha-badge-size, 36px); justify-content: center; }
   .hb.unavailable .tx, .hb.unavailable .ic { opacity: .5; }
 

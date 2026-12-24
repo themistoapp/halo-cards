@@ -30,7 +30,7 @@ export class HaloBackdropCard extends LitElement {
     ha-card { height: 100%; min-height: 120px; display: flex; flex-direction: column; container-type: inline-size; border-radius: var(--ha-card-border-radius, 12px); background: var(--surface); --track: color-mix(in srgb, var(--ink) 8%, transparent); }
     ha-card.dark { --track: color-mix(in srgb, var(--ink) 12%, transparent); }
     .tile { flex: 1 1 auto; min-height: 0; cursor: pointer; --chip-bg: var(--sunken); --chip-ico: var(--surface); --fig: 32px; justify-content: space-between; gap: 0; }
-    .tile:focus-visible { outline: 2px solid var(--action); outline-offset: -2px; border-radius: inherit; }
+    .tile:focus-visible { outline: var(--halo-focus, 0px) solid var(--action); outline-offset: -2px; border-radius: inherit; }
     .tchip .ico { color: var(--sun); }
     .det { margin-top: 4px; -webkit-line-clamp: 1; }
     /* The semicircle is the Entity card's gauge, beside the figure as on a short, wide entity tile. Narrow tiles leave it out. */

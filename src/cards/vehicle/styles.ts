@@ -21,7 +21,7 @@ export const styles = [themeStyles, bloomStyles, shadowStyles, css`
   /* The chip takes what the title leaves and cuts the street off with an ellipsis. */
   header h2 { flex: none; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   button.chip { min-width: 0; max-width: none; flex: 0 1 auto; }
-  button.st:focus-visible, button.bar:focus-visible, button.chip:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+  button.st:focus-visible, button.bar:focus-visible, button.chip:focus-visible { outline: var(--halo-focus, 0px) solid var(--action); outline-offset: 2px; }
   .v { font-size: 20px; line-height: 24px; font-weight: 500; letter-spacing: -.01em; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .row3 .v { font-size: 16px; }
   .v small { font-size: 12px; font-weight: 400; margin-left: 2px; letter-spacing: 0; }

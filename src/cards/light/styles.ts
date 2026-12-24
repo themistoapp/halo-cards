@@ -21,7 +21,7 @@ export const styles = [themeStyles, shadowStyles, fixtureStyles, css`
   .tile::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: var(--i, 0); transition: opacity .3s, background .3s;
     background: radial-gradient(ellipse 90% 70% at 50% 28%, color-mix(in srgb, var(--glow) 34%, transparent), transparent 75%); }
   .tile.on { border-color: color-mix(in srgb, var(--glow) 45%, var(--line)); }
-  .tile:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+  .tile:focus-visible { outline: var(--halo-focus, 0px) solid var(--action); outline-offset: 2px; }
   .tile.na { opacity: .5; cursor: default; }
   /* The fitting grows with the tile (48 to 92px tall). */
   .art { position: relative; flex: 1; min-height: 0; width: 100%; display: grid; place-items: center; container-type: size; --fxh: clamp(48px, 100cqh, 92px); }

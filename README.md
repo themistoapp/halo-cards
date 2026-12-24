@@ -562,21 +562,27 @@ No webhook is needed. Home Assistant's UniFi Protect integration gives each came
 
 ### Halo Update
 
-`custom:halo-update-card` keeps Halo Cards itself up to date, from one slot. It finds the HACS update entity for Halo Cards by itself, so it needs no options.
+`custom:halo-update-card` keeps one thing up to date from one slot: Halo Cards itself by default, or any update entity you give it, such as an integration from HACS (every repository HACS installs gets one), an add-on or Home Assistant. Use one card per item.
+
+```yaml
+type: custom:halo-update-card    # Halo Cards itself; it finds HACS's entity on its own
+```
 
 ```yaml
 type: custom:halo-update-card
-entity: update.halo_cards_update   # optional; found by itself
+entity: update.edf_update        # any update entity
+name: EDF                        # optional; the update's own title otherwise
 ```
 
 | It shows | Tap the button to |
 | --- | --- |
-| a green tick, "0.39.0 · up to date" | **Check**: HACS looks on GitHub now |
-| blue, "0.40.0 is out" | **Update**: HACS installs it |
+| a green tick, "1.4.0 · up to date" | **Check**: look for a new version now |
+| blue, "1.5.0 is out · you have 1.4.0" | **Update**: install it |
 | blue, "Installing…", with a line along the bottom | (wait) |
-| orange, "0.40.0 installed · this screen runs 0.39.0" | **Reload**: this screen loads the new cards |
+| orange, "0.40.0 installed · this screen runs 0.39.0" (Halo Cards) | **Reload**: this screen loads the new cards |
+| orange, "1.5.0 installed · restart to load it" (an integration) | **Restart**, then **Restart** again to confirm: Home Assistant restarts |
 
-The card knows which version the screen it's on has loaded, so the orange state shows on every screen still running the old cards until each is reloaded. With the Browser Mod integration, an **All screens** button also refreshes every screen at once. Hold the card for HACS's details.
+For Halo Cards the card knows which version the screen it's on has loaded, so Reload shows on every screen still running the old cards until each is reloaded; with the Browser Mod integration an **All screens** button refreshes them all at once. For an integration, Restart shows only while HACS's "restart required" notice is up in Settings → Repairs, and the card goes back to the green tick once Home Assistant has restarted. Home Assistant, add-ons and ESPHome restart themselves, so they only need Check and Update. Hold the card for the update's details.
 
 ## Halo badges
 

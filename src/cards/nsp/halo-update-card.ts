@@ -1,22 +1,27 @@
 import { css, html, svg } from "lit";
 import { state } from "lit/decorators.js";
 import { actionFor, gestures, runAction } from "../../shared/actions";
-import type { HomeAssistant } from "../../shared/types";
+import type { HassEntity, HomeAssistant } from "../../shared/types";
 import { VERSION } from "../../version";
 import { NspCard, nspStyles } from "./base";
-import { updateView, type HaloUpdateConfig, type UpdateView } from "./logic";
+import { needsRestart, updateView, type HaloUpdateConfig, type RepairIssue, type UpdateView } from "./logic";
 
 const ICONS = {
   ok: svg`<circle cx="12" cy="12" r="8.5"/><path d="M8.3 12.3l2.5 2.4 4.9-5"/>`,
   get: svg`<path d="M12 4.5v10M7.8 10.5L12 14.7l4.2-4.2M5 19.5h14"/>`,
   reload: svg`<path d="M19 12a7 7 0 1 1-2.05-4.95M19 4.8v3.4h-3.4"/>`,
+  power: svg`<path d="M12 4v7"/><path d="M7.4 7.2a7 7 0 1 0 9.2 0"/>`,
   none: svg`<circle cx="12" cy="12" r="8.5"/><path d="M12 8v4.5M12 16h0"/>`,
 };
 
-/** Halo Cards' own version, from the HACS update entity: check, install, then reload the screens still running the old bundle. */
+/**
+ * One update entity in one slot: Halo Cards by default, or any other (an integration from HACS, an add-on, Home Assistant).
+ * Check asks for news now, Update installs, then Reload (Halo Cards, on a screen still running the old bundle) or
+ * Restart (an integration HACS says needs it) finishes the job.
+ */
 export class HaloUpdateCard extends NspCard<HaloUpdateConfig> {
   static override styles = [nspStyles, css`
-    ha-card { flex-direction: row; align-items: center; gap: 16px; padding: 0 18px 0 20px; }
+    ha-card { flex-direction: row; align-items: center; gap: 12px; padding: 0 18px 0 20px; }
     .who { flex: 1; min-width: 0; display: flex; align-items: center; gap: 16px; height: 100%; text-align: left; }
     .txt { min-width: 0; display: flex; flex-direction: column; gap: 5px; }
     .nm { font-size: 17px; font-weight: 500; }
@@ -31,17 +36,35 @@ export class HaloUpdateCard extends NspCard<HaloUpdateConfig> {
   static getConfigElement() { return document.createElement("halo-update-card-editor"); }
   static getStubConfig() { return {}; }
 
-  /** "Checking…" for a few seconds after Check, since HACS says nothing until it has looked. */
+  /** "Checking…" for a few seconds after Check, since nothing changes until the source has been looked at. */
   @state() private _checking = false;
+  /** Restart was tapped once: it waits for a second tap before restarting Home Assistant. */
+  @state() private _confirm = false;
+  @state() private _restart = false;
   private _timer?: number;
+  private _confirmTimer?: number;
+  private _seen?: HassEntity;
   private _hold = gestures((g) => { if (g === "hold") this._more(); }, () => false);
 
-  private get _entity() { return updateView(this._hass!, this._config!, VERSION).entity; }
+  private _view(hass = this._hass!) { return updateView(hass, this._config!, VERSION, this._restart); }
   protected watched(hass: HomeAssistant) { const e = updateView(hass, this._config!, VERSION).entity; return e ? [e] : []; }
-  override disconnectedCallback() { super.disconnectedCallback(); clearTimeout(this._timer); }
+  override disconnectedCallback() { super.disconnectedCallback(); clearTimeout(this._timer); clearTimeout(this._confirmTimer); this._seen = undefined; }
+
+  override willUpdate() {
+    // HACS's restart notice lives in Home Assistant's repairs, so look again whenever the update itself changes.
+    const v = this._view(), s = v.entity ? this._hass!.states[v.entity] : undefined;
+    if (s && s !== this._seen) { this._seen = s; void this._loadRepairs(v.entity); }
+  }
+
+  private async _loadRepairs(entity?: string) {
+    try {
+      const r = await this._hass!.callWS<{ issues?: RepairIssue[] }>({ type: "repairs/list_issues" });
+      this._restart = needsRestart(r?.issues ?? [], this._hass!, entity);
+    } catch { this._restart = false; }
+  }
 
   private _more() {
-    const e = this._entity;
+    const e = this._view().entity;
     if (e) runAction(this, this._hass!, actionFor(this._config!, "hold", "more-info"), e);
   }
 
@@ -50,8 +73,20 @@ export class HaloUpdateCard extends NspCard<HaloUpdateConfig> {
     if (v.kind === "reload") { location.reload(); return; }
     if (!v.entity) return;
     if (v.kind === "update") { hass.callService("update", "install", { entity_id: v.entity }); return; }
+    if (v.kind === "restart") {
+      if (!this._confirm) {
+        this._confirm = true;
+        clearTimeout(this._confirmTimer);
+        this._confirmTimer = window.setTimeout(() => { this._confirm = false; }, 8000);
+        return;
+      }
+      this._confirm = false;
+      hass.callService("homeassistant", "restart", {});
+      return;
+    }
     if (v.kind === "current") {
       hass.callService("homeassistant", "update_entity", { entity_id: v.entity });
+      void this._loadRepairs(v.entity);
       this._checking = true;
       clearTimeout(this._timer);
       this._timer = window.setTimeout(() => { this._checking = false; }, 5000);
@@ -61,17 +96,19 @@ export class HaloUpdateCard extends NspCard<HaloUpdateConfig> {
   private _all() { this._hass!.callService("browser_mod", "refresh", {}); }
 
   override render() {
-    const hass = this._hass!, v = updateView(hass, this._config!, VERSION);
-    const status = this._checking && v.kind === "current" ? "Checking GitHub…" : v.status;
+    const hass = this._hass!, v = this._view(), confirming = this._confirm && v.kind === "restart";
+    const status = confirming ? "Restart now?" : this._checking && v.kind === "current" ? "Checking…" : v.status;
     const browserMod = !!(hass as unknown as { services?: Record<string, Record<string, unknown>> }).services?.browser_mod?.refresh;
+    const quiet = v.kind === "current" || v.kind === "missing";
     return html`<ha-card>
-      <button class="who" aria-label=${`${this._config!.name ?? "Halo Cards"}, ${status}`}
+      <button class="who" aria-label=${`${v.name}, ${status}`}
         @pointerdown=${this._hold.down} @pointermove=${this._hold.move} @pointerup=${this._hold.up} @pointercancel=${this._hold.cancel} @pointerleave=${this._hold.cancel} @contextmenu=${(e: Event) => e.preventDefault()}>
         <svg class="ic" viewBox="0 0 24 24" style=${`stroke:${v.colour}`} aria-hidden="true">${ICONS[v.icon]}</svg>
-        <span class="txt"><span class="nm cut">${this._config!.name ?? "Halo Cards"}</span><span class="st cut" style=${`color:${v.kind === "current" ? "var(--quiet)" : v.colour}`}>${status}</span></span>
+        <span class="txt"><span class="nm cut">${v.name}</span><span class="st cut" style=${`color:${quiet ? "var(--quiet)" : v.colour}`}>${status}</span></span>
       </button>
       ${v.kind === "reload" && browserMod ? html`<button class="go" @click=${() => this._all()}>All screens</button>` : ""}
-      ${v.button ? html`<button class="go ${v.kind === "current" ? "" : "hot"}" style=${v.kind === "current" ? "" : `background:${v.colour}`} ?disabled=${this._checking && v.kind === "current"} @click=${() => this._go(v)}>${v.button}</button>` : ""}
+      ${confirming ? html`<button class="go" @click=${() => { this._confirm = false; }}>Cancel</button>` : ""}
+      ${v.button ? html`<button class="go ${quiet ? "" : "hot"}" style=${quiet ? "" : `background:${v.colour}`} ?disabled=${this._checking && v.kind === "current"} @click=${() => this._go(v)}>${v.button}</button>` : ""}
       ${v.kind === "installing" ? html`<div class="bar" style=${`width:${v.progress ?? 100}%;opacity:${v.progress == null ? .5 : 1}`}></div>` : ""}
     </ha-card>`;
   }

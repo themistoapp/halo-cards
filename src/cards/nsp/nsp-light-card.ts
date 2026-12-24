@@ -38,7 +38,7 @@ export class NspLightCard extends NspCard<NspLightConfig> {
       transition: background-color .15s; -webkit-tap-highlight-color: transparent; }
     .room .tile { height: 104px; }
     .tile:active, .tile.drag { background: #262628; }
-    .tile:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+    .tile:focus-visible { outline: var(--halo-focus, 0px) solid var(--ink); outline-offset: -2px; }
     .tile.na { cursor: default; opacity: .4; }
     .tile.lit { color: var(--glow); }
     .top { display: flex; justify-content: space-between; align-items: flex-start; }

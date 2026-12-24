@@ -79,7 +79,7 @@ export const styles = [shadowStyles, tileStyles, css`
   .dark .tile.grid { --g0:#5a46c8; --a0:#2457d6; --ln:#a99bff; }
   .dark .tile.house { --g0:#5a606e; --a0:#5a606e; --ln:#b0b4bf; }
   .tap { cursor: pointer; -webkit-tap-highlight-color: transparent; }
-  .tile.tap:focus-visible, .lb:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+  .tile.tap:focus-visible, .lb:focus-visible { outline: var(--halo-focus, 0px) solid var(--action); outline-offset: 2px; }
   .tile.span { grid-column: 1 / -1; }
   .empty { flex: 1; display: grid; place-items: center; text-align: center; font-size: 13px; color: var(--ink-2); padding: 0 24px; }
 
@@ -95,7 +95,7 @@ export const styles = [shadowStyles, tileStyles, css`
   input[type=range]::-moz-range-progress { height: 8px; border-radius: 4px; background: var(--action); }
   input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; margin-top: -6px; border-radius: 50%; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--press); }
   input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--press); }
-  input[type=range]:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: 2px; border-radius: 4px; }
+  input[type=range]:focus-visible { outline: var(--halo-focus, 0px) solid var(--primary-color, #03a9f4); outline-offset: 2px; border-radius: 4px; }
 
   .seg { position: relative; display: flex; flex: none; padding: 3px; border-radius: 99px; background: var(--sunken); border: 1px solid var(--line); margin-left: auto; }
   .seg button { position: relative; z-index: 1; border: 0; background: none; font-family: inherit; font-size: 13px; line-height: 18px; font-weight: 500; padding: 6px 0; cursor: pointer; color: var(--ink-2); transition: color .2s; }
@@ -105,7 +105,7 @@ export const styles = [shadowStyles, tileStyles, css`
   .seg .th { position: absolute; top: 3px; bottom: 3px; left: 3px; width: 108px; border-radius: 99px; background: var(--action); box-shadow: var(--press); transition: left .28s cubic-bezier(.3,.8,.3,1), width .28s cubic-bezier(.3,.8,.3,1); }
   .seg.ai .th { left: 111px; width: 44px; }
   .seg.none .th { display: none; }
-  .seg button:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: 2px; border-radius: 99px; }
+  .seg button:focus-visible { outline: var(--halo-focus, 0px) solid var(--primary-color, #03a9f4); outline-offset: 2px; border-radius: 99px; }
 
   /* Shorter slots: tighten everything (the picture has already given up its free space). */
   .regular { --tmin: 252px; }

@@ -19,7 +19,7 @@ export class HaloScenesCard extends LitElement {
     .s > * { position: relative; }
     .s { border-color: color-mix(in srgb, var(--c, var(--ink)) 22%, var(--line)); }
     .s:active { transform: scale(.96); }
-    .s:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+    .s:focus-visible { outline: var(--halo-focus, 0px) solid var(--action); outline-offset: 2px; }
     .s:disabled { opacity: .5; cursor: default; }
     .ic { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--c, var(--ink)) 16%, transparent); color: var(--c, var(--ink)); transition: background .3s, color .3s, box-shadow .3s; }
     .ic svg { width: 20px; height: 20px; fill: currentColor; }

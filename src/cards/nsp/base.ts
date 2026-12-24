@@ -12,7 +12,7 @@ export const nspStyles = css`
   button { font: inherit; color: inherit; border: 0; margin: 0; padding: 0; min-width: 0; background: none; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
   button:active:not(:disabled) { opacity: .5; }
   button:disabled { cursor: default; opacity: .35; }
-  button:focus-visible, input:focus-visible { outline: 2px solid var(--ink); outline-offset: -3px; }
+  button:focus-visible, input:focus-visible { outline: var(--halo-focus, 0px) solid var(--ink); outline-offset: -3px; }
   svg { display: block; }
   .cut { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .empty { margin: auto; padding: 0 20px; color: var(--quiet); text-align: center; }

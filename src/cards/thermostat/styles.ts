@@ -38,7 +38,7 @@ export const styles = [themeStyles, bloomStyles, shadowStyles, css`
   .rb { cursor: pointer; outline: none; }
   .rb circle { fill: var(--surface); stroke: var(--line); stroke-width: 1; }
   .rb path { stroke: var(--ink); stroke-width: 2; stroke-linecap: round; fill: none; }
-  .rb:focus-visible circle { stroke: var(--action); stroke-width: 2; }
+  .rb:focus-visible circle { stroke: var(--action); stroke-width: calc(var(--halo-focus, 0px) / 1px); }
   .rb[aria-disabled="true"] { opacity: .4; cursor: default; }
 
   .seg { flex: none; display: flex; gap: 0; padding: 3px; border-radius: 99px; background: var(--sunken); overflow-x: auto; scrollbar-width: none; }
@@ -63,7 +63,7 @@ export const styles = [themeStyles, bloomStyles, shadowStyles, css`
     border: 1.5px solid var(--line); background: var(--surface); color: var(--ink-2); -webkit-tap-highlight-color: transparent; transition: color .3s, box-shadow .3s, background .3s, transform .12s; }
   .c button.pw svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
   .c button.pw:active { transform: scale(.94); }
-  .c button.pw:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+  .c button.pw:focus-visible { outline: var(--halo-focus, 0px) solid var(--action); outline-offset: 2px; }
   .c button.pw[aria-pressed="true"] { color: var(--ink); background: color-mix(in srgb, var(--ink) 8%, var(--surface)); box-shadow: inset 0 1.5px 3px rgba(0,0,0,.28), inset 0 -1px 0 rgba(255,255,255,.6); }
   .dark .c button.pw[aria-pressed="true"] { box-shadow: inset 0 1.5px 3px rgba(0,0,0,.7), inset 0 -1px 0 rgba(255,255,255,.06); }
   .bar { position: relative; height: 28px; margin-top: 4px; }

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "../src/index";
 import { buildMedia } from "../src/cards/media/logic";
-import { batteryText, lightTile, mediaLine, motionText, partAction, plateAgo, plateHit, plateRows, presetsOf, thermoButton, thermoView, updateView, vehicleLook } from "../src/cards/nsp/logic";
+import { batteryText, lightTile, mediaLine, motionText, partAction, plateAgo, plateHit, plateRows, presetsOf, thermoButton, thermoView, updateView, needsRestart, vehicleLook } from "../src/cards/nsp/logic";
 import { VERSION } from "../src/version";
 import { FITTING_NAMES, LIGHT_ICONS, fittingOf, glowStrength } from "../src/cards/nsp/light-icons";
 import { buildThermostat } from "../src/cards/thermostat/logic";
@@ -393,13 +393,45 @@ describe("Halo update", () => {
     expect(view([up("off", { installed_version: "0.40.0", latest_version: "0.40.0" })])).toMatchObject({ kind: "reload", status: "0.40.0 installed · this screen runs 0.39.0", button: "Reload" });
     expect(view([up("off", { installed_version: "0.39.0" }), up("off", { installed_version: "1" }, "update.other")], { entity: "update.other" }).entity).toBe("update.other");
   });
+  it("works for any update entity, and offers a restart only when HACS asks for one", () => {
+    const edf = up("off", { title: "EDF", installed_version: "1.5.0", latest_version: "1.5.0", friendly_name: "EDF update" }, "update.edf_update");
+    const halo = up("off", { installed_version: "0.40.0", latest_version: "0.40.0" });
+    const v = (restart = false) => updateView(hassOf([edf, halo]), { type: "x", entity: "update.edf_update" }, "0.39.0", restart);
+    expect(v()).toMatchObject({ name: "EDF", kind: "current", status: "1.5.0 · up to date" });
+    expect(v(true)).toMatchObject({ kind: "restart", status: "1.5.0 installed · restart to load it", button: "Restart" });
+    // Only Halo Cards compares with the bundle this screen runs
+    expect(updateView(hassOf([edf, halo]), { type: "x" }, "0.39.0", true).kind).toBe("reload");
+    const issue = (name: string, extra = {}) => ({ domain: "hacs", issue_id: "restart_required_123_edf", translation_key: "restart_required", translation_placeholders: { name }, ...extra });
+    const h = hassOf([edf]);
+    expect(needsRestart([issue("EDF")], h, "update.edf_update")).toBe(true);
+    expect(needsRestart([issue("Octopus Energy")], h, "update.edf_update")).toBe(false);
+    expect(needsRestart([issue("EDF", { dismissed_version: "2026.12" })], h, "update.edf_update")).toBe(false);
+    expect(needsRestart([{ domain: "zha", issue_id: "restart", translation_placeholders: { name: "EDF" } }], h, "update.edf_update")).toBe(false);
+  });
+  it("asks before restarting", async () => {
+    const el = document.createElement("halo-update-card") as any, calls: unknown[][] = [];
+    const list = [up("off", { title: "EDF", installed_version: "1.5.0", latest_version: "1.5.0" }, "update.edf_update")];
+    el.setConfig({ type: "custom:halo-update-card", entity: "update.edf_update" });
+    el.hass = { ...hassOf(list), callService: async (...a: unknown[]) => { calls.push(a); },
+      callWS: async () => ({ issues: [{ domain: "hacs", issue_id: "restart_required_1", translation_key: "restart_required", translation_placeholders: { name: "EDF" } }] }) };
+    document.body.append(el);
+    await el.updateComplete; await new Promise((r) => setTimeout(r)); await el.updateComplete;
+    const $ = (q: string) => [...el.shadowRoot.querySelectorAll(q)] as HTMLElement[];
+    expect(el.shadowRoot.querySelector(".st").textContent).toBe("1.5.0 installed · restart to load it");
+    $(".go")[0].click(); await el.updateComplete;
+    expect(calls).toEqual([]);
+    expect(el.shadowRoot.querySelector(".st").textContent).toBe("Restart now?");
+    expect($(".go").map((b) => b.textContent)).toEqual(["Cancel", "Restart"]);
+    $(".go")[1].click(); await el.updateComplete;
+    expect(calls).toEqual([["homeassistant", "restart", {}]]);
+  });
   it("checks, installs and shows this bundle's own version", async () => {
     const c = await mount("halo-update-card", {}, [up("off", { installed_version: VERSION, latest_version: VERSION })]);
     expect(c.$(".st").textContent).toBe(`${VERSION} · up to date`);
     c.$(".go").click();
     expect(c.calls[0]).toEqual(["homeassistant", "update_entity", { entity_id: "update.halo_cards_update" }]);
     await c.el.updateComplete;
-    expect(c.$(".st").textContent).toBe("Checking GitHub…");
+    expect(c.$(".st").textContent).toBe("Checking…");
     await c.update([up("on", { installed_version: VERSION, latest_version: "99.0.0" })]);
     expect(c.$(".go").textContent).toBe("Update");
     c.$(".go").click();

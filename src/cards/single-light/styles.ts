@@ -23,7 +23,7 @@ export const styles = [themeStyles, shadowStyles, fittingStyles, css`
   .inner { gap: 10px; padding: 14px 16px 16px; }
   .spacer { flex: 1; min-height: 0; }
   button { border: 0; padding: 0; background: none; font-size: inherit; line-height: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-  button:focus-visible, [role="slider"]:focus-visible, .mini:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+  button:focus-visible, [role="slider"]:focus-visible, .mini:focus-visible { outline: var(--halo-focus, 0px) solid var(--action); outline-offset: 2px; }
   ha-icon { --mdc-icon-size: 16px; display: inline-flex; }
   svg.ln { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 

@@ -341,38 +341,67 @@ export function plateAgo(t: number, now = Date.now()): string {
   return d.toLocaleDateString(undefined, { day: "numeric", month: "short" });
 }
 
-// --- Halo Cards update ---
+// --- Update card (Halo Cards, or any update entity) ---
 
 export interface HaloUpdateConfig { type: string; entity?: string; name?: string; hold_action?: ActionConfig }
 export interface UpdateView {
   entity?: string;
-  kind: "missing" | "current" | "update" | "installing" | "reload";
+  name: string;
+  kind: "missing" | "current" | "update" | "installing" | "reload" | "restart";
   status: string;
   button?: string;
-  icon: "ok" | "get" | "reload" | "none";
+  icon: "ok" | "get" | "reload" | "power" | "none";
   colour: string;
   progress?: number;
 }
+/** A Home Assistant repair, as repairs/list_issues gives it. */
+export interface RepairIssue { domain: string; issue_id: string; translation_key?: string; translation_placeholders?: Record<string, string> | null; dismissed_version?: string | null }
 const bare = (v: unknown) => String(v ?? "").trim().replace(/^v/i, "");
+const squash = (v: unknown) => String(v ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
 
-/** HACS's update entity for Halo Cards: the one named in the config, else one whose id or title says Halo Cards. */
-export function findUpdateEntity(hass: HomeAssistant, cfg: { entity?: string }): string | undefined {
-  if (cfg.entity) return cfg.entity;
+/** Whether an update entity is HACS's one for Halo Cards: its id or title says so. */
+export const isHaloUpdate = (hass: HomeAssistant, e: string) =>
+  /halo[_ ]?cards/i.test(e) || /halo[_ -]?cards/i.test(String(hass.states[e]?.attributes.title ?? hass.states[e]?.attributes.friendly_name ?? ""));
+
+/** HACS's update entity for Halo Cards, preferring one whose id says so. */
+export function findUpdateEntity(hass: HomeAssistant): string | undefined {
   const ids = Object.keys(hass.states).filter((e) => e.startsWith("update."));
-  return ids.find((e) => /halo[_ ]?cards/i.test(e)) ?? ids.find((e) => /halo[_ -]?cards/i.test(String(hass.states[e]?.attributes.title ?? hass.states[e]?.attributes.friendly_name ?? "")));
+  return ids.find((e) => /halo[_ ]?cards/i.test(e)) ?? ids.find((e) => isHaloUpdate(hass, e));
 }
 
-/** What the update card shows. `running` is the version of the bundle this screen loaded. */
-export function updateView(hass: HomeAssistant, cfg: HaloUpdateConfig, running: string): UpdateView {
-  const entity = findUpdateEntity(hass, cfg), s = entity ? hass.states[entity] : undefined;
-  if (!s) return { entity, kind: "missing", status: `${running} · HACS update entity not found`, icon: "none", colour: "#8f8f91" };
+/** The update's name: your own, else the entity's title, else its friendly name without HACS's " update". */
+export function updateName(hass: HomeAssistant, entity: string | undefined, cfg: { name?: string }): string {
+  if (cfg.name) return cfg.name;
+  const a = entity ? hass.states[entity]?.attributes : undefined;
+  return String(a?.title ?? a?.friendly_name ?? "Halo Cards").replace(/\s+update$/i, "") || "Halo Cards";
+}
+
+/** Whether HACS has a "restart required" repair up for this update (it names the repository it installed). */
+export function needsRestart(issues: RepairIssue[], hass: HomeAssistant, entity: string | undefined): boolean {
+  if (!entity) return false;
+  const a = hass.states[entity]?.attributes ?? {};
+  const names = [a.title, a.friendly_name, entity.replace(/^update\./, "").replace(/_update$/, "")].map(squash).filter(Boolean);
+  return issues.some((i) => i.domain === "hacs" && /restart/.test(`${i.translation_key ?? ""} ${i.issue_id}`) && !i.dismissed_version
+    && (() => { const n = squash(i.translation_placeholders?.name); return !!n && names.some((x) => x === n || x.replace(/update$/, "") === n); })());
+}
+
+/**
+ * What the update card shows. `running` is the Halo Cards version this screen loaded: only the Halo Cards entity compares
+ * against it (to offer Reload); for anything else `restart` says whether HACS wants Home Assistant restarted.
+ */
+export function updateView(hass: HomeAssistant, cfg: HaloUpdateConfig, running: string, restart = false): UpdateView {
+  const entity = cfg.entity ?? findUpdateEntity(hass), s = entity ? hass.states[entity] : undefined, name = updateName(hass, entity, cfg);
+  const halo = !!entity && isHaloUpdate(hass, entity);
+  if (!s) return { entity, name, kind: "missing", status: cfg.entity ? `${cfg.entity} wasn't found` : `${running} · HACS update entity not found`, icon: "none", colour: "#8f8f91" };
   const a = s.attributes, installed = bare(a.installed_version), latest = bare(a.latest_version);
   const busy = a.in_progress;
   if (busy === true || typeof busy === "number")
-    return { entity, kind: "installing", status: `Installing ${latest || "the update"}…`, icon: "get", colour: "#5ac8fa", progress: typeof busy === "number" ? Math.max(0, Math.min(100, busy)) : undefined };
-  if (installed && installed !== bare(running))
-    return { entity, kind: "reload", status: `${installed} installed · this screen runs ${bare(running)}`, button: "Reload", icon: "reload", colour: "#ff8a3d" };
+    return { entity, name, kind: "installing", status: `Installing ${latest || "the update"}…`, icon: "get", colour: "#5ac8fa", progress: typeof busy === "number" ? Math.max(0, Math.min(100, busy)) : undefined };
+  if (halo && installed && installed !== bare(running))
+    return { entity, name, kind: "reload", status: `${installed} installed · this screen runs ${bare(running)}`, button: "Reload", icon: "reload", colour: "#ff8a3d" };
   if (s.state === "on" && latest && latest !== installed)
-    return { entity, kind: "update", status: `${latest} is out · you have ${installed || bare(running)}`, button: "Update", icon: "get", colour: "#5ac8fa" };
-  return { entity, kind: "current", status: `${installed || bare(running)} · up to date`, button: "Check", icon: "ok", colour: "#5fd18b" };
+    return { entity, name, kind: "update", status: `${latest} is out · you have ${installed || "?"}`, button: "Update", icon: "get", colour: "#5ac8fa" };
+  if (restart && !halo)
+    return { entity, name, kind: "restart", status: `${installed} installed · restart to load it`, button: "Restart", icon: "power", colour: "#ff8a3d" };
+  return { entity, name, kind: "current", status: `${installed || (halo ? bare(running) : "?")} · up to date`, button: "Check", icon: "ok", colour: "#5fd18b" };
 }
