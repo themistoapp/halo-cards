@@ -746,6 +746,31 @@ markers:
   - { entity: number.ecoflow_max_charge_level, name: Max, zone: above }
 ```
 
+### NSP Weather station
+
+`custom:nsp-weather-card` shows your weather station in two slots: a line drawing of the mast on the left, with a coloured dot on each part (wind vane, cups, rain bucket, sensor box) and a faint line from each to its reading. Each reading comes from its own sensor, so any station's integration works, and every one is optional.
+
+| Part | Shows | Options |
+| --- | --- | --- |
+| Vane | where the wind comes from, as a compass point, with an arrow showing which way it blows | `wind_direction`: degrees (0 = north) or text such as `SW` |
+| Cups | wind speed, and the gust underneath | `wind_speed`, `wind_gust` |
+| Rain bucket | rain today, and the rate now | `rain_today`, `rain_rate` |
+| Sensor box | temperature, then humidity, pressure and its trend | `temperature`, `humidity`, `pressure`, `pressure_trend` (text such as `steady`, or a change such as `+0.4`, shown as rising, falling or steady) |
+
+Tap a reading for its sensor's details. The arrow turns to each new direction.
+
+```yaml
+type: custom:nsp-weather-card
+wind_direction: sensor.station_wind_direction
+wind_speed: sensor.station_wind_speed
+wind_gust: sensor.station_wind_gust
+rain_today: sensor.station_rain_today
+rain_rate: sensor.station_rain_rate
+temperature: sensor.station_temperature
+humidity: sensor.station_humidity
+pressure: sensor.station_pressure
+```
+
 ### Halo Update
 
 `custom:halo-update-card` keeps one thing up to date from one slot: Halo Cards itself by default, or any update entity you give it, such as an integration from the Marketplace (every repository it installs gets one), an add-on or Home Assistant. Use one card per item.

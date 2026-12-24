@@ -31,6 +31,7 @@ import { NspMediaPresetsCard } from "./cards/nsp/nsp-media-presets-card";
 import { NspLightPresetsCard } from "./cards/nsp/nsp-light-presets-card";
 import { NspThermostatCard } from "./cards/nsp/nsp-thermostat-card";
 import { NspEntityCard } from "./cards/nsp/nsp-entity-card";
+import { NspWeatherCard } from "./cards/nsp/nsp-weather-card";
 import { NspAreaCard, NspLightCard } from "./cards/nsp/nsp-light-card";
 import { NspPlatesCard } from "./cards/nsp/nsp-plates-card";
 import { NspCameraCard } from "./cards/nsp/nsp-camera-card";
@@ -39,7 +40,7 @@ import { NspTailwindCard } from "./cards/nsp/nsp-tailwind-card";
 import { NspServicesCard } from "./cards/nsp/nsp-services-card";
 import { HaloServicesCard } from "./cards/services/halo-services-card";
 import { HaloUpdateCard } from "./cards/nsp/halo-update-card";
-import { NspAreaCardEditor, NspLightCardEditor, NspLightPresetsCardEditor, NspMediaCardEditor, NspMediaPresetsCardEditor, NspPlatesCardEditor, NspThermostatCardEditor, HaloUpdateCardEditor, NspEntityCardEditor, NspCameraCardEditor, HaloServicesCardEditor, NspServicesCardEditor, NspFlightsCardEditor, NspTailwindCardEditor } from "./cards/nsp/editors";
+import { NspAreaCardEditor, NspLightCardEditor, NspLightPresetsCardEditor, NspMediaCardEditor, NspMediaPresetsCardEditor, NspPlatesCardEditor, NspThermostatCardEditor, HaloUpdateCardEditor, NspEntityCardEditor, NspCameraCardEditor, HaloServicesCardEditor, NspServicesCardEditor, NspFlightsCardEditor, NspTailwindCardEditor, NspWeatherCardEditor } from "./cards/nsp/editors";
 import { HaloBooleanBadge, HaloGaugeBadge, HaloThermostatBadge, HaloWeatherBadge } from "./cards/badges/halo-badges";
 import { HaloBooleanBadgeEditor, HaloGaugeBadgeEditor, HaloThermostatBadgeEditor, HaloWeatherBadgeEditor } from "./cards/badges/editors";
 
@@ -79,6 +80,7 @@ const CARDS: [string, CustomElementConstructor, string, CustomElementConstructor
   ["nsp-area-card", NspAreaCard, "nsp-area-card-editor", NspAreaCardEditor, "NSP Area", "For the NSPanel Pro: an area's name, how long since motion, the motion sensor's battery and a pin for an override switch, on one slim line."],
   ["halo-update-card", HaloUpdateCard, "halo-update-card-editor", HaloUpdateCardEditor, "Halo Update", "One update in one slot: Halo Cards itself by default, or any update entity such as an integration from the Marketplace. Check, install, then reload or restart to finish."],
   ["nsp-plates-card", NspPlatesCard, "nsp-plates-card-editor", NspPlatesCardEditor, "NSP Plates", "For the NSPanel Pro: the last few number plates UniFi Protect read, newest first. Plates you name show on yellow with their name."],
+  ["nsp-weather-card", NspWeatherCard, "nsp-weather-card-editor", NspWeatherCardEditor, "NSP Weather station", "For the NSPanel Pro: your weather station in two slots, a line drawing of the mast with each part tied to its reading (wind, direction, rain, temperature)."],
   ["nsp-camera-card", NspCameraCard, "nsp-camera-card-editor", NspCameraCardEditor, "NSP Camera", "For the NSPanel Pro: stills that go live on a tap, over the latest triggers such as a person or vehicle. With several cameras it turns to the one that has just triggered."],
   ["nsp-services-card", NspServicesCard, "nsp-services-card-editor", NspServicesCardEditor, "NSP Services", "For the NSPanel Pro: how many services are up, the routes to them, and a short list with anything down first. Needs Uptime Kuma."],
   ["nsp-flights-card", NspFlightsCard, "nsp-flights-card-editor", NspFlightsCardEditor, "NSP Flights", "For the NSPanel Pro: what your ADS-B receiver hears. Aircraft now and today, a small radar, the last 24 hours and the nearest few. Needs the HomeLab integration."],
