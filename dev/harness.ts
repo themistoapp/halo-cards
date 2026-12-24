@@ -165,7 +165,7 @@ function makeHass(dark: boolean, over = {}): HomeAssistant {
   const st = states(over) as Record<string, any>;
   return {
     states: st, themes: { darkMode: dark }, config: { unit_system: { temperature: "°C" } },
-    entities: { "media_player.lounge": { device_id: "d1" }, "media_player.study": { device_id: "d2" } },
+    entities: { "media_player.lounge": { device_id: "d1" }, "media_player.study": { device_id: "d2" }, ...Object.fromEntries(["camera.drive", "binary_sensor.drive_person_detected", "binary_sensor.drive_vehicle_detected", "binary_sensor.drive_animal_detected", "binary_sensor.drive_package_detected", "event.drive_vehicle"].map((x) => [x, { device_id: "cam" }])) },
     devices: { d1: { model: "Era 300" }, d2: { model: "Sonos One" } },
     connection: {
       async subscribeMessage(cb: (m: unknown) => void, msg: { entity_ids: string[]; start_time: string; type?: string; forecast_type?: string }) {
@@ -186,7 +186,8 @@ function makeHass(dark: boolean, over = {}): HomeAssistant {
       if (m?.type === "history/history_during_period") {
         const ago = (min: number) => (Date.now() - min * 60_000) / 1000;
         const row = (p: string, min: number, id: string, color: string, vehicleType: string) => ({ s: new Date(ago(min) * 1000).toISOString(), a: { license_plate: p, event_id: id, attributes: { color: { val: color, confidence: 90 }, vehicleType: { val: vehicleType, confidence: 88 } } }, lu: ago(min) });
-        return { "event.driveway_vehicle": [row("AB12CDE", 1500, "p1", "white", "hatchback"), row("LP68TRV", 600, "p6", "black", "pickupTruck"), row("GH56JKL", 260, "p2", "white", "van"), row("CD34EFG", 95, "p3", "silver", "sedan"), row("YK19WXZ", 38, "p4", "red", "suv"), row("AB12CDE", 2, "p5", "white", "hatchback")] };
+        const on = (min: number) => [{ s: "on", a: {}, lu: ago(min) }, { s: "off", a: {}, lu: ago(min - 1) }];
+        return { "binary_sensor.drive_vehicle_detected": on(12), "binary_sensor.drive_animal_detected": on(200), "event.driveway_vehicle": [row("AB12CDE", 1500, "p1", "white", "hatchback"), row("LP68TRV", 600, "p6", "black", "pickupTruck"), row("GH56JKL", 260, "p2", "white", "van"), row("CD34EFG", 95, "p3", "silver", "sedan"), row("YK19WXZ", 38, "p4", "red", "suv"), row("AB12CDE", 2, "p5", "white", "hatchback")] };
       }
       if (m?.type === "recorder/statistics_during_period") {
         const t0 = Date.parse(m.start_time!), n = Math.floor((Date.now() - t0) / 3600e3);
@@ -484,6 +485,16 @@ const gaugeTiles: Placed[] = [
   { tag: "halo-entity-card", cfg: T({ entity: "sensor.grid_cost", name: "Spent", theme: "ember", display: "gauge", gauge_style: "line", gauge_max: 5, show_icon: false, secondary_text: "of £5" }), col: 10, row: 4, c: 3, r: 2 },
 ];
 const nsp = (name: string, cfg: object, r: number) => ({ tag: `nsp-${name}-card`, cfg: { type: `custom:nsp-${name}-card`, ...cfg }, r });
+// A drawn street in place of a camera, and one detecting a person now.
+function camStates() {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720"><rect width="1280" height="720" fill="#8fa3ad"/><rect y="300" width="1280" height="420" fill="#5d6166"/><path d="M400 720L590 300h110l250 420z" fill="#74787d"/><rect x="60" y="120" width="330" height="260" fill="#a4694f"/><rect x="150" y="230" width="80" height="150" fill="#33414f"/><rect x="880" y="380" width="260" height="90" rx="22" fill="#c33a36"/><rect x="930" y="330" width="160" height="70" rx="18" fill="#26303a"/></svg>`;
+  const pic = `data:image/svg+xml,${encodeURIComponent(svg)}#?`;
+  const at = (min: number) => new Date(Date.now() - min * 60_000).toISOString();
+  const s = (id: string, state: string, attributes: object = {}, min = 5) => [id, { entity_id: id, state, attributes, last_changed: at(min), last_updated: at(min) }];
+  return Object.fromEntries([s("camera.drive", "idle", { entity_picture: pic }), s("camera.front", "idle", { entity_picture: pic }), s("camera.off", "unavailable"), s("binary_sensor.front_person", "off"),
+    s("binary_sensor.drive_person_detected", "on", {}, 0.3), s("binary_sensor.drive_vehicle_detected", "off", {}, 12), s("binary_sensor.drive_animal_detected", "off", {}, 200), s("binary_sensor.drive_package_detected", "off", {}, 9999),
+    s("event.drive_vehicle", at(12), { event_type: "detected", license_plate: "AB12CDE" }, 12)]);
+}
 const SCENES: Record<string, Scene> = {
   // NSPanel Pro, at its 456 px of card width (480 less 12 each side). Rows here are 56 px, so cards are stretched a little.
   nsp: { w: 456, dark: true, tiles: [
@@ -497,6 +508,11 @@ const SCENES: Record<string, Scene> = {
     { ...nsp("plates", { entity: "event.driveway_vehicle", plates: { "AB12 CDE": "Sam’s car", "CD34 EFG": "Mum", "GH56 JKL": "Ocado van" } }, 4), col: 1, row: 1, c: 12 },
     { ...nsp("plates", { entity: "event.driveway_vehicle", count: 3, plates: { "AB12 CDE": "Sam’s car" } }, 3), col: 1, row: 5, c: 6 },
   ] },
+  "nsp-camera": { w: 456, dark: true, over: camStates(), tiles: [
+    { ...nsp("camera", { cameras: [{ entity: "camera.drive", name: "Driveway" }, { entity: "camera.front", name: "Front door", triggers: ["binary_sensor.front_person"] }], plates: { "AB12 CDE": "Sam’s car" } }, 6), col: 1, row: 1, c: 12 },
+    { ...nsp("camera", { entity: "camera.drive", name: "Driveway", layout: "tile" }, 4), col: 1, row: 7, c: 12 },
+    { ...nsp("camera", { entity: "camera.drive", name: "Driveway" }, 6), col: 1, row: 11, c: 6 },
+    { ...nsp("camera", { entity: "camera.off", name: "Garden" }, 6), col: 7, row: 11, c: 6 }] },
   "nsp-entity": { w: 456, dark: true, tiles: [
     { tag: "nsp-entity-card", cfg: { type: "custom:nsp-entity-card", entity: "sensor.office_co2", bar: "line", min: 400, max: 1400, colour_rules: [{ above: 800, colour: "orange" }], secondary: ["sensor.office_temp", "sensor.office_humidity"] }, r: 2, col: 1, row: 1, c: 12 },
     { tag: "nsp-entity-card", cfg: { type: "custom:nsp-entity-card", entity: "sensor.office_co2", bar: "dot", min: 400, max: 1400, target: 1000, colour: "teal", secondary: ["sensor.office_temp"] }, r: 2, col: 1, row: 3, c: 12 },

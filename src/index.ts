@@ -33,8 +33,9 @@ import { NspThermostatCard } from "./cards/nsp/nsp-thermostat-card";
 import { NspEntityCard } from "./cards/nsp/nsp-entity-card";
 import { NspAreaCard, NspLightCard } from "./cards/nsp/nsp-light-card";
 import { NspPlatesCard } from "./cards/nsp/nsp-plates-card";
+import { NspCameraCard } from "./cards/nsp/nsp-camera-card";
 import { HaloUpdateCard } from "./cards/nsp/halo-update-card";
-import { NspAreaCardEditor, NspLightCardEditor, NspLightPresetsCardEditor, NspMediaCardEditor, NspMediaPresetsCardEditor, NspPlatesCardEditor, NspThermostatCardEditor, HaloUpdateCardEditor, NspEntityCardEditor } from "./cards/nsp/editors";
+import { NspAreaCardEditor, NspLightCardEditor, NspLightPresetsCardEditor, NspMediaCardEditor, NspMediaPresetsCardEditor, NspPlatesCardEditor, NspThermostatCardEditor, HaloUpdateCardEditor, NspEntityCardEditor, NspCameraCardEditor } from "./cards/nsp/editors";
 import { HaloBooleanBadge, HaloGaugeBadge, HaloThermostatBadge, HaloWeatherBadge } from "./cards/badges/halo-badges";
 import { HaloBooleanBadgeEditor, HaloGaugeBadgeEditor, HaloThermostatBadgeEditor, HaloWeatherBadgeEditor } from "./cards/badges/editors";
 
@@ -73,6 +74,7 @@ const CARDS: [string, CustomElementConstructor, string, CustomElementConstructor
   ["nsp-area-card", NspAreaCard, "nsp-area-card-editor", NspAreaCardEditor, "NSP Area", "For the NSPanel Pro: an area's name, how long since motion, the motion sensor's battery and a pin for an override switch, on one slim line."],
   ["halo-update-card", HaloUpdateCard, "halo-update-card-editor", HaloUpdateCardEditor, "Halo Update", "One update in one slot: Halo Cards itself by default, or any update entity such as an integration from the Marketplace. Check, install, then reload or restart to finish."],
   ["nsp-plates-card", NspPlatesCard, "nsp-plates-card-editor", NspPlatesCardEditor, "NSP Plates", "For the NSPanel Pro: the last few number plates UniFi Protect read, newest first. Plates you name show on yellow with their name."],
+  ["nsp-camera-card", NspCameraCard, "nsp-camera-card-editor", NspCameraCardEditor, "NSP Camera", "For the NSPanel Pro: stills that go live on a tap, over the latest triggers such as a person or vehicle. With several cameras it turns to the one that has just triggered."],
   ["nsp-entity-card", NspEntityCard, "nsp-entity-card-editor", NspEntityCardEditor, "NSP Entity", "For the NSPanel Pro: one reading as a row, a two-slot tile or a half tile, with an optional progress bar, history graph and up to three secondary readings."],
   ["nsp-thermostat-card", NspThermostatCard, "nsp-thermostat-card-editor", NspThermostatCardEditor, "NSP Thermostat", "For the NSPanel Pro: target temperature, orange while heating. Tap the name to turn it on or off."],
 ];

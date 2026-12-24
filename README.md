@@ -24,7 +24,7 @@ Numbers, times and dates follow your Home Assistant profile: language, number fo
 | Today | `custom:halo-today-card` | 12 wide; height follows what is showing. 4 boxes across from 640 px wide (wall panel) |
 | Title | `custom:halo-title-card` | 12 × 2 greeting or date, 12 × 1 heading |
 | Backdrop | `custom:halo-backdrop-card` | 12 × 2 daylight tile, or hidden (no room taken) |
-| NSP Media, NSP Media Presets, NSP Light Presets, NSP Thermostat, NSP Light, NSP Area | `custom:nsp-…-card` | 12 wide (NSP Light: 6 wide, or 12 for a room), height automatic. For the NSPanel Pro: see [NSPanel Pro cards](#nspanel-pro-cards) |
+| NSP Media, NSP Media Presets, NSP Light Presets, NSP Thermostat, NSP Light, NSP Area, NSP Camera | `custom:nsp-…-card` | 12 wide (NSP Light: 6 wide, or 12 for a room), height automatic. For the NSPanel Pro: see [NSPanel Pro cards](#nspanel-pro-cards) |
 
 And four badges for the row at the top of a view (`badges:`): thermostat, gauge, weather and on/off. See [Halo badges](#halo-badges).
 
@@ -395,7 +395,7 @@ figures:
 
 ## NSPanel Pro cards
 
-Nine cards for the Sonoff NSPanel Pro's 480 × 480 screen. They are always dark, whatever the theme, and kept light for its processor: flat colours, no blur or looping animation, and a redraw only when one of the card's own entities changes. Leave the height on automatic and they are 104 px tall (NSP Media is 216 px, the same as two small ones and the gap), so four small ones fit the screen with 12 px margins, 8 px gaps and Home Assistant's header hidden.
+Ten cards for the Sonoff NSPanel Pro's 480 × 480 screen. They are always dark, whatever the theme, and kept light for its processor: flat colours, no blur or looping animation, and a redraw only when one of the card's own entities changes. Leave the height on automatic and they are 104 px tall (NSP Media is 216 px, the same as two small ones and the gap), so four small ones fit the screen with 12 px margins, 8 px gaps and Home Assistant's header hidden.
 
 ```yaml
 type: custom:nsp-media-card
@@ -559,6 +559,43 @@ vehicle_icons:
 ```
 
 No webhook is needed. Home Assistant's UniFi Protect integration gives each camera with smart detection a Vehicle event entity, and when Protect reads a plate it fires with a `license_plate` attribute. The cars before the card opened come from Home Assistant's history (the last week; set `hours` to change it), so the integration must be recorded, as it is by default. If a car shows in Protect but never here, check that the camera has vehicle detection and licence plate recognition turned on in Protect, and that Home Assistant is up to date: older versions had a "License plate detected" sensor instead, which this card doesn't read.
+
+### NSP Camera
+
+`custom:nsp-camera-card` shows a camera with what it last detected underneath: a person, a vehicle, or any trigger you choose, and how long ago. It shows stills, which are light on the panel. Tap the picture for live video, and again to stop; hold it for Home Assistant's own camera view.
+
+```yaml
+type: custom:nsp-camera-card
+cameras:
+  - camera.driveway                 # its own detection sensors are found for you
+  - entity: camera.front_door
+    name: Front door
+    triggers:                       # or choose them
+      - binary_sensor.front_door_person_detected
+      - event.front_door_doorbell
+      - { entity: lock.front_door, state: unlocked, name: Unlocked, icon: mdi:lock-open, colour: green }
+plates:                             # optional, names a vehicle whose plate UniFi Protect read
+  AB12 CDE: Sam’s car
+```
+
+With one camera, `entity`, `name` and `triggers` can sit at the top level instead of `cameras`.
+
+- **Triggers:** left out, the card uses the person, vehicle, animal, package and doorbell sensors on the camera's own device, or motion if it has none of those. That covers UniFi Protect and other integrations that name their sensors the same way. `triggers: []` shows none. Each shows once, with the last time it went off, latest first. Tap one for its history.
+- **Your own triggers:** any entity works. `state` is the state that counts (default `on`), or a list of them. For an event entity it is the event types that count (default all). `name`, `icon` and `colour` are optional.
+- **Several cameras:** tabs along the top switch between them. When one triggers, the card turns to it for a minute (or for as long as it is still detecting), then goes back to the one you chose. An orange dot marks any that are detecting now.
+
+| Option | Default | |
+| --- | --- | --- |
+| `layout` | `large` | `large` is three slots with the whole 16:9 picture; `tile` is two slots, cropped top and bottom, with times only under the icons |
+| `fit` | `cover` | `contain` shows the whole picture with bars, for tall doorbell cameras |
+| `count` | 4 | triggers to show |
+| `hours` | 72 | how far back to look for the last time each went off |
+| `refresh` | 10 | seconds between stills; every 3 while something is detected |
+| `live_seconds` | 60 | seconds of live video after a tap; 0 plays until you tap again |
+| `auto_focus`, `focus_seconds` | `true`, 60 | turning to the camera that has just triggered |
+| `tap_action`, `hold_action` | live video, more-info | in Home Assistant's usual action format |
+
+Pictures and video pause while the screen is off or another view is open. Live video is Home Assistant's own player, without sound.
 
 ### NSP Entity
 

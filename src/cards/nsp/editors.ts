@@ -1,4 +1,5 @@
 import type { NspEntityConfig, NspMarker, NspSecondary } from "./entity-logic";
+import { camerasOf, type NspCamera, type NspCameraConfig } from "./camera-logic";
 import { LitElement, css, html } from "lit";
 import { state } from "lit/decorators.js";
 import type { HomeAssistant } from "../../shared/types";
@@ -136,6 +137,41 @@ export class NspPlatesCardEditor extends NspEditor<NspPlatesConfig> {
   protected schema(): Field[] {
     return [entity("event"), NAME, { name: "count", selector: { number: { min: 1, max: 10, mode: "box" } } }, { name: "plates", selector: { object: {} } },
       { name: "tap_action", selector: { ui_action: {} } }];
+  }
+}
+
+const CAMERA: Field[] = [entity("camera"), NAME];
+const CAMERA_TRIGGERS: Field = { name: "triggers", selector: { entity: { multiple: true, domain: ["binary_sensor", "event"] } } };
+
+export class NspCameraCardEditor extends NspEditor<NspCameraConfig> {
+  static override styles = [LIST_CSS, css`h4 { margin: 20px 0 0; font-weight: 500; }`];
+  protected override labels = {
+    entity: "Camera", name: "Name (optional)", triggers: "Triggers (empty: the camera's own person, vehicle, animal, package and doorbell sensors)",
+    layout: "Layout", fit: "Picture", count: "Triggers to show", refresh: "Seconds between pictures", live_seconds: "Seconds of live video after a tap (0: until tapped)",
+    auto_focus: "Switch to the camera that has just triggered", plates: "Plates you know, one per line as  AB12 CDE: Sam's car", tap_action: "Tap the picture (default: live video)", hold_action: "Hold the picture",
+  };
+  protected schema(): Field[] {
+    return [
+      { type: "grid", name: "", schema: [
+        { name: "layout", selector: { select: { mode: "dropdown", options: [{ value: "large", label: "Large (three slots, whole picture)" }, { value: "tile", label: "Tile (two slots, cropped)" }] } } },
+        { name: "fit", selector: { select: { mode: "dropdown", options: [{ value: "cover", label: "Fill the card" }, { value: "contain", label: "Whole picture, with bars" }] } } }] },
+      { type: "grid", name: "", schema: [{ name: "count", selector: { number: { min: 1, max: 6, mode: "box" } } }, { name: "refresh", selector: { number: { min: 1, max: 300, mode: "box" } } }] },
+      { name: "live_seconds", selector: { number: { min: 0, max: 3600, mode: "box" } } },
+      { name: "auto_focus", selector: { boolean: {} } },
+      { name: "plates", selector: { object: {} } },
+      { type: "expandable", name: "", flatten: true, title: "Tap and hold", schema: [{ name: "tap_action", selector: { ui_action: {} } }, { name: "hold_action", selector: { ui_action: {} } }] },
+    ];
+  }
+  override render() {
+    if (!this.hass || !this._config) return html``;
+    const { entity: _e, name: _n, triggers: _t, cameras, ...rest } = this._config;
+    // Rows just added have no camera yet, so read the list as written once there is one.
+    const cams = cameras ? cameras.map((c) => (typeof c === "string" ? { entity: c } : c)) : camerasOf(this._config);
+    // Triggers with their own name, icon or state can't be shown in an entity picker, so leave those to YAML.
+    const custom = cams.some((c) => c.triggers?.some((t) => typeof t !== "string"));
+    const set = (list: NspCamera[]) => this.emit({ ...rest, cameras: list.map((c) => { const { triggers, ...o } = c; return triggers?.length ? c : o; }) } as NspCameraConfig);
+    return html`<h4>Cameras</h4>${rowList(this, cams, custom ? CAMERA : [...CAMERA, CAMERA_TRIGGERS], set, "Add camera", { entity: "" })}
+      <h4>Card</h4>${this.form({ layout: "large", fit: "cover", auto_focus: true, ...rest }, this.schema(), (v) => this.emit({ ...v, cameras: cams }))}`;
   }
 }
 
