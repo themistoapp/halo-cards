@@ -10,7 +10,7 @@ const hass = (attrs: object = {}, state = "23") => hassOf([ent("sensor.adsb", st
 describe("NSP flights", () => {
   it("reads the receiver in the unit you choose", () => {
     const v = flightsView(hass(), cfg, NOW);
-    expect(v).toMatchObject({ heard: 23, located: 18, rate: "412/s", range: "144 mi", best: "231 mi", ring: "50 mi", stale: undefined });
+    expect(v).toMatchObject({ heard: 23, located: 18, range: "144 mi", ring: "50 mi", stale: undefined });
     expect(v.planes[0]).toMatchObject({ name: "BAW27K", type: "A320", alt: "7,000 ft", dir: "up", where: "3.9 mi NE", alert: "" });
     expect(flightsView(hass(), { ...cfg, distance: "km" }, NOW).range).toBe("232 km");
   });
@@ -30,6 +30,19 @@ describe("NSP flights", () => {
   });
 });
 
+describe("NSP flights, the day's figures", () => {
+  const day = { seen_today: 1284, hours: [5, null, 9], furthest_today: { distance: 201, flight: "UAE7KT" }, highest: { value: 43000, flight: "NJE4TB", type: "GLEX" }, military: 0, new_types: ["A", "B", "C", "D", "E"], signal: -14.2, noise: -31, since: NOW / 1000 - 7200 };
+  it("gives today's figures and the ones asked for, in order", () => {
+    const v = flightsView(hass(day), { ...cfg, show: ["signal", "highest", "military", "new_types", "fastest", "messages", "best", "since", "nonsense" as never] }, NOW);
+    expect(v).toMatchObject({ seen: "1,284", far: { text: "231 mi", who: "UAE7KT" }, hours: [5, undefined, 9] });
+    expect(v.extras.map((x) => [x.label, x.value, x.who])).toEqual([["Signal and noise", "-14 / -31 dB", ""], ["Highest", "43,000 ft", "NJE4TB GLEX"], ["Military", "0", ""], ["New types today", "A, B, C, D +1", ""],
+      ["Messages", "412/s", ""], ["Best range since restart", "231 mi", ""], ["Running for", expect.stringContaining("2 h"), ""]]);
+  });
+  it("copes without them", () => {
+    expect(flightsView(hass(), { ...cfg, show: ["highest", "busiest", "new_types", "record"] }, NOW)).toMatchObject({ seen: undefined, far: undefined, hours: [], extras: [] });
+  });
+});
+
 describe("NSP flights card", () => {
   afterEach(() => { document.body.innerHTML = ""; });
   const mount = async (h: any, c: object = {}) => { const el = document.createElement("nsp-flights-card") as any; el.setConfig({ ...cfg, ...c }); el.hass = h; document.body.append(el); await el.updateComplete; return el; };
@@ -45,6 +58,11 @@ describe("NSP flights card", () => {
     await el.updateComplete;
     expect(el.shadowRoot.textContent).toContain("isn’t answering");
     expect(el.shadowRoot.querySelectorAll(".r")).toHaveLength(0);
+  });
+  it("draws a bar for each hour heard, unless turned off", async () => {
+    const h = hass({ receiver_now: Date.now() / 1000, hours: [5, null, 0, 9] });
+    expect((await mount(h)).shadowRoot.querySelectorAll(".day rect")).toHaveLength(2);
+    expect((await mount(h, { graph: false })).shadowRoot.querySelector(".day")).toBeNull();
   });
   it("says where the sensor comes from when it is missing", async () => {
     expect((await mount(hassOf([]))).shadowRoot.textContent).toContain("wasn't found");

@@ -663,31 +663,25 @@ sections: []                          # as in the Halo Services card; leave out 
 
 ### NSP Flights
 
-`custom:nsp-flights-card` shows what your own ADS-B receiver hears: how many aircraft now, how far it reaches, its message rate, a small radar, and the nearest few with their height and distance. An aircraft squawking 7500, 7600 or 7700 goes to the top in red.
+`custom:nsp-flights-card` shows what your own ADS-B receiver hears: aircraft now, how many different ones today, the furthest today, a small radar, aircraft an hour over the last 24 hours, and the nearest few with their height and distance. An aircraft squawking 7500, 7600 or 7700 goes to the top in red.
+
+It needs the [HomeLab integration](https://github.com/themistoapp/ha-halo-homelab). Add your receiver there, then add this card and choose the receiver's *Aircraft* sensor. Everything can be set in the card's editor.
 
 ```yaml
 type: custom:nsp-flights-card
-entity: sensor.ads_b_aircraft
+entity: sensor.ads_b_receiver_aircraft
 count: 4                          # optional; aircraft to list, up to 8
 distance: mi                      # optional; mi (default), km or nm
 radar: true                       # optional, the default
+graph: true                       # optional, the default; the last 24 hours
+show: [highest, fastest]          # optional; more figures, below
 services: [ADS-B receiver, FR24 feeder]   # optional; Uptime Kuma monitors to tick along the bottom
 tap_action: { action: url, url_path: "http://192.168.0.10:8080" }   # optional; opens your map
 ```
 
-It needs a receiver running readsb (ultrafeeder, tar1090 and most feeder images) and one sensor, which Home Assistant fills from the receiver every 30 seconds:
+`show` takes any of `closest`, `highest`, `fastest`, `military`, `helicopters`, `common` (most common type), `busiest` (hour today), `new_types`, `record` (furthest ever), `best` (range since the receiver restarted), `messages`, `signal`, `strong` (share of signals that are too strong) and `since` (how long the receiver has been running).
 
-1. Save [`packages/adsb_receiver.yaml`](packages/adsb_receiver.yaml) as `config/packages/adsb_receiver.yaml`, and change its two addresses to your receiver's.
-2. If you don't use packages yet, add this to `configuration.yaml` (under `homeassistant:` if you already have one):
-   ```yaml
-   homeassistant:
-     packages: !include_dir_named packages
-   ```
-3. Restart Home Assistant. `sensor.ads_b_aircraft` appears.
-
-*Range* is the furthest aircraft in the last 15 minutes and *Best* the furthest since the receiver started. Distances need the receiver to know its own location. If it stops, the card says so rather than showing old aircraft.
-
-Home Assistant's recorder keeps every reading, about 2.5 KB each time. To save the space, add `sensor.ads_b_aircraft` to the recorder's excluded entities; the card doesn't use its history.
+If the receiver stops, the card says so rather than showing old aircraft.
 
 ### NSP Entity
 

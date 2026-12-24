@@ -513,7 +513,8 @@ function kumaStates(tunnelDown: boolean) {
 function adsbStates() {
   const planes = [["BAW27K", "A320", 7025, 1800, 3.4, 48, 95], ["EZY81FT", "A21N", 11900, -1500, 9.8, 190, 340], ["GBXYZ", "C172", 2100, 0, 14.2, 280, 120], ["RYR4QU", "B738", 37000, 0, 22.7, 131, 210], ["VIR3N", "B789", 39000, 0, 61, 300, 280]] as [string, string, number, number, number, number, number][];
   const extra = Array.from({ length: 13 }, (_, i) => [28 + i * 7.3, (i * 83) % 360, (i * 131) % 360]);
-  const at = (min: number) => ({ receiver_now: Date.now() / 1000 - min * 60, with_position: 18, messages_per_second: 412, range: 231500, range_best: 372000, radar: [...planes.map((p) => [p[4], p[5], p[6]]), ...extra],
+  const at = (min: number) => ({ receiver_now: Date.now() / 1000 - min * 60, with_position: 18, messages_per_second: 412, range: 231500, range_best: 372000, seen_today: 1284, hours: [31, 22, 14, 9, 6, 11, 38, 74, 96, 110, 104, 98, 101, 95, 107, 112, 118, 109, 97, 88, 70, 59, null, 34], busiest_hour: "2026-12-24T16:00", furthest_today: { distance: 201, flight: "UAE7KT", type: "A388" }, record: { distance: 243, flight: "QTR19", type: "B77W" },
+    closest: { value: 3.4, flight: "BAW27K", type: "A320" }, highest: { value: 43000, flight: "NJE4TB", type: "GLEX" }, fastest: { value: 541, flight: "VIR3N", type: "B789" }, military: 1, helicopters: 2, common_type: "A320", new_types: ["C17", "E3CF"], signal: -14.2, noise: -31, strong: 2.5, since: Date.now() / 1000 - 5e5, radar: [...planes.map((p) => [p[4], p[5], p[6]]), ...extra],
     planes: planes.map((p, i) => ({ hex: `40${i}`, flight: p[0], type: p[1], alt: p[2], climb: p[3], distance: p[4], bearing: p[5], track: p[6], emergency: "none", squawk: i === 3 ? "7700" : "1000" })) });
   const s = (id: string, min: number) => [id, { entity_id: id, state: "23", attributes: at(min), last_changed: "", last_updated: "" }];
   return Object.fromEntries([s("sensor.adsb", 0), s("sensor.adsb_old", 14)]);
@@ -529,7 +530,7 @@ const SERVICES = { sections: [
 const SCENES: Record<string, Scene> = {
   "services": { w: Number(q.get("w") ?? 1376), dark: true, tiles: [{ tag: "halo-services-card", cfg: { type: "custom:halo-services-card", ...SERVICES }, r: 20 }] },
   "nsp-flights": { w: 456, dark: true, over: adsbStates(), tiles: [
-    { ...nsp("flights", { entity: "sensor.adsb", services: ["Films", "Downloads"] }, 7), col: 1, row: 1, c: 12 }, { ...nsp("flights", { entity: "sensor.adsb_old", count: 2 }, 5), col: 1, row: 8, c: 12 }] },
+    { ...nsp("flights", { entity: "sensor.adsb", services: ["Films", "Downloads"], show: q.get("show")?.split(",") }, 9), col: 1, row: 1, c: 12 }, { ...nsp("flights", { entity: "sensor.adsb_old", count: 2 }, 6), col: 1, row: 10, c: 12 }] },
   "nsp-services": { w: 456, dark: true, tiles: [{ ...nsp("services", { ...SERVICES, favourites: ["Home Assistant", "Photos", "Films"] }, 7) }] },
   // NSPanel Pro, at its 456 px of card width (480 less 12 each side). Rows here are 56 px, so cards are stretched a little.
   nsp: { w: 456, dark: true, tiles: [

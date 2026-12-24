@@ -7,7 +7,7 @@ import { findReceiver, flightsView, flightsWatched, type FlightsView, type NspFl
 
 const R = 62;
 
-/** What your ADS-B receiver hears: how many aircraft, how far and how fast it is receiving, a radar, and the nearest few. */
+/** What your ADS-B receiver hears: aircraft now and today, a radar, the last 24 hours, and the nearest few. */
 export class NspFlightsCard extends NspCard<NspFlightsConfig> {
   static override styles = [nspStyles, servicesStyles, css`
     ha-card { padding: 14px 16px 6px; gap: 12px; justify-content: space-between; cursor: pointer; font-variant-numeric: tabular-nums; }
@@ -28,13 +28,23 @@ export class NspFlightsCard extends NspCard<NspFlightsConfig> {
     .r .t { flex: 1; min-width: 0; color: var(--soft); }
     .r .a svg { display: inline-block; width: 12px; height: 12px; margin-right: 4px; fill: none; stroke: var(--soft); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
     .r .w { flex: none; width: 78px; text-align: right; }
+    .day { display: grid; grid-template-columns: 1fr auto; gap: 6px 0; font-size: 13px; color: var(--soft); }
+    .day svg { grid-column: 1 / -1; display: block; width: 100%; height: 44px; }
+    .day rect { fill: var(--good); }
+    .day rect.now { opacity: .55; }
+    .day line { stroke: #39393b; }
+    .ex { display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; }
+    .ex div { height: 34px; display: flex; align-items: center; justify-content: space-between; gap: 8px; border-top: 1px solid var(--line); font-size: 14px; color: var(--soft); white-space: nowrap; }
+    .ex b { font-weight: 500; font-size: 15px; color: var(--ink); min-width: 0; }
+    .ex .wide { grid-column: 1 / -1; }
+    .ex i { font-style: normal; font-weight: 400; font-size: 13px; color: var(--soft); margin-left: 6px; }
     .none { padding: 12px 0; border-top: 1px solid var(--line); color: var(--soft); font-size: 15px; }
     .sv { display: flex; flex-wrap: wrap; gap: 0 18px; border-top: 1px solid var(--line); padding: 8px 0 4px; font-size: 15px; }
     .sv span { display: flex; align-items: center; gap: 4px; }
   `];
 
   static getConfigElement() { return document.createElement("nsp-flights-card-editor"); }
-  static getStubConfig(hass?: HomeAssistant): Partial<NspFlightsConfig> { return { entity: findReceiver(hass) ?? "sensor.ads_b_aircraft" }; }
+  static getStubConfig(hass?: HomeAssistant): Partial<NspFlightsConfig> { return { entity: findReceiver(hass) ?? "sensor.ads_b_receiver_aircraft" }; }
 
   private _tick?: number;
 
@@ -64,9 +74,19 @@ export class NspFlightsCard extends NspCard<NspFlightsConfig> {
     </svg>`;
   }
 
+  /** One bar an hour, ending with the hour under way. */
+  private _day(v: FlightsView) {
+    const top = Math.max(1, ...v.hours.map((n) => n ?? 0)), n = v.hours.length, w = 100 / n;
+    return html`<div class="day"><span>Aircraft an hour, last 24 hours</span><span>Peak ${top}</span>
+      <svg viewBox="0 0 100 44" preserveAspectRatio="none" role="img" aria-label=${`Aircraft an hour over the last 24 hours, up to ${top}`}>
+        <line x1="0" x2="100" y1="43.5" y2="43.5" vector-effect="non-scaling-stroke"></line>
+        ${v.hours.map((c, i) => { const h = c ? Math.max(2, (c / top) * 43) : 0; return h ? svg`<rect class=${i === n - 1 ? "now" : ""} x=${(i * w + w * 0.12).toFixed(2)} width=${(w * 0.76).toFixed(2)} y=${(43 - h).toFixed(1)} height=${h.toFixed(1)}></rect>` : nothing; })}
+      </svg></div>`;
+  }
+
   override render() {
     const cfg = this._config!, hass = this._hass!, s = hass.states[cfg.entity];
-    if (!s) return html`<ha-card><div class="empty">${cfg.entity} wasn't found. It comes from the ADS-B receiver package in the README.</div></ha-card>`;
+    if (!s) return html`<ha-card><div class="empty">${cfg.entity} wasn't found. It comes from the HomeLab integration: add your ADS-B receiver there, then choose its Aircraft sensor.</div></ha-card>`;
     const v = flightsView(hass, cfg, Date.now());
     const arrow = (d: string) => (d ? html`<svg viewBox="0 0 24 24" aria-label=${d === "up" ? "climbing" : "descending"}>${d === "up" ? svg`<path d="M12 21V4M5 11l7-7 7 7"/>` : svg`<path d="M12 3v17M5 13l7 7 7-7"/>`}</svg>` : nothing);
     const stat = (label: string, value?: string) => (value ? html`<span>${label} <b>${value}</b></span>` : nothing);
@@ -76,10 +96,12 @@ export class NspFlightsCard extends NspCard<NspFlightsConfig> {
           <div class="cap">${cfg.name ?? "Aircraft now"}</div>
           <div class="big">${v.heard ?? "–"}${v.heard ? html`<small> ${v.located} located</small>` : nothing}</div>
           ${v.heard === undefined || v.stale ? html`<div class="bad" style="font-size:15px;margin-top:8px">${v.stale ? `No data for ${v.stale}` : "The receiver isn’t answering"}</div>`
-            : html`<div class="st">${stat("Range", v.range)}${stat("Best", v.best)}${stat("Messages", v.rate)}</div>`}
+            : html`<div class="st">${stat("Seen today", v.seen)}${v.far ? html`<span>Furthest <b>${v.far.text}</b> ${v.far.who}</span>` : stat("Range", v.range)}</div>`}
         </div>
         ${cfg.radar === false || v.heard === undefined ? nothing : this._radar(v)}
       </div>
+      ${cfg.graph !== false && v.hours.some((n) => n) ? this._day(v) : nothing}
+      ${v.extras.length ? html`<div class="ex">${v.extras.map((x) => html`<div class=${x.who || x.value.length > 9 ? "wide" : ""}>${x.label}<b class="cut">${x.value}${x.who ? html`<i>${x.who}</i>` : nothing}</b></div>`)}</div>` : nothing}
       ${(cfg.count ?? 4) < 1 || v.heard === undefined ? nothing : v.planes.length ? html`<div class="list">${v.planes.map((p) => html`<div class="r">
           <span class="n ${p.alert ? "bad" : ""}">${p.name}</span><span class="t cut ${p.alert ? "bad" : ""}">${p.alert || p.type}</span>
           <span class="a">${arrow(p.dir)}${p.alt}</span><span class="w">${p.where}</span></div>`)}</div>`

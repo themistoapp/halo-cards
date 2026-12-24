@@ -1,5 +1,5 @@
 import type { NspEntityConfig, NspMarker, NspSecondary } from "./entity-logic";
-import type { NspFlightsConfig } from "./flights-logic";
+import { EXTRAS, type NspFlightsConfig } from "./flights-logic";
 import type { NspServicesConfig, ServicesConfig } from "../services/logic";
 import { camerasOf, type NspCamera, type NspCameraConfig } from "./camera-logic";
 import { LitElement, css, html } from "lit";
@@ -178,13 +178,14 @@ export class NspCameraCardEditor extends NspEditor<NspCameraConfig> {
 }
 
 export class NspFlightsCardEditor extends NspEditor<NspFlightsConfig> {
-  protected override labels = { entity: "Receiver's sensor", name: "Heading (optional)", count: "Aircraft to list, nearest first", distance: "Distances in", radar: "Radar", services: "Uptime Kuma monitors to tick along the bottom (optional)", tap_action: "Tap the card" };
+  protected override labels = { entity: "Receiver's sensor", name: "Heading (optional)", count: "Aircraft to list, nearest first", distance: "Distances in", radar: "Radar", graph: "Last 24 hours", show: "More figures", services: "Uptime Kuma monitors to tick along the bottom (optional)", tap_action: "Tap the card" };
   protected schema(): Field[] {
     return [entity("sensor"), NAME, { type: "grid", name: "", schema: [{ name: "count", selector: { number: { min: 0, max: 8, mode: "box" } } },
       { name: "distance", selector: { select: { mode: "dropdown", options: [{ value: "mi", label: "Miles" }, { value: "km", label: "Kilometres" }, { value: "nm", label: "Nautical miles" }] } } }] },
-      { name: "radar", selector: { boolean: {} } }, { name: "services", selector: { text: { multiple: true } } }, { name: "tap_action", selector: { ui_action: {} } }];
+      { type: "grid", name: "", schema: [{ name: "radar", selector: { boolean: {} } }, { name: "graph", selector: { boolean: {} } }] },
+      { name: "show", selector: { select: { multiple: true, mode: "list", options: Object.entries(EXTRAS).map(([value, label]) => ({ value, label })) } } }, { name: "services", selector: { text: { multiple: true } } }, { name: "tap_action", selector: { ui_action: {} } }];
   }
-  override render() { return this.hass && this._config ? this.form({ count: 4, distance: "mi", radar: true, ...this._config }, this.schema(), (v) => this.emit(v)) : html``; }
+  override render() { return this.hass && this._config ? this.form({ count: 4, distance: "mi", radar: true, graph: true, ...this._config }, this.schema(), (v) => this.emit(v)) : html``; }
 }
 
 const SECTIONS: Field = { name: "sections", selector: { object: {} } };
