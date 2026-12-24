@@ -429,6 +429,32 @@ name: Nest              # optional
 
 The line under the name shows the mode, Heat or Off: tap it or the name to change it. Only the colour of the target shows what the heating is doing: orange while heating, white when idle and grey when off. The arrows are off while the thermostat is off. Presses are sent once you stop tapping.
 
+It fits any width: at the panel's full width it looks as designed, in a narrower dashboard column the text, arrows and temperature shrink together, and under 300 px the name and mode move on top with the arrows and temperature full width beneath.
+
+Optional buttons sit in a row underneath, as many as you like:
+
+```yaml
+type: custom:nsp-thermostat-card
+entity: climate.hot_tub
+buttons:
+  - { entity: switch.hot_tub_filter, name: Filter }     # a switch, input_boolean or fan: toggles
+  - { entity: switch.hot_tub_bubbles, name: Bubbles }
+  - entity: lock.hot_tub_panel                          # a lock: locks and unlocks; orange while unlocked
+  # - preset: eco                                       # the thermostat's own preset, on and off (Nest eco)
+  # - mode: heat                                        # the thermostat's mode, between heat and off
+```
+
+| Option | |
+| --- | --- |
+| `entity` | Any entity. A sensor or binary sensor only shows its state, and a tap opens more-info. Left out with `mode` or `preset`: the thermostat. |
+| `mode` / `preset` | Toggle the thermostat between this HVAC mode and off, or this preset and `none`. |
+| `name` | The label. Default: the entity's name, the mode or preset, or Locked/Unlocked. |
+| `icon` | `filter`, `bubbles`, `lock`, `eco`, `heat`, `power`, or any `mdi:` icon. Default: guessed from the entity (filter, bubbles, lock, eco, heat), else the entity's own icon. |
+| `colour` | The colour when on: `blue` (default), `orange`, `green`, `red`, `white` or any CSS colour. Eco defaults to green, heat and unlocked to orange. |
+| `tap_action`, `hold_action` | Home Assistant's usual actions. Default: tap toggles, hold opens more-info. |
+
+A button shows its new state as soon as it's tapped, and turning on plays its icon's small change once: the filter's pleats and the leaf's vein draw in, the bubbles rise, the lock's shackle lifts. In a narrow column the buttons show icons only. With buttons the card takes three grid rows and resizes to any number: the thermostat and its buttons share whatever height it's given.
+
 ```yaml
 type: custom:nsp-light-card
 entity: light.dining

@@ -56,12 +56,12 @@ function states(over: Record<string, ReturnType<typeof e>[1]> = {}) {
       e("sensor.fuel", "32", { unit_of_measurement: "L" }), e("sensor.petrol_range", "312", { unit_of_measurement: "mi" }), e("sensor.petrol_odo", "24310", { unit_of_measurement: "mi" }),
       e("binary_sensor.kitchen_motion", "on", { device_class: "motion" }), e("sensor.kitchen_motion_battery", "14", { unit_of_measurement: "%", device_class: "battery" }), e("switch.kitchen_hold", "off"),
       e("sensor.hall_motion_battery", "82", { unit_of_measurement: "%", device_class: "battery" }), e("switch.hall_hold", "on"),
-      e("lock.m140i", "locked"), e("device_tracker.m140i", "home"), e("zone.home", "0", { friendly_name: "Home" }),
+      e("lock.m140i", "locked"), e("switch.spa_filter", "on", { friendly_name: "Spa filter" }), e("switch.spa_bubbles", "off", { friendly_name: "Spa bubbles" }), e("lock.spa_panel", "unlocked", { friendly_name: "Spa panel" }), e("device_tracker.m140i", "home"), e("zone.home", "0", { friendly_name: "Home" }),
       e("sensor.van_soc", "64", { unit_of_measurement: "%" }), e("sensor.van_range", "148", { unit_of_measurement: "mi" }), e("sensor.van_odo", "18902", { unit_of_measurement: "mi" }),
       e("binary_sensor.van_charging", "on"), e("device_tracker.van", "depot"),
       e("scene.movie", "2026-10-12T19:00:00Z", { friendly_name: "Movie", icon: "mdi:movie-open" }), e("scene.relax", "2026-10-12T18:00:00Z", { friendly_name: "Relax", icon: "mdi:sofa" }),
       e("scene.bright", "2026-10-12T08:00:00Z", { friendly_name: "Bright", icon: "mdi:white-balance-sunny" }), e("scene.night", "2026-10-12T22:00:00Z", { friendly_name: "Night", icon: "mdi:weather-night" }),
-      e("climate.hallway", "heat", { friendly_name: "Hallway", hvac_modes: ["heat", "cool", "heat_cool", "off"], hvac_action: "heating", current_temperature: 19.4, temperature: 22, min_temp: 9, max_temp: 32, target_temp_step: 0.5, current_humidity: 48 }),
+      e("climate.hallway", "heat", { friendly_name: "Hallway", hvac_modes: ["heat", "cool", "heat_cool", "off"], hvac_action: "heating", current_temperature: 19.4, temperature: 22, min_temp: 9, max_temp: 32, target_temp_step: 0.5, current_humidity: 48, preset_modes: ["none", "eco"], preset_mode: "eco" }),
       e("climate.cooling", "cool", { friendly_name: "Hallway", hvac_modes: ["heat", "cool", "heat_cool", "off"], hvac_action: "cooling", current_temperature: 24.1, temperature: 21, min_temp: 9, max_temp: 32, current_humidity: 52 }),
       e("climate.idle", "heat", { friendly_name: "Hallway", hvac_modes: ["heat", "cool", "heat_cool", "off"], hvac_action: "idle", current_temperature: 21.5, temperature: 21, min_temp: 9, max_temp: 32, current_humidity: 47 }),
       e("climate.off", "off", { friendly_name: "Hallway", hvac_modes: ["heat", "cool", "heat_cool", "off"], hvac_action: "off", current_temperature: 20.5, temperature: 21, min_temp: 9, max_temp: 32, current_humidity: 47 }),
@@ -486,6 +486,13 @@ const SCENES: Record<string, Scene> = {
     nsp("light-presets", { scenes: ["scene.bright", "scene.relax", "scene.movie", "scene.night"] }, 2),
     nsp("thermostat", { entity: "climate.hallway", name: "Nest" }, 2), nsp("thermostat", { entity: "climate.idle", name: "Spa" }, 2),
     nsp("thermostat", { entity: "climate.off", name: "Off" }, 2)] },
+  // NSP thermostat: full width with spa buttons, then half columns (stacked) with and without Nest buttons.
+  "nsp-thermo": { w: 456, dark: true, tiles: [
+    { ...nsp("thermostat", { entity: "climate.idle", name: "Hot tub", buttons: [{ entity: "switch.spa_filter", name: "Filter" }, { entity: "switch.spa_bubbles", name: "Bubbles" }, { entity: "lock.spa_panel" }] }, 3), col: 1, row: 1, c: 12 },
+    { ...nsp("thermostat", { entity: "climate.hallway", name: "Nest" }, 2), col: 1, row: 4, c: 12 },
+    { ...nsp("thermostat", { entity: "climate.hallway", name: "Nest", buttons: [{ preset: "eco" }, { mode: "heat" }] }, 3), col: 1, row: 6, c: 6 },
+    { ...nsp("thermostat", { entity: "climate.idle", name: "Hot tub" }, 2), col: 7, row: 6, c: 6 },
+    { ...nsp("thermostat", { entity: "climate.off", name: "Living room" }, 2), col: 1, row: 9, c: 8 }] },
   // NSP Light: two tiles side by side, then a room of four.
   "nsp-lights": { w: 456, dark: true, tiles: [
     { ...nsp("light", { entity: "light.dining", name: "Pendants", fitting: "pendant" }, 2), col: 1, row: 1, c: 6 },

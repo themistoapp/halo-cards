@@ -4,7 +4,7 @@ import type { HomeAssistant } from "../../shared/types";
 import { favouritesOf } from "../media/logic";
 import { allRowsOf, type SceneRow } from "../scenes/logic";
 import { FITTING_NAMES, LIGHT_ICONS } from "./light-icons";
-import { HEADER_PARTS, allLightRowsOf, isRoom, type NspLightConfig, type NspLightPresetsConfig, type NspLightRow, type NspMediaPresetsConfig } from "./logic";
+import { HEADER_PARTS, THERMO_ICONS, allLightRowsOf, isRoom, type NspThermoButton, type NspThermostatConfig, type NspLightConfig, type NspLightPresetsConfig, type NspLightRow, type NspMediaPresetsConfig } from "./logic";
 
 type Field = { name: string; required?: boolean; selector?: unknown; type?: string; schema?: Field[]; title?: string; flatten?: boolean };
 const entity = (domain: string | string[]): Field => ({ name: "entity", required: true, selector: { entity: { domain } } });
@@ -19,8 +19,8 @@ abstract class NspEditor<C extends { type: string }> extends LitElement {
     this._config = config;
     this.dispatchEvent(new CustomEvent("config-changed", { detail: { config }, bubbles: true, composed: true }));
   }
-  form(data: unknown, schema: Field[], changed: (v: any) => void) {
-    return html`<ha-form .hass=${this.hass} .data=${data} .schema=${schema} .computeLabel=${(s: Field) => this.labels[s.name] ?? s.name}
+  form(data: unknown, schema: Field[], changed: (v: any) => void, labels = this.labels) {
+    return html`<ha-form .hass=${this.hass} .data=${data} .schema=${schema} .computeLabel=${(s: Field) => labels[s.name] ?? s.name}
       @value-changed=${(e: CustomEvent) => { e.stopPropagation(); changed(e.detail.value); }}></ha-form>`;
   }
   protected abstract schema(): Field[];
@@ -30,11 +30,6 @@ abstract class NspEditor<C extends { type: string }> extends LitElement {
 export class NspMediaCardEditor extends NspEditor<{ type: string }> {
   protected override labels = { entity: "Media player", name: "Player name (optional)" };
   protected schema() { return [entity("media_player"), NAME]; }
-}
-
-export class NspThermostatCardEditor extends NspEditor<{ type: string }> {
-  protected override labels = { entity: "Thermostat", name: "Name (optional)" };
-  protected schema() { return [entity("climate"), NAME]; }
 }
 
 export class NspMediaPresetsCardEditor extends NspEditor<NspMediaPresetsConfig> {
@@ -59,9 +54,9 @@ const LIST_CSS = css`
 `;
 
 /** Rows in boxes with Up, Down and Remove, and an Add button under them. */
-function rowList<R>(ed: NspEditor<any>, rows: R[], schema: Field[], set: (rows: R[]) => void, add: string, blank: R) {
+function rowList<R>(ed: NspEditor<any>, rows: R[], schema: Field[], set: (rows: R[]) => void, add: string, blank: R, labels?: Record<string, string>) {
   const swap = (i: number, j: number) => { const n = [...rows]; [n[i], n[j]] = [n[j], n[i]]; set(n); };
-  return html`${rows.map((r, i) => html`<div class="row">${ed.form(r, schema, (v: R) => set(rows.map((x, j) => (j === i ? v : x))))}
+  return html`${rows.map((r, i) => html`<div class="row">${ed.form(r, schema, (v: R) => set(rows.map((x, j) => (j === i ? v : x))), labels)}
       <div class="bar"><button ?disabled=${i === 0} @click=${() => swap(i, i - 1)}>Up</button><button ?disabled=${i === rows.length - 1} @click=${() => swap(i, i + 1)}>Down</button>
         <button @click=${() => set(rows.filter((_, j) => j !== i))}>Remove</button></div></div>`)}
     <button class="add" @click=${() => set([...rows, blank])}>${add}</button>`;
@@ -116,6 +111,35 @@ export class NspLightCardEditor extends NspEditor<NspLightConfig> {
 export class NspAreaCardEditor extends NspEditor<NspLightConfig> {
   protected override labels: Record<string, string> = { name: "Area name", ...HEADER_LABELS };
   protected schema(): Field[] { return [{ name: "name", selector: { text: {} } }, ...HEADER]; }
+}
+
+/** A button under the thermostat. */
+const THERMO_BUTTON: Field[] = [
+  { name: "entity", selector: { entity: {} } },
+  { type: "grid", name: "", schema: [
+    { name: "mode", selector: { select: { mode: "dropdown", custom_value: true, options: ["heat", "cool", "heat_cool", "auto", "dry", "fan_only"] } } },
+    { name: "preset", selector: { select: { mode: "dropdown", custom_value: true, options: ["eco", "away", "comfort", "boost", "sleep"] } } }] },
+  { type: "grid", name: "", schema: [NAME,
+    { name: "icon", selector: { select: { mode: "dropdown", custom_value: true, options: THERMO_ICONS.map((value) => ({ value, label: value.charAt(0).toUpperCase() + value.slice(1) })) } } }] },
+  { name: "colour", selector: { select: { mode: "dropdown", custom_value: true, options: ["blue", "orange", "green", "red", "white"] } } },
+  { type: "expandable", name: "", flatten: true, title: "Tap and hold", schema: [{ name: "tap_action", selector: { ui_action: {} } }, { name: "hold_action", selector: { ui_action: {} } }] },
+];
+
+export class NspThermostatCardEditor extends NspEditor<NspThermostatConfig> {
+  static override styles = [LIST_CSS, css`h4 { margin: 20px 0 0; font-weight: 500; }`];
+  protected override labels: Record<string, string> = {
+    entity: "Thermostat", name: "Name (optional)",
+    mode: "Or toggle a thermostat mode with off", preset: "Or toggle a thermostat preset", icon: "Icon (built-in or mdi:…)", colour: "Colour when on (optional)",
+    tap_action: "Tap (default: toggle)", hold_action: "Hold (default more-info)",
+  };
+  protected schema() { return [entity("climate"), NAME]; }
+  override render() {
+    if (!this.hass || !this._config) return html``;
+    const cfg = this._config, bLabels = { ...this.labels, entity: "Entity (empty: the thermostat)", name: "Label (optional)" };
+    return html`${this.form(cfg, this.schema(), (v) => this.emit({ ...cfg, ...v }))}
+      <h4>Buttons underneath (optional)</h4>
+      ${rowList(this, cfg.buttons ?? [], THERMO_BUTTON, (buttons) => this.emit(clean({ ...cfg, buttons: buttons.length ? buttons.map(clean) : undefined })), "Add button", {} as NspThermoButton, bLabels)}`;
+  }
 }
 
 /** Drops empty options, so the YAML stays short. */

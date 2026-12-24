@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "../src/index";
 import { buildMedia } from "../src/cards/media/logic";
-import { batteryText, lightTile, mediaLine, motionText, partAction, presetsOf, thermoView } from "../src/cards/nsp/logic";
+import { batteryText, lightTile, mediaLine, motionText, partAction, presetsOf, thermoButton, thermoView } from "../src/cards/nsp/logic";
 import { FITTING_NAMES, LIGHT_ICONS, fittingOf, glowStrength } from "../src/cards/nsp/light-icons";
 import { buildThermostat } from "../src/cards/thermostat/logic";
 import { ent, hassOf } from "./helpers";
@@ -119,6 +119,47 @@ describe("NSP thermostat", () => {
     await c.el.updateComplete;
     expect(c.$(".sub b").textContent).toBe("Heat");
     expect(c.$(".t").className).not.toContain("heat");
+  });
+});
+
+describe("NSP thermostat buttons", () => {
+  const spa = [climate("heat", { preset_modes: ["none", "eco"], preset_mode: "none" }), ent("switch.spa_filter", "on", { friendly_name: "Spa filter" }),
+    ent("switch.spa_bubbles", "off", { friendly_name: "Spa bubbles" }), ent("lock.spa_panel", "locked", { friendly_name: "Spa panel" }), ent("binary_sensor.spa_heater", "on", { friendly_name: "Heater" })];
+  const btn = (b: object, l = spa) => thermoButton(hassOf(l), "climate.nest", b);
+  it("works out what each kind of button shows and does", () => {
+    expect(btn({ entity: "switch.spa_filter" })).toMatchObject({ label: "Spa filter", icon: "filter", on: true, colour: "#5ac8fa", service: { domain: "homeassistant", service: "toggle" } });
+    expect(btn({ entity: "switch.spa_bubbles", name: "Bubbles" })).toMatchObject({ label: "Bubbles", icon: "bubbles", on: false });
+    expect(btn({ entity: "lock.spa_panel" })).toMatchObject({ label: "Locked", icon: "lock", on: false, service: { domain: "lock", service: "unlock" } });
+    expect(btn({ entity: "lock.spa_panel" }, [ent("lock.spa_panel", "unlocked")])).toMatchObject({ label: "Unlocked", on: true, colour: "#ff8a3d", service: { service: "lock" } });
+    expect(btn({ entity: "binary_sensor.spa_heater" }).service).toBeUndefined();
+    expect(btn({ preset: "eco" })).toMatchObject({ label: "Eco", icon: "eco", on: false, colour: "#5fd18b", service: { domain: "climate", service: "set_preset_mode", data: { entity_id: "climate.nest", preset_mode: "eco" } } });
+    expect(btn({ preset: "eco" }, [climate("heat", { preset_modes: ["none", "eco"], preset_mode: "eco" })]).service!.data.preset_mode).toBe("none");
+    expect(btn({ mode: "heat" })).toMatchObject({ label: "Heat", icon: "heat", on: true, service: { service: "set_hvac_mode", data: { hvac_mode: "off" } } });
+    expect(btn({ mode: "heat" }, [climate("off")]).service!.data.hvac_mode).toBe("heat");
+    expect(btn({ entity: "switch.spa_filter", icon: "mdi:pump", colour: "green" })).toMatchObject({ icon: "mdi:pump", colour: "#5fd18b" });
+  });
+  it("draws a row of buttons only when there are some, and snaps to three grid rows", async () => {
+    const plain = await mount("nsp-thermostat-card", { entity: "climate.nest" }, spa);
+    expect(plain.$(".bar")).toBeNull();
+    expect(plain.el.getGridOptions().rows).toBe("auto");
+    const c = await mount("nsp-thermostat-card", { entity: "climate.nest", buttons: [{ entity: "switch.spa_filter" }, { entity: "lock.spa_panel" }, { preset: "eco" }, {}] }, spa);
+    expect(c.all(".bt").map((b) => b.textContent!.trim())).toEqual(["Spa filter", "Locked", "Eco"]);
+    expect(c.el.getGridOptions()).toMatchObject({ rows: 3 });
+    expect(c.all(".bt")[0].className).toContain("on");
+  });
+  it("taps switch straight away and holds open more-info", async () => {
+    const c = await mount("nsp-thermostat-card", { entity: "climate.nest", buttons: [{ preset: "eco" }, { entity: "binary_sensor.spa_heater" }] }, spa);
+    vi.useFakeTimers();
+    const press = (el: HTMLElement, ms = 0) => { el.dispatchEvent(new PointerEvent("pointerdown", { button: 0 })); vi.advanceTimersByTime(ms); el.dispatchEvent(new PointerEvent("pointerup")); };
+    press(c.all(".bt")[0]);
+    expect(c.calls).toEqual([["climate", "set_preset_mode", { entity_id: "climate.nest", preset_mode: "eco" }]]);
+    await c.el.updateComplete;
+    expect(c.all(".bt")[0].getAttribute("aria-pressed")).toBe("true");
+    const info = vi.fn(); c.el.addEventListener("hass-more-info", info);
+    press(c.all(".bt")[0], 600);
+    press(c.all(".bt")[1]);
+    expect(info).toHaveBeenCalledTimes(2);
+    expect(c.calls).toHaveLength(1);
   });
 });
 

@@ -8,7 +8,23 @@ import { capsOf, css as rgbCss, readLight, status } from "../single-light/logic"
 import { fittingOf, type NspFitting } from "./light-icons";
 
 export interface NspMediaConfig { type: string; entity: string; name?: string }
-export interface NspThermostatConfig { type: string; entity: string; name?: string }
+/** A button under the thermostat: a switch, lock or sensor of its own, or one of the thermostat's modes or presets. */
+export interface NspThermoButton {
+  /** Any entity. Left out with mode or preset: the thermostat itself. */
+  entity?: string;
+  /** Toggles the thermostat between this HVAC mode (e.g. heat) and off. */
+  mode?: string;
+  /** Toggles the thermostat's preset (e.g. eco) on and off. */
+  preset?: string;
+  name?: string;
+  /** A built-in icon (filter, bubbles, lock, eco, heat, power) or any mdi: icon. */
+  icon?: string;
+  /** The colour when on: blue, orange, green, red, white or any CSS colour. */
+  colour?: string;
+  tap_action?: ActionConfig;
+  hold_action?: ActionConfig;
+}
+export interface NspThermostatConfig { type: string; entity: string; name?: string; buttons?: NspThermoButton[] }
 export interface NspLightPresetsConfig { type: string; scenes: (string | SceneRow)[] }
 export interface NspMediaPresetsConfig {
   type: string;
@@ -62,6 +78,53 @@ export function thermoView(m: ThermoModel): NspThermo {
     tone: !on ? "off" : m.tone === "heat" ? "heat" : "on",
     canStep: on && m.tgt !== undefined,
   };
+}
+
+export const THERMO_ICONS = ["filter", "bubbles", "lock", "eco", "heat", "power"] as const;
+const COLOURS: Record<string, string> = { blue: "#5ac8fa", orange: "#ff8a3d", green: "#5fd18b", red: "#ff5a52", white: "#f2f2f2" };
+export interface NspThermoButtonView {
+  label: string;
+  /** A built-in icon name, or an mdi: icon; empty: the entity's own icon. */
+  icon: string;
+  on: boolean;
+  colour: string;
+  available: boolean;
+  /** The entity more-info and a toggle act on. */
+  entity: string;
+  /** What a plain tap does; undefined: read only (a sensor), so tap opens more-info. */
+  service?: { domain: string; service: string; data: Record<string, unknown> };
+}
+
+const guessIcon = (id: string) => /filter|pump|circ/.test(id) ? "filter" : /bubble|blower|air|jet/.test(id) ? "bubbles" : /eco/.test(id) ? "eco" : /heat/.test(id) ? "heat" : "";
+
+/** What one button shows and does. Toggling a mode goes back to off; toggling a preset goes back to "none" (or the first other preset). */
+export function thermoButton(hass: HomeAssistant, climate: string, b: NspThermoButton): NspThermoButtonView {
+  const id = b.entity || climate, s = hass.states[id], a = s?.attributes ?? {};
+  const available = !!s && s.state !== "unavailable" && s.state !== "unknown";
+  const named = b.name || (a.friendly_name as string | undefined) || id.split(".")[1]?.replace(/_/g, " ") || id;
+  const col = (fallback: string) => (b.colour ? COLOURS[b.colour] ?? b.colour : fallback);
+  if (b.preset) {
+    const on = a.preset_mode === b.preset, presets: string[] = Array.isArray(a.preset_modes) ? a.preset_modes : [];
+    const off = presets.includes("none") ? "none" : presets.find((p) => p !== b.preset) ?? "none";
+    return { label: b.name || modeName(b.preset), icon: b.icon || (b.preset === "eco" ? "eco" : "power"), on, colour: col(COLOURS.green), available, entity: id,
+      service: { domain: "climate", service: "set_preset_mode", data: { entity_id: id, preset_mode: on ? off : b.preset } } };
+  }
+  if (b.mode) {
+    const on = s?.state === b.mode;
+    return { label: b.name || modeName(b.mode), icon: b.icon || (b.mode === "heat" ? "heat" : "power"), on, colour: col(b.mode === "heat" ? COLOURS.orange : COLOURS.blue), available, entity: id,
+      service: { domain: "climate", service: "set_hvac_mode", data: { entity_id: id, hvac_mode: on ? "off" : b.mode } } };
+  }
+  const domain = id.split(".")[0];
+  if (domain === "lock") {
+    // Unlocked is the state to notice, so it is the one drawn in colour.
+    const open = s?.state === "unlocked" || s?.state === "open";
+    return { label: b.name || (!available ? "Lock" : open ? "Unlocked" : s!.state === "locked" ? "Locked" : modeName(s!.state)), icon: b.icon || "lock", on: open, colour: col(COLOURS.orange), available, entity: id,
+      service: { domain: "lock", service: open ? "lock" : "unlock", data: { entity_id: id } } };
+  }
+  const on = s?.state === "on" || s?.state === "open";
+  const readOnly = domain === "binary_sensor" || domain === "sensor";
+  return { label: named, icon: b.icon || guessIcon(id), on, colour: col(COLOURS.blue), available, entity: id,
+    service: readOnly ? undefined : { domain: "homeassistant", service: "toggle", data: { entity_id: id } } };
 }
 
 // --- Lights ---
