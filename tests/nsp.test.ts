@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import "../src/index";
 import { buildMedia } from "../src/cards/media/logic";
 import { batteryText, lightTile, mediaLine, motionText, partAction, presetsOf, thermoView } from "../src/cards/nsp/logic";
-import { fittingOf } from "../src/cards/nsp/light-icons";
+import { FITTING_NAMES, LIGHT_ICONS, fittingOf, glowStrength } from "../src/cards/nsp/light-icons";
 import { buildThermostat } from "../src/cards/thermostat/logic";
 import { ent, hassOf } from "./helpers";
 
@@ -134,9 +134,23 @@ describe("NSP light", () => {
     expect(lightTile(hassOf([]), { entity: "light.a" }).level).toBe("Unavailable");
   });
   it("takes the other cards' fitting names", () => {
-    expect(fittingOf("bar")).toBe("pole");
+    expect(fittingOf("bar")).toBe("stick");
+    expect(fittingOf("tape")).toBe("strip");
+    expect(fittingOf("strip_v")).toBe("strip_v");
     expect(fittingOf("Spot")).toBe("spot");
     expect(fittingOf("nonsense")).toBe("bulb");
+  });
+  it("draws each fitting in two weights with its glow where the light comes out", async () => {
+    const c = await mount("nsp-light-card", { entity: "light.pendants", fitting: "cylinder" }, [light("light.pendants")]);
+    const paths = c.all(".lic path");
+    expect(paths.length).toBe(2);
+    expect(paths[1].getAttribute("stroke-width")).toBe("1");
+    const glo = c.$(".glo") as HTMLElement;
+    expect(parseFloat(glo.style.top)).toBeGreaterThan(20); // below the tube's open bottom (the icon is 30 px), not around the whole icon
+    expect(c.$(".tile").getAttribute("style")).toContain("--gl:0.71");
+    expect(glowStrength(0)).toBe("0.45");
+    expect(glowStrength(100)).toBe("0.85");
+    for (const f of FITTING_NAMES) expect(LIGHT_ICONS[f].glows.length, f).toBeGreaterThan(0);
   });
   it("switches on tap and dims on a sideways slide", async () => {
     const c = await mount("nsp-light-card", { entity: "light.pendants", fitting: "pendant" }, [light("light.pendants")]);

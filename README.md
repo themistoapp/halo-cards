@@ -439,9 +439,24 @@ tap_action: { action: toggle }      # optional; default switches the light
 hold_action: { action: more-info }  # optional; this is the default
 ```
 
-One light as a tile, 6 columns wide, so two share a row. The fitting's line icon and the line along the bottom take the light's own colour, and the brightness shows top right. Tap switches, slide sideways to dim, hold for more-info. When a light comes on, its light lines draw in under the fitting.
+One light as a tile, 6 columns wide, so two share a row. The fitting's line icon and the line along the bottom take the light's own colour, and the brightness shows top right. Tap switches, slide sideways to dim, hold for more-info. When a light comes on, a soft glow in its colour fades in from where that fitting really gives light (below a pendant's open bottom, in front of a Bloom's lens, along a strip), stronger the brighter it is.
 
-Fittings: `bulb`, `downlight`, `spot`, `pendant`, `strip` (LED bar), `pole` (LED pole or floor bar), `tape` (LED tape), `lantern`, `path`, `bloom` (table lamp), `gem`, `chandelier`, `fairy`, `string` (festoon). The Halo Light card's `bar` gives `pole`. The icons are drawn at the weight of Home Assistant's outline icons, so they sit beside its own.
+Fittings:
+
+| Fitting | Icon | Glows |
+| --- | --- | --- |
+| `bloom` | Hue Bloom: round head tilted back on a small foot | in front of the lens |
+| `gem` | Nanoleaf outdoor gem bulb, crystal cut | the whole bulb |
+| `fairy` | fairy lights: drop bulbs on a draped wire | at each bulb |
+| `cylinder` | tall, narrow tube pendant | below its open bottom |
+| `downlight` | flush downlight, seen from below at an angle | the lens and around it |
+| `hudson` | chandelier with straight arms and a fabric shade on each | through each shade |
+| `stick` | floor light bar on a small round base (Nanoleaf) | all along the bar |
+| `strip`, `strip_v` | hidden LED strip, horizontal or vertical | washing down, or either side |
+| `path` | round wall or step light, flat edge two-thirds down | below the edge |
+| `bulb`, `spot`, `pendant`, `lantern`, `chandelier`, `string` (festoon) | | where each gives light |
+
+Older names still work: `bar` and `pole` give `stick`, `tape` gives `strip`, `lamp` gives `bloom`, `spotlight` gives `spot`. The icons use two line weights on Home Assistant's 24 px grid: 1.6 for the outline, 1 for inner detail, so they sit beside its own icons.
 
 ```yaml
 type: custom:nsp-light-card

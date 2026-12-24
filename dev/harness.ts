@@ -493,6 +493,10 @@ const SCENES: Record<string, Scene> = {
     { ...nsp("area", { name: "Hallway", motion: "binary_sensor.hall_motion", battery: "sensor.hall_motion_battery", override: "switch.hall_hold" }, 1), col: 1, row: 3, c: 12 },
     { ...nsp("light", { name: "Kitchen", motion: "binary_sensor.kitchen_motion", battery: "sensor.kitchen_motion_battery", override: "switch.kitchen_hold", lights: [{ entity: "light.shelf", name: "LED bar", fitting: "strip" }, { entity: "light.hallway", name: "Spotlights", fitting: "spot" },
       { entity: "light.tower", name: "Floor bar", fitting: "bar" }, { entity: "light.garage", fitting: "chandelier" }] }, 5), col: 1, row: 4, c: 12 }] },
+  // Every NSP fitting icon, lit in assorted colours, with one off.
+  "nsp-fittings": { w: 456, dark: true, tiles: [{ ...nsp("light", { name: "Fittings", lights: (["bloom", "gem", "fairy", "cylinder", "downlight", "hudson", "stick", "strip", "strip_v", "path", "bulb", "spot", "pendant", "lantern", "chandelier", "string"] as const)
+    .map((fitting, i) => ({ entity: ["light.pendant", "light.shelf", "light.dining", "light.garden", "light.downlight", "light.tower", "light.hallway", "light.lamp"][i % 8], name: fitting as string, fitting: fitting as string }))
+    .concat([{ entity: "light.hall", name: "off: cylinder", fitting: "cylinder" }]) }, 18), col: 1, row: 1, c: 12 }] },
   "vehicle-m140i": one("halo-vehicle-card", m140i, 4),
   "media-nirvana": one("halo-media-card", media, 9, { over: nirvana() }),
   "media-nirvana-compact": one("halo-media-card", media, 2, { over: nirvana() }),

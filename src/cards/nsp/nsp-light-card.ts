@@ -4,7 +4,7 @@ import { gestures, runAction, type ActionConfig, type Gesture } from "../../shar
 import type { HomeAssistant } from "../../shared/types";
 import { clamp } from "../../shared/util";
 import { NspCard, firstOf, nameOf, nspStyles } from "./base";
-import { lightIcon } from "./light-icons";
+import { LIGHT_ICON_CSS, glowStrength, lightIcon } from "./light-icons";
 import { HEADER_PARTS, batteryText, hasHeader, isRoom, lightRowsOf, lightTile, motionText, partAction, type HeaderPart, type NspLightConfig, type NspLightTile } from "./logic";
 
 const PIN = "M9 4h6l-1 6 3 3H7l3-3zM12 13v7";
@@ -16,7 +16,7 @@ const WAVES = "M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.5 5.5a9.2 9.2 0 0
  * Tap switches, sliding sideways dims, holding opens more-info. When a light turns on its light lines draw in.
  */
 export class NspLightCard extends NspCard<NspLightConfig> {
-  static override styles = [nspStyles, css`
+  static override styles = [nspStyles, LIGHT_ICON_CSS, css`
     ha-card.room { min-height: 0; background: none; }
     .head { display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 2px 0 4px; }
     .area { gap: 4px; margin-bottom: 8px; }
@@ -47,12 +47,10 @@ export class NspLightCard extends NspCard<NspLightConfig> {
     .tile:not(.lit) .name { color: var(--soft); }
     svg, ha-icon { transition: color .3s ease-out; }
     ha-icon { --mdc-icon-size: 30px; width: 30px; height: 30px; }
-    .ray { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset .35s ease-out .08s; }
-    .lit .ray { stroke-dashoffset: 0; }
     .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: #2b2b2d; }
     .bar i { display: block; height: 3px; background: var(--glow); transition: width .3s ease-out; }
     .drag .bar i { transition: none; }
-    @media (prefers-reduced-motion: reduce) { .ray, .bar i, svg, ha-icon, .tile, .part, .wave, .pin { transition: none; } }
+    @media (prefers-reduced-motion: reduce) { .bar i, svg, ha-icon, .tile, .part, .wave, .pin { transition: none; } }
   `];
 
   static getConfigElement() { return document.createElement("nsp-light-card-editor"); }
@@ -146,7 +144,7 @@ export class NspLightCard extends NspCard<NspLightConfig> {
   private _tile(raw: NspLightTile) {
     const t = this._shown(raw), lit = t.available && t.on;
     const cls = `tile${lit ? " lit" : ""}${t.available ? "" : " na"}${this._dragging === t.entity ? " drag" : ""}`;
-    return html`<div class=${cls} style="--glow:${t.glow}" role="button" tabindex=${t.available ? 0 : -1} aria-pressed=${lit ? "true" : "false"} aria-label=${t.label}
+    return html`<div class=${cls} style="--glow:${t.glow};--gl:${glowStrength(t.pct)}" role="button" tabindex=${t.available ? 0 : -1} aria-pressed=${lit ? "true" : "false"} aria-label=${t.label}
       aria-disabled=${t.available ? "false" : "true"} @pointerdown=${(e: PointerEvent) => this._down(e, raw)} @keydown=${(e: KeyboardEvent) => this._key(e, raw)}
       @contextmenu=${(e: Event) => e.preventDefault()}>
       <div class="top">${t.icon ? html`<ha-icon .icon=${t.icon}></ha-icon>` : lightIcon(t.fitting, 30)}<span class="lvl">${t.level}</span></div>
