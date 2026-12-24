@@ -1,12 +1,12 @@
 import { css, html, nothing } from "lit";
 import { repeat } from "lit/directives/repeat.js";
 import { gestures, runAction, type Gesture } from "../../shared/actions";
+import { clock } from "../../shared/format";
 import type { HomeAssistant } from "../../shared/types";
 import { fireMoreInfo } from "../../shared/util";
 import { NspCard, firstOf, nameOf, nspStyles } from "./base";
 import { camerasOf, chipsOf, firedInHistory, firedNow, stillUrl, triggerKey, triggersOf, type Fired, type HistRow, type NspCamera, type NspCameraConfig, type NspTrigger } from "./camera-logic";
 
-const BUSY_REFRESH = 3;
 const LOAD_TIMEOUT = 15_000;
 
 /** Home Assistant loads its video player only with a card that uses it, so ask for one. */
@@ -24,7 +24,8 @@ function loadPlayer(entity: string): Promise<boolean> {
 export class NspCameraCard extends NspCard<NspCameraConfig> {
   static override styles = [nspStyles, css`
     ha-card { container-type: inline-size; }
-    .pic { position: relative; flex: 1; min-height: 0; overflow: hidden; background: #111112; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+    .view { position: relative; flex: 1; min-height: 0; display: flex; }
+    .pic { position: relative; flex: 1; min-width: 0; overflow: hidden; background: #111112; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
     .pic:focus-visible { outline: var(--halo-focus, 0px) solid var(--ink); outline-offset: -3px; }
     .pic img, .pic ha-camera-stream { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
     .pic ha-camera-stream { display: flex; align-items: center; justify-content: center; overflow: hidden; }
@@ -39,6 +40,9 @@ export class NspCameraCard extends NspCard<NspCameraConfig> {
     .tab i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--heat); }
     .live { position: absolute; right: 8px; bottom: 8px; height: 26px; padding: 0 10px; display: flex; align-items: center; gap: 6px; border-radius: 6px; background: rgba(17, 17, 18, .72); font-size: 13px; font-weight: 500; pointer-events: none; }
     .live i { width: 8px; height: 8px; border-radius: 50%; background: #ff5a52; }
+    .again { position: absolute; right: 0; bottom: 0; padding: 8px; font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; }
+    .again span { display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border-radius: 6px; background: rgba(17, 17, 18, .72); }
+    .again svg { width: 18px; height: 18px; fill: currentColor; }
     .chips { flex: none; display: flex; height: 72px; }
     .chip { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 7px; text-align: left; color: var(--quiet); }
     .chip + .chip { border-left: 1px solid var(--line); }
@@ -72,6 +76,7 @@ export class NspCameraCard extends NspCard<NspCameraConfig> {
   private _auto?: { reg: unknown; count: number; list: NspTrigger[][] };
   private _img?: HTMLImageElement;
   private _imgFor?: string;
+  private _imgAt = 0;
   private _failedFor?: string;
   private _loading?: { img: HTMLImageElement; cam: string; at: number };
   private _lastTry = 0;
@@ -144,7 +149,7 @@ export class NspCameraCard extends NspCard<NspCameraConfig> {
     if (this._live && this._imgFor === id) return;
     if (this._loading && (this._loading.cam !== id || now - this._loading.at > LOAD_TIMEOUT)) { this._loading.img.src = ""; this._loading = undefined; }
     if (this._loading || !s || s.state === "unavailable") return;
-    const every = Math.max(1, this._config!.refresh ?? 10), wait = this._active(this._shown) ? Math.min(BUSY_REFRESH, every) : every;
+    const wait = Math.max(1, this._config!.refresh ?? 60);
     if ((this._imgFor === id || this._failedFor === id) && now - this._lastTry < wait * 1000) return;
     const ratio = this._shape.get(id), w = Math.min(1280, Math.round((this.clientWidth || 456) * (window.devicePixelRatio || 1)));
     const url = stillUrl(s, now, ratio ? { w, h: Math.round(w / ratio) } : undefined);
@@ -157,7 +162,7 @@ export class NspCameraCard extends NspCard<NspCameraConfig> {
       if (this._loading?.img !== img) return;
       this._loading = undefined; this._failedFor = undefined;
       if (img.naturalHeight) this._shape.set(id, img.naturalWidth / img.naturalHeight);
-      this._img = img; this._imgFor = id;
+      this._img = img; this._imgFor = id; this._imgAt = Date.now();
       this.requestUpdate();
     };
     img.onerror = () => {
@@ -240,6 +245,13 @@ export class NspCameraCard extends NspCard<NspCameraConfig> {
     this.requestUpdate();
   }
 
+  /** A new still now, whatever is left of the wait. */
+  private _again() {
+    this._lastTry = 0;
+    this._still(Date.now());
+    this.requestUpdate();
+  }
+
   private _picture(cam: NspCamera, name: string) {
     const s = this._hass!.states[cam.entity], has = this._imgFor === cam.entity;
     if (!s) return html`<div class="msg">${cam.entity} wasn't found</div>`;
@@ -250,14 +262,16 @@ export class NspCameraCard extends NspCard<NspCameraConfig> {
   }
 
   override render() {
-    const hass = this._hass!, cfg = this._config!, shown = this._shown, cam = this._cams[shown], many = this._cams.length > 1;
+    const hass = this._hass!, cfg = this._config!, shown = this._shown, cam = this._cams[shown], st = hass.states[cam.entity], many = this._cams.length > 1;
     const label = (c: NspCamera) => c.name || nameOf(hass.states[c.entity], c.entity);
     const chips = chipsOf(hass, cfg, this._auto!.list[shown], this._fired), g = this._gest;
     return html`<ha-card class=${cfg.layout === "tile" ? "tile" : ""} style="min-height:${this._height}px">
-      <div class="pic ${cfg.fit === "contain" ? "contain" : ""}" role="button" tabindex="0" aria-label=${`${label(cam)}, ${this._live ? "stop live video" : "watch live"}`}
+      <div class="view"><div class="pic ${cfg.fit === "contain" ? "contain" : ""}" role="button" tabindex="0" aria-label=${`${label(cam)}, ${this._live ? "stop live video" : "watch live"}`}
         @pointerdown=${g.down} @pointermove=${g.move} @pointerup=${g.up} @pointercancel=${g.cancel} @pointerleave=${g.cancel} @keydown=${g.key} @contextmenu=${(e: Event) => e.preventDefault()}>
         ${this._picture(cam, label(cam))}
       </div>
+      ${this._live || !st || st.state === "unavailable" ? nothing : html`<button class="again" aria-label="New picture" ?disabled=${!!this._loading} @click=${() => this._again()}>
+        <span>${this._imgFor === cam.entity ? clock(this._imgAt) : nothing}<svg viewBox="0 0 24 24"><path d="M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4z"/></svg></span></button>`}</div>
       <div class="tabs">${this._cams.map((c, i) => html`<button class="tab ${i === shown ? "on" : ""} ${many ? "" : "one"}" tabindex=${many ? 0 : -1} aria-pressed=${i === shown ? "true" : "false"} @click=${() => many && this._pick(i)}>
         <span><b class="cut">${label(c)}</b>${this._active(i) ? html`<i></i>` : nothing}</span></button>`)}</div>
       ${chips.length ? html`<div class="chips">${repeat(chips, (c) => c.key, (c) => html`

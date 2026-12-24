@@ -29,7 +29,7 @@ export interface NspCameraConfig extends Partial<NspCamera> {
   count?: number;
   /** How far back to look in the history, in hours (default 72). */
   hours?: number;
-  /** Seconds between pictures (default 10); every 3 seconds while something is detected. */
+  /** Seconds between pictures (default 60). The refresh button fetches one at once. */
   refresh?: number;
   /** Seconds of live video after a tap (default 60); 0 plays until tapped again. */
   live_seconds?: number;

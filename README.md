@@ -562,7 +562,7 @@ No webhook is needed. Home Assistant's UniFi Protect integration gives each came
 
 ### NSP Camera
 
-`custom:nsp-camera-card` shows a camera with what it last detected underneath: a person, a vehicle, or any trigger you choose, and how long ago. It shows stills, which are light on the panel. Tap the picture for live video, and again to stop; hold it for Home Assistant's own camera view.
+`custom:nsp-camera-card` shows a camera with what it last detected underneath: a person, a vehicle, or any trigger you choose, and how long ago. It takes a still once a minute, which is light on the panel; the button in the corner shows when it was taken and gets a new one. Tap the picture for live video, and again to stop; hold it for Home Assistant's own camera view.
 
 ```yaml
 type: custom:nsp-camera-card
@@ -590,7 +590,7 @@ With one camera, `entity`, `name` and `triggers` can sit at the top level instea
 | `fit` | `cover` | `contain` shows the whole picture with bars, for tall doorbell cameras |
 | `count` | 4 | triggers to show |
 | `hours` | 72 | how far back to look for the last time each went off |
-| `refresh` | 10 | seconds between stills; every 3 while something is detected |
+| `refresh` | 60 | seconds between stills |
 | `live_seconds` | 60 | seconds of live video after a tap; 0 plays until you tap again |
 | `auto_focus`, `focus_seconds` | `true`, 60 | turning to the camera that has just triggered |
 | `tap_action`, `hold_action` | live video, more-info | in Home Assistant's usual action format |

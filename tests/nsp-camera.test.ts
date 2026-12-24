@@ -104,7 +104,7 @@ describe("NSP camera card", () => {
     expect(c.$(".chips")).toBeNull();
     imgs[0].onload(); await c.el.updateComplete;
     expect(c.$(".pic img")).toBe(imgs[0]);
-    await c.step(9000);
+    await c.step(58_000);
     expect(imgs).toHaveLength(1);
     await c.step(2000);
     expect(imgs).toHaveLength(2);
@@ -112,6 +112,22 @@ describe("NSP camera card", () => {
     expect(c.$(".pic img")).toBe(imgs[0]);
     imgs[1].onerror(); await c.el.updateComplete;
     expect(c.$(".pic img")).toBe(imgs[0]);
+  });
+  it("takes a new still when refresh is tapped, not live video, and waits a full minute again after it", async () => {
+    const c = await mount({ entity: "camera.drive", triggers: [V] }, [...base.slice(0, 2), at(V, "on", 0)]);
+    imgs[0].onload(); await c.el.updateComplete;
+    await c.step(30_000);
+    expect(imgs).toHaveLength(1);
+    c.$(".again").click(); await c.el.updateComplete;
+    expect(imgs).toHaveLength(2);
+    expect(c.$(".again").disabled).toBe(true);
+    expect(c.$(".live")).toBeNull();
+    imgs[1].onload(); await c.el.updateComplete;
+    expect(c.$(".again").disabled).toBe(false);
+    await c.step(58_000);
+    expect(imgs).toHaveLength(2);
+    await c.step(3000);
+    expect(imgs).toHaveLength(3);
   });
   it("goes live on a tap, stops by itself, and stops when taken off the page", async () => {
     if (!customElements.get("ha-camera-stream")) customElements.define("ha-camera-stream", class extends HTMLElement {});
