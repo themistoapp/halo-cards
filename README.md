@@ -446,6 +446,8 @@ figures:
 
 ## NSPanel Pro cards
 
+How they should look and adapt to size is in the [NSP card guidelines](docs/nsp-guidelines.html): download the file and open it in a browser.
+
 Twelve cards for the Sonoff NSPanel Pro's 480 × 480 screen. They are always dark, whatever the theme, and kept light for its processor: flat colours, no blur or looping animation, and a redraw only when one of the card's own entities changes. Leave the height on automatic and they are 104 px tall (NSP Media is 216 px, the same as two small ones and the gap), so four small ones fit the screen with 12 px margins, 8 px gaps and Home Assistant's header hidden.
 
 ```yaml
