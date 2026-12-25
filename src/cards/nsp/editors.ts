@@ -1,4 +1,6 @@
 import type { NspEntityConfig, NspMarker, NspSecondary } from "./entity-logic";
+import type { NspEnergyConfig } from "./energy-logic";
+import { LABELS as ENERGY_LABELS, ent } from "../energy/editor";
 import { EXTRAS, type NspFlightsConfig } from "./flights-logic";
 import type { NspTailwindConfig } from "./tailwind-logic";
 import type { NspWeatherConfig } from "./weather-logic";
@@ -31,6 +33,16 @@ abstract class NspEditor<C extends { type: string }> extends LitElement {
   }
   protected abstract schema(): Field[];
   override render() { return this.hass && this._config ? this.form(this._config, this.schema(), (v) => this.emit(v)) : html``; }
+}
+
+export class NspEnergyCardEditor extends NspEditor<NspEnergyConfig> {
+  protected override labels = ENERGY_LABELS;
+  protected schema(): Field[] {
+    const flip = (name: string): Field => ({ name, selector: { boolean: {} } }), text = (name: string): Field => ({ name, selector: { text: {} } });
+    return [NAME, ent("battery_soc", "sensor"), ent("battery_power", "sensor"), flip("battery_invert"), ent("solar_power", "sensor"), ent("grid_power", "sensor"), flip("grid_invert"), ent("home_power", "sensor"),
+      { type: "expandable", name: "", flatten: true, title: "Reserve and mode", schema: [ent("reserve_entity", "number"), ent("mode_entity", "select"), ent("mode_self_entity", ["switch", "input_boolean"]), ent("mode_ai_entity", ["switch", "input_boolean"]), text("mode_self"), text("mode_ai")] },
+      { name: "idle_watts", selector: { number: { min: 0, max: 200, mode: "box", unit_of_measurement: "W" } } }];
+  }
 }
 
 export class NspMediaCardEditor extends NspEditor<{ type: string }> {

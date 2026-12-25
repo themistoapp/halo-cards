@@ -2,7 +2,7 @@ import { LitElement, html } from "lit";
 import { state } from "lit/decorators.js";
 import type { HaloEnergyConfig, HomeAssistant } from "../../shared/types";
 
-const ent = (name: string, domain: string | string[]) => ({ name, selector: { entity: { domain } } });
+export const ent = (name: string, domain: string | string[]) => ({ name, selector: { entity: { domain } } });
 
 const SCHEMA = [
   { name: "name", selector: { text: {} } },
@@ -15,7 +15,7 @@ const SCHEMA = [
   { type: "expandable", title: "Other", schema: [ent("updated_entity", ["sensor", "binary_sensor", "number", "select"]), { name: "history_start_hour", selector: { number: { min: 0, max: 23, mode: "box" } } }, { name: "idle_watts", selector: { number: { min: 0, max: 200, mode: "box", unit_of_measurement: "W" } } }] },
 ];
 
-const LABELS: Record<string, string> = {
+export const LABELS: Record<string, string> = {
   shadow: "Drop shadow",
   name: "Title", solar_power: "Solar power", solar_energy: "Solar energy today", solar_forecast: "Solar forecast today",
   battery_soc: "Battery level (%)", battery_power: "Battery power", battery_invert: "Battery: positive means charging",

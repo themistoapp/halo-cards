@@ -25,7 +25,7 @@ Numbers, times and dates follow your Home Assistant profile: language, number fo
 | Title | `custom:halo-title-card` | 12 × 2 greeting or date, 12 × 1 heading |
 | Backdrop | `custom:halo-backdrop-card` | 12 × 2 daylight tile, or hidden (no room taken) |
 | Services (Uptime Kuma) | `custom:halo-services-card` | full width, height follows the services |
-| NSP Media, NSP Media Presets, NSP Light Presets, NSP Thermostat, NSP Light, NSP Section Header, NSP Camera, NSP Services, NSP Flights, NSP Tailwind | `custom:nsp-…-card` | 12 wide (NSP Light: 6 wide, or 12 for a room), height automatic. For the NSPanel Pro: see [NSPanel Pro cards](#nspanel-pro-cards) |
+| NSP Media, NSP Media Presets, NSP Light Presets, NSP Thermostat, NSP Energy, NSP Light, NSP Section Header, NSP Camera, NSP Services, NSP Flights, NSP Tailwind | `custom:nsp-…-card` | 12 wide (NSP Light: 6 wide, or 12 for a room), height automatic. For the NSPanel Pro: see [NSPanel Pro cards](#nspanel-pro-cards) |
 
 And four badges for the row at the top of a view (`badges:`): thermostat, gauge, weather and on/off. See [Halo badges](#halo-badges).
 
@@ -448,7 +448,7 @@ figures:
 
 How they should look and adapt to size is in the [NSP card guidelines](design/nsp-guidelines.html): download the file and open it in a browser.
 
-Twelve cards for the Sonoff NSPanel Pro's 480 × 480 screen. They are always dark, whatever the theme, and kept light for its processor: flat colours, no blur or looping animation, and a redraw only when one of the card's own entities changes. They adapt to their own width, so most also work at half width (6 columns): under 300 px a card shows less rather than smaller, and from 640 px it spreads into two columns or one row. Leave the height on automatic and they are 104 px tall (NSP Media is 216 px, the same as two small ones and the gap), so four small ones fit the screen with 12 px margins, 8 px gaps and Home Assistant's header hidden.
+Cards for the Sonoff NSPanel Pro's 480 × 480 screen. They are always dark, whatever the theme, and kept light for its processor: flat colours, no blur or looping animation, and a redraw only when one of the card's own entities changes. They adapt to their own width, so most also work at half width (6 columns): under 300 px a card shows less rather than smaller, and from 640 px it spreads into two columns or one row. Leave the height on automatic and they are 104 px tall (NSP Media is 216 px, the same as two small ones and the gap), so four small ones fit the screen with 12 px margins, 8 px gaps and Home Assistant's header hidden.
 
 ```yaml
 type: custom:nsp-media-card
@@ -720,6 +720,29 @@ server: true              # optional, the default; the server's version
 ```
 
 `name` changes the heading, `device` picks a server if you have more than one, and `tap_action` replaces what tapping a board does.
+
+### NSP Energy
+
+`custom:nsp-energy-card` shows an EcoFlow STREAM battery: its picture with the light strip filled to the charge, the charge as the main figure, what it is doing, and solar, grid and house power. It takes the same entities and options as the [Energy card](#halo-energy-card-customhalo-energy-card), so you can copy that card's YAML and change the `type`.
+
+```yaml
+type: custom:nsp-energy-card
+name: EcoFlow
+battery_soc: sensor.stream_battery_level
+battery_power: sensor.stream_battery_power
+solar_power: sensor.solar_power
+grid_power: sensor.grid_power
+home_power: sensor.home_power
+reserve_entity: number.stream_backup_reserve
+mode_entity: select.stream_operating_mode
+```
+
+- The strip is green while charging or idle, white while supplying the house, and amber at or below the backup reserve.
+- **Reserve** along the bottom opens a slider over the foot of the card, so the card stays the same size. It closes with **Done**, or by itself after 10 seconds.
+- Tap a reading, the charge or the picture for its history.
+- Power is in watts up to 999 W, then in kW.
+- Every entity is optional and missing ones are left out. `battery_invert`, `grid_invert`, `idle_watts`, `mode_self`, `mode_ai`, `mode_self_entity` and `mode_ai_entity` work as on the Energy card. Its graphs, energy totals, cost and "Updated" time are not shown here.
+- It is 328 px tall. Under 300 px wide the picture is smaller and the readings go underneath.
 
 ### NSP Entity
 

@@ -584,6 +584,8 @@ const SCENES: Record<string, Scene> = {
     { tag: "halo-update-card", cfg: { type: "custom:halo-update-card", entity: "update.edf_update" }, r: 2, col: 1, row: 9, c: 12 },
     { tag: "halo-update-card", cfg: { type: "custom:halo-update-card", entity: "update.octopus_update" }, r: 2, col: 1, row: 11, c: 12 },
   ] },
+  "nsp-energy": { w: 456, dark: true, tiles: [
+    { ...nsp("energy", { ...energy, type: "custom:nsp-energy-card", name: "EcoFlow" }, 6), col: 1, row: 1, c: 12 }] },
   "nsp-thermo": { w: 456, dark: true, tiles: [
     { ...nsp("thermostat", { entity: "climate.idle", name: "Hot tub", buttons: [{ entity: "switch.spa_filter", name: "Filter" }, { entity: "switch.spa_bubbles", name: "Bubbles" }, { entity: "lock.spa_panel" }] }, 3), col: 1, row: 1, c: 12 },
     { ...nsp("thermostat", { entity: "climate.hallway", name: "Nest" }, 2), col: 1, row: 4, c: 12 },

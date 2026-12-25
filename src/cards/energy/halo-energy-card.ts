@@ -6,7 +6,7 @@ import { bucket, graphMax, historyWindow, subscribeHistory, type Sample } from "
 import { clock, setLocale } from "../../shared/format";
 import { figure, tileGraph } from "../../shared/tile";
 import { ICONS } from "./icons";
-import { buildModel, layoutFor, randomOrigin, watchedEntities, type Model, type Tile } from "./logic";
+import { buildModel, layoutFor, randomOrigin, setMode, watchedEntities, type Model, type Tile } from "./logic";
 import { styles } from "./styles";
 import { fireMoreInfo, observeHeight } from "../../shared/util";
 import type { HaloEnergyConfig, HomeAssistant } from "../../shared/types";
@@ -134,17 +134,7 @@ export class HaloEnergyCard extends LitElement {
     try { await this._hass?.callService("number", "set_value", { entity_id: entity, value }); }
     finally { this._draft = undefined; }
   }
-  private _setMode(mode: NonNullable<Model["mode"]>, which: "self" | "ai") {
-    if (mode.selfEntity && mode.aiEntity) {
-      // Two switches: turn the chosen one on, and the other off in case the device does not do that itself.
-      const [on, off] = which === "self" ? [mode.selfEntity, mode.aiEntity] : [mode.aiEntity, mode.selfEntity];
-      if (mode.selected === which) return;
-      this._hass?.callService("homeassistant", "turn_on", { entity_id: on });
-      if (this._hass?.states[off]?.state === "on") this._hass?.callService("homeassistant", "turn_off", { entity_id: off });
-      return;
-    }
-    this._hass?.callService("select", "select_option", { entity_id: mode.entity, option: which === "self" ? mode.self : mode.ai });
-  }
+  private _setMode(mode: NonNullable<Model["mode"]>, which: "self" | "ai") { if (this._hass) setMode(this._hass, mode, which); }
 
   override render() {
     const hass = this._hass!, cfg = this._config!;

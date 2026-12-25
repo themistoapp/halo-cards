@@ -173,6 +173,19 @@ export function watchedEntities(cfg: HaloEnergyConfig): string[] {
   return [cfg.solar_power, cfg.solar_energy, cfg.solar_forecast, cfg.battery_soc, cfg.battery_power, cfg.grid_power, cfg.grid_cost, cfg.home_power, cfg.reserve_entity, cfg.mode_entity, cfg.mode_self_entity, cfg.mode_ai_entity, cfg.updated_entity].filter((x): x is string => !!x);
 }
 
+/** Sends an operating mode: one select, or a switch per mode. */
+export function setMode(hass: HomeAssistant, mode: NonNullable<Model["mode"]>, which: "self" | "ai"): void {
+  if (mode.selfEntity && mode.aiEntity) {
+    if (mode.selected === which) return;
+    // Two switches: turn the chosen one on, and the other off in case the device does not do that itself.
+    const [on, off] = which === "self" ? [mode.selfEntity, mode.aiEntity] : [mode.aiEntity, mode.selfEntity];
+    hass.callService("homeassistant", "turn_on", { entity_id: on });
+    if (hass.states[off]?.state === "on") hass.callService("homeassistant", "turn_off", { entity_id: off });
+    return;
+  }
+  hass.callService("select", "select_option", { entity_id: mode.entity, option: which === "self" ? mode.self : mode.ai });
+}
+
 /** Random start point on one of the four edges, slightly outside it. */
 export function randomOrigin(rand: () => number = Math.random): [string, string] {
   const side = Math.floor(rand() * 4), along = 8 + rand() * 84, out = -6 + rand() * 12;
