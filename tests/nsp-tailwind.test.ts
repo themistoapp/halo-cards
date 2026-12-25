@@ -66,7 +66,7 @@ describe("NSP Tailwind card", () => {
   it("explains a missing server, one that isn't answering, and a missing token", async () => {
     expect(text(await mount({ states: {} }))).toContain("No Tailwind server found");
     const down = both(); for (const k in down.states) down.states[k] = ent(k, "unavailable");
-    expect(text(await mount(down))).toContain("Not answering");
+    expect((await mount(down)).shadowRoot.querySelector("nsp-status").ticks).toEqual([{ name: "Not answering", health: "down" }]);
     expect(text(await mount(home(["h", "Tailwind", null, { boards_online: "1", boards_total: "2" }])))).toContain("diagnostics token");
   });
   it("shows the board's picture, asks for each new one, and falls back to the count", async () => {

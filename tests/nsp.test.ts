@@ -584,28 +584,30 @@ describe("NSP weather station", () => {
   });
   it("says how the station is doing", () => {
     const now = Date.parse("2026-12-24T12:00:00Z"), ago = (min: number) => new Date(now - min * 60_000).toISOString();
-    const st = (c: object, ...more: ReturnType<typeof ent>[]) => stationState(hassOf([...list(), ...more]), { ...cfg, ...c }, now);
-    expect(st({})).toEqual({ text: "", bad: false, dbm: undefined });
-    expect(st({ uptime: "sensor.u", wifi: "sensor.w" }, ent("sensor.u", "432", { unit_of_measurement: "h" }), ent("sensor.w", "-63"))).toEqual({ text: "Up 18 days", bad: false, dbm: -63 });
-    expect(st({ uptime: "sensor.u" }, ent("sensor.u", "7200", { unit_of_measurement: "s" })).text).toBe("Up 2 h");
-    expect(st({ uptime: "sensor.u" }, ent("sensor.u", ago(180))).text).toBe("Up 3 h");
-    expect(st({ last_reading: "sensor.l" }, ent("sensor.l", ago(1))).text).toBe("Just updated");
-    expect(st({ last_reading: "sensor.l" }, ent("sensor.l", ago(6))).text).toBe("Updated 6 min ago");
+    const st = (c: object, ...more: ReturnType<typeof ent>[]) => { const s = stationState(hassOf([...list(), ...more]), { ...cfg, ...c }, now); return [s.online, ...s.status.map((x) => `${x.label}: ${x.value}`)]; };
+    expect(st({})).toEqual([true]);
+    expect(st({ uptime: "sensor.u", wifi: "sensor.w" }, ent("sensor.u", "432", { unit_of_measurement: "h" }), ent("sensor.w", "-63"))).toEqual([true, "Uptime: 18 days", "Wi-Fi: -63 dBm"]);
+    expect(st({ uptime: "sensor.u" }, ent("sensor.u", "7200", { unit_of_measurement: "s" }))[1]).toBe("Uptime: 2 h");
+    expect(st({ uptime: "sensor.u" }, ent("sensor.u", ago(180)))[1]).toBe("Uptime: 3 h");
+    expect(st({ last_reading: "sensor.l" }, ent("sensor.l", ago(1)))[1]).toBe("Last reading: Just now");
+    expect(st({ last_reading: "sensor.l" }, ent("sensor.l", ago(6)))[1]).toBe("Last reading: 6 min ago");
+    expect(st({ version: "sensor.v" }, ent("sensor.v", "1.4.0"))).toEqual([true, "Version: 1.4.0"]);
+    expect(st({ version: "sensor.v", wifi: "sensor.v", uptime: "sensor.v" }, ent("sensor.v", "unknown"))).toEqual([true]);
     const off = hassOf([ent("sensor.t", "unavailable"), ent("sensor.l", ago(40))]);
-    expect(stationState(off, { type: "x", temperature: "sensor.t", last_reading: "sensor.l" }, now)).toEqual({ text: "Last heard 40 min ago", bad: true });
-    expect(stationState(off, { type: "x", temperature: "sensor.t" }, now)).toEqual({ text: "Not reporting", bad: true });
+    expect(stationState(off, { type: "x", temperature: "sensor.t", last_reading: "sensor.l" }, now)).toEqual({ online: false, status: [{ label: "Last reading", value: "40 min ago", bad: true }] });
+    expect(stationState(off, { type: "x", temperature: "sensor.t" }, now)).toEqual({ online: false, status: [] });
   });
   it("finds a HomeLab station's other readings, without overriding yours", () => {
     const of = (device_id: string, translation_key: string, platform = "homelab") => ({ device_id, translation_key, platform });
-    const h = { ...hassOf(list()), entities: { "sensor.t": of("a", "temperature"), "sensor.hi": of("a", "high_today"), "sensor.lo": of("a", "low_today"), "sensor.l": of("a", "last_reading"), "sensor.other": of("b", "low_today") } } as any;
-    expect(withStation(h, { type: "x", temperature: "sensor.t", temperature_low: "sensor.mine" })).toEqual({ type: "x", temperature: "sensor.t", temperature_high: "sensor.hi", temperature_low: "sensor.mine", last_reading: "sensor.l" });
+    const h = { ...hassOf(list()), entities: { "sensor.t": of("a", "temperature"), "sensor.hi": of("a", "high_today"), "sensor.lo": of("a", "low_today"), "sensor.l": of("a", "last_reading"), "sensor.w": of("a", "wifi_signal"), "sensor.u": of("a", "uptime"), "sensor.v": of("a", "version"), "sensor.other": of("b", "low_today") } } as any;
+    expect(withStation(h, { type: "x", temperature: "sensor.t", temperature_low: "sensor.mine" })).toEqual({ type: "x", temperature: "sensor.t", temperature_high: "sensor.hi", temperature_low: "sensor.mine", last_reading: "sensor.l", wifi: "sensor.w", uptime: "sensor.u", version: "sensor.v" });
     expect(withStation(h, { type: "x", temperature: "sensor.h" })).toEqual({ type: "x", temperature: "sensor.h" });
   });
   it("draws an icon and a figure for each, opening its sensor", async () => {
     const c = await mount("nsp-weather-card", { ...cfg, wifi: "sensor.w" }, [...list(), ent("sensor.w", "-80")]);
     const cells = [...c.el.shadowRoot.querySelectorAll(".r")] as HTMLElement[];
     expect(cells.map((r) => r.querySelector(".v")!.textContent)).toEqual(["14.2°", "80%", "1022hPa", "7.9km/h", "20km/h", "1.4mm"]);
-    expect(c.$(".ttl .wf.weak").textContent).toContain("-80 dBm");
+    expect((c.$(".ttl nsp-status") as any).rows).toEqual([{ label: "Wi-Fi", value: "-80 dBm" }]);
     let opened = "";
     c.el.addEventListener("hass-more-info", (e: Event) => { opened = (e as CustomEvent).detail.entityId; });
     cells[5].click();

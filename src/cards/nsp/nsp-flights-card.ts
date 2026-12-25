@@ -3,6 +3,7 @@ import { actionFor, runAction } from "../../shared/actions";
 import type { HomeAssistant } from "../../shared/types";
 import { mark, servicesStyles } from "../services/parts";
 import { FIGURE, NspCard, nspStyles, titleBar, titleStyles } from "./base";
+import { statusView } from "./nsp-status";
 import { findReceiver, flightsView, flightsWatched, type FlightsView, type NspFlightsConfig } from "./flights-logic";
 
 /** How your ADS-B receiver is doing: aircraft now and today, the last 24 hours, its radio figures, and its feeders. */
@@ -10,8 +11,6 @@ export class NspFlightsCard extends NspCard<NspFlightsConfig> {
   static override styles = [nspStyles, servicesStyles, titleStyles, css`
     ha-card { padding: 0 var(--pad); cursor: pointer; font-variant-numeric: tabular-nums; }
     .ttl { margin: 0; }
-    .ttl span { display: flex; align-items: center; gap: 4px; align-self: center; }
-    .ttl .mark { margin: 0; }
     .cols, .side { display: flex; flex-direction: column; min-width: 0; }
     .two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; padding: 14px 0 12px; }
     .fig { font-size: ${FIGURE}; font-weight: 300; line-height: 1; letter-spacing: -.5px; }
@@ -29,7 +28,7 @@ export class NspFlightsCard extends NspCard<NspFlightsConfig> {
     .ln .n { flex: 1; min-width: 0; }
     .ln .x { flex: none; color: var(--soft); }
     .old .two, .old .ex { opacity: .4; }
-    @container card (max-width: 299px) { .day > span + span, .ttl .up { display: none; } .ln { font-size: 13px; } .two { grid-template-columns: 2fr 3fr; gap: 0 12px; } }
+    @container card (max-width: 299px) { .day > span + span { display: none; } .ln { font-size: 13px; } .two { grid-template-columns: 2fr 3fr; gap: 0 12px; } }
     @container card (max-width: 349px) {
       .ex { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .ln { height: auto; min-height: 44px; flex-wrap: wrap; gap: 0 6px; padding: 6px 0; align-content: center; }
@@ -79,16 +78,16 @@ export class NspFlightsCard extends NspCard<NspFlightsConfig> {
     const cfg = this._config!, hass = this._hass!, s = hass.states[cfg.entity];
     if (!s) return html`<ha-card><div class="empty">${cfg.entity} wasn't found. It comes from the HomeLab integration: add your ADS-B receiver there, then choose its Aircraft sensor.</div></ha-card>`;
     const v = flightsView(hass, cfg, Date.now());
-    const off = v.stale ? `No data for ${v.stale}` : v.heard === undefined ? "Not answering" : "";
+    const off = !!v.stale || v.heard === undefined;
     return html`<ha-card class=${off ? "old" : ""} role="button" tabindex="0" @click=${() => this._tap()} @keydown=${(e: KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); this._tap(); } }}>
-      ${titleBar(cfg.name ?? "ADS-B receiver", html`${off || html`<i class="up">${v.running ? `Up ${v.running}` : "Receiving"}</i>`}${mark(off ? "down" : "up")}`, off ? "bad" : "")}
+      ${titleBar(cfg.name ?? "ADS-B receiver", statusView(v.ticks, v.status))}
       <div class="cols"><div class="side">
         <div class="two"><div><div class="fig">${v.heard ?? "–"}</div><div class="l cut">Seen now</div></div>
           <div><div class="fig">${v.seen ?? "–"}</div><div class="l cut">Seen today</div></div></div>
         ${cfg.graph !== false && v.hours.some((n) => n) ? this._day(v) : nothing}
       </div><div class="side">
         ${v.stats.length && !off ? html`<div class="ex">${v.stats.map((x) => html`<div><div class="v cut">${x.value}${x.unit ? html`<small>${x.unit}</small>` : nothing}</div><div class="l cut" title=${x.who}>${x.label}</div></div>`)}</div>` : nothing}
-        ${off ? nothing : v.alerts.map((x) => html`<div class="ln bad"><span class="n cut">${x}</span></div>`)}
+        ${v.alerts.map((x) => html`<div class="ln bad"><span class="n cut">${x}</span></div>`)}
         ${v.lines.map((x) => html`<div class="ln">${mark(x.health)}<span class="n cut">${x.name}</span><span class="x ${x.health === "down" ? "bad" : ""}">${x.text}</span></div>`)}
       </div></div>
     </ha-card>`;

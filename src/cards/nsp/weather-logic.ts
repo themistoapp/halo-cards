@@ -25,21 +25,23 @@ export interface NspWeatherConfig {
   uptime?: string;
   /** When it last sent a reading. */
   last_reading?: string;
+  /** The software it runs. */
+  version?: string;
 }
 
 export type WeatherPart = "temperature" | "humidity" | "pressure" | "wind" | "gust" | "rain";
 export interface WeatherRow { part: WeatherPart; label: string; entity: string; value: string; unit: string; detail: string; /** Which way the wind blows, or the pressure is heading, in degrees from north. */ rotate?: number }
-export interface StationState { text: string; bad: boolean; dbm?: number }
+export interface StationState { online: boolean; /** Its uptime, last reading and Wi-Fi, as far as they are known. */ status: { label: string; value: string; bad?: boolean }[] }
 
 const POINTS = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];
 export const compassPoint = (deg: number) => POINTS[Math.round((((deg % 360) + 360) % 360) / 22.5) % 16];
 const POINT_DEG = Object.fromEntries(POINTS.map((p, i) => [p, i * 22.5]));
 
-const READINGS = ["wind_direction", "wind_speed", "wind_gust", "rain_today", "rain_rate", "temperature", "humidity", "pressure", "pressure_trend", "temperature_high", "temperature_low", "wifi", "uptime", "last_reading"] as const;
+const READINGS = ["wind_direction", "wind_speed", "wind_gust", "rain_today", "rain_rate", "temperature", "humidity", "pressure", "pressure_trend", "temperature_high", "temperature_low", "wifi", "uptime", "last_reading", "version"] as const;
 export const weatherEntities = (c: NspWeatherConfig) => READINGS.map((k) => c[k]).filter((e): e is string => !!e);
 
 /** The HomeLab integration's own names for the readings that needn't be chosen. */
-const FOUND: Record<string, (typeof READINGS)[number]> = { high_today: "temperature_high", low_today: "temperature_low", last_reading: "last_reading", pressure_trend: "pressure_trend" };
+const FOUND: Record<string, (typeof READINGS)[number]> = { high_today: "temperature_high", low_today: "temperature_low", last_reading: "last_reading", wifi_signal: "wifi", uptime: "uptime", version: "version", pressure_trend: "pressure_trend" };
 /** Fills in what a HomeLab station also has, from the device its temperature belongs to. */
 export function withStation(hass: HomeAssistant, c: NspWeatherConfig): NspWeatherConfig {
   const all = (hass.entities ?? {}) as Record<string, { device_id?: string; translation_key?: string; platform?: string }>;
@@ -59,11 +61,17 @@ export function stationState(hass: HomeAssistant, c: NspWeatherConfig, now: numb
   const st = (e?: string) => (e ? hass.states[e] : undefined);
   const main = [c.temperature, c.humidity, c.pressure, c.wind_speed, c.rain_today].filter(Boolean);
   const read = Date.parse(st(c.last_reading)?.state ?? ""), age = now - read;
-  if (main.length && main.every((e) => !known(st(e)?.state))) return { text: age > 0 ? `Last heard ${lasted(age)} ago` : "Not reporting", bad: true };
+  const online = !main.length || main.some((e) => known(st(e)?.state));
+  const status: StationState["status"] = [];
   const u = st(c.uptime), n = numeric(u?.state);
   const ran = n !== undefined ? n * (HOURS[u!.attributes.unit_of_measurement ?? "h"] ?? 1) * 3_600_000 : now - Date.parse(u?.state ?? "");
-  const text = ran >= 0 ? `Up ${lasted(ran)}` : age >= 0 ? (age < 120_000 ? "Just updated" : `Updated ${lasted(age)} ago`) : "";
-  return { text, bad: false, dbm: numeric(st(c.wifi)?.state) };
+  if (online && ran >= 0) status.push({ label: "Uptime", value: lasted(ran) });
+  if (age >= 0) status.push({ label: "Last reading", value: age < 120_000 ? "Just now" : `${lasted(age)} ago`, bad: !online });
+  const dbm = online ? numeric(st(c.wifi)?.state) : undefined;
+  if (dbm !== undefined) status.push({ label: "Wi-Fi", value: `${dbm} dBm` });
+  const version = online ? st(c.version)?.state : undefined;
+  if (known(version)) status.push({ label: "Version", value: version! });
+  return { online, status };
 }
 
 /** One per reading that is set, in this order. */

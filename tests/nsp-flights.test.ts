@@ -11,7 +11,7 @@ const stats = (show?: Extra[], attrs: object = {}, more: object = {}) => flights
 
 describe("NSP flights", () => {
   it("counts aircraft and says how long it has been up", () => {
-    expect(flightsView(hass(), cfg, NOW)).toMatchObject({ heard: 23, seen: "1,284", running: "12 days", hours: [5, undefined, 9], stale: undefined, alerts: [], lines: [] });
+    expect(flightsView(hass(), cfg, NOW)).toMatchObject({ heard: 23, seen: "1,284", ticks: [{ name: "Ultrafeeder", health: "up" }], status: [{ label: "Ultrafeeder", value: "Up 12 days", bad: false }], hours: [5, undefined, 9], stale: undefined, alerts: [], lines: [] });
   });
   it("shows the radio's figures until you choose others", () => {
     expect(stats()).toEqual([["Signal", "-14.2", "dB"], ["Noise", "-31.0", "dB"], ["Gain", "42.1", "dB"], ["Too strong", "2.5", "%"], ["Messages", "1,412", "/s"], ["Range now", "144", "mi"], ["Furthest", "231", "mi"], ["Processor", "14", "%"]]);
@@ -23,19 +23,19 @@ describe("NSP flights", () => {
     expect(stats(Object.keys(EXTRAS) as Extra[], bare)).toEqual([]);
     expect(stats(DEFAULT_STATS, { gain: null, cpu: null })).toHaveLength(6);
   });
-  it("reads the FR24 feeder", () => {
-    const line = (fr24: object | null) => flightsView(hass({ fr24 }), cfg, NOW).lines.map((l) => [l.name, l.health, l.text]);
-    expect(line(null)).toEqual([]);
-    expect(line({ status: "connected", connected: true, aircraft: 23, since: NOW / 1000 - 3 * 86400 })).toEqual([["FR24 feeder", "up", "23 tracked · up 3 days"]]);
-    expect(line({ status: "connected", connected: true, aircraft: null, since: null })).toEqual([["FR24 feeder", "up", "Connected"]]);
-    expect(line({ status: "disconnected", connected: false })[0].slice(1)).toEqual(["down", "Not connected"]);
-    expect(line({ status: "no answer", connected: false })[0].slice(1)).toEqual(["down", "Not answering"]);
+  it("ticks the FR24 feeder, and says why when it stops", () => {
+    const fr = (fr24: object | null) => { const v = flightsView(hass({ fr24 }), cfg, NOW); return [v.ticks.map((x) => `${x.name} ${x.health}`), v.status.map((x) => x.value), v.alerts, v.lines]; };
+    expect(fr(null)).toEqual([["Ultrafeeder up"], ["Up 12 days"], [], []]);
+    expect(fr({ status: "connected", connected: true, aircraft: 23, since: 1 })).toEqual([["FR24 up", "Ultrafeeder up"], ["Connected", "Up 12 days"], [], []]);
+    expect(fr({ status: "disconnected", connected: false })).toEqual([["FR24 down", "Ultrafeeder up"], ["Not connected", "Up 12 days"], [], []]);
+    expect(fr({ status: "no answer", connected: false })[1]).toEqual(["Not answering", "Up 12 days"]);
+    expect(flightsView(hass(), { ...cfg, receiver_name: "Loft" }, NOW).ticks[0].name).toBe("Loft");
   });
   it("adds an emergency, and nothing about other aircraft", () => {
     expect(flightsView(hass({ planes: [{ flight: "BAW1", squawk: "1000", emergency: "none" }, { flight: "", reg: "G-ABCD", squawk: "7700" }] }), cfg, NOW).alerts).toEqual(["G-ABCD: emergency"]);
   });
   it("says when the receiver has stopped", () => {
-    expect(flightsView(hass({ receiver_now: NOW / 1000 - 840 }), cfg, NOW).stale).toBe("14 min");
+    expect(flightsView(hass({ receiver_now: NOW / 1000 - 840 }), cfg, NOW)).toMatchObject({ stale: "14 min", ticks: [{ health: "down" }], status: [{ value: "No data for 14 min", bad: true }] });
     expect(flightsView(hassOf([ent("sensor.adsb", "unavailable")]), cfg, NOW)).toMatchObject({ heard: undefined, stats: [], lines: [] });
   });
 });
@@ -62,7 +62,7 @@ describe("NSP flights card", () => {
   });
   it("drops the figures once the receiver stops", async () => {
     const el = await mount(hassOf([ent("sensor.adsb", "unavailable")]));
-    expect(el.shadowRoot.querySelector(".ttl .bad").textContent).toBe("Not answering");
+    expect(el.shadowRoot.querySelector("nsp-status").rows).toEqual([{ label: "Ultrafeeder", value: "Not answering", bad: true }]);
     expect(el.shadowRoot.querySelector(".ex")).toBeNull();
   });
   it("draws a bar for each hour heard, unless turned off", async () => {

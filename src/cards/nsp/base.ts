@@ -26,6 +26,7 @@ export const titleStyles = css`
   .ttl { flex: none; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 var(--pad); padding: 14px 0 12px; font-size: 15px; color: var(--soft); border-bottom: 1px solid var(--line); }
   .ttl b { font-size: 21px; font-weight: 500; color: var(--ink); }
   .ttl span { flex: none; white-space: nowrap; }
+  .ttl span:has(nsp-status) { align-self: center; }
   .ttl i { font-style: normal; }
   .ttl .bad { color: var(--bad); }
   .ttl .warn { color: var(--warn); }

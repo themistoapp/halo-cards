@@ -687,7 +687,9 @@ sections: []                          # as in the Halo Services card; leave out 
 
 ### NSP Flights
 
-`custom:nsp-flights-card` shows how your own ADS-B receiver is doing: whether it is running and for how long, aircraft now and today, aircraft an hour over the last 24 hours, the radio's own figures, and whether your feeders are connected.
+`custom:nsp-flights-card` shows how your own ADS-B receiver is doing: a tick each for the receiver and the FR24 feeder, aircraft now and today, aircraft an hour over the last 24 hours, the radio's own figures.
+
+Point at or tap the ticks for how long the receiver has been up, or why something has stopped.
 
 It needs the [HomeLab integration](https://github.com/themistoapp/ha-halo-homelab). Add your receiver there, then add this card and choose the receiver's *Aircraft* sensor. Gain, processor use, dropped samples, tuning error and the FR24 feeder need HomeLab 0.4.0; for the feeder, choose **Reconfigure** on the receiver there and enter the feeder's address. Everything here can be set in the card's editor.
 
@@ -697,6 +699,7 @@ entity: sensor.ads_b_receiver_aircraft
 distance: mi                      # optional; mi (default), km or nm
 graph: true                       # optional, the default; the last 24 hours
 show: [signal, noise, gain, strong, messages, range, furthest, cpu]   # optional, the default; below
+receiver_name: Ultrafeeder        # optional, the default; the name beside its tick
 services: [Other feeder]          # optional; Uptime Kuma monitors to list along the bottom, with their uptime
 tap_action: { action: url, url_path: "http://192.168.0.10:8080" }   # optional; opens your map
 ```
@@ -710,18 +713,18 @@ tap_action: { action: url, url_path: "http://192.168.0.10:8080" }   # optional; 
 | Reach | `range` (last 15 minutes), `furthest` (today), `best` (since it started), `record` (ever), `located` (aircraft with a position) |
 | Aircraft | `closest`, `highest`, `fastest`, `military`, `helicopters`, `common` (commonest type), `busiest` (hour today), `new_types` |
 
-If the receiver stops, the card says so rather than showing old figures. An aircraft squawking 7500, 7600 or 7700 adds a red line.
+If the receiver stops, its tick turns into a red cross and the old figures go. An aircraft squawking 7500, 7600 or 7700 adds a red line.
 
 ### NSP Tailwind
 
-`custom:nsp-tailwind-card` shows your Tailwind LED boards: which are online, what each is showing (its own picture, updated once a minute), how many cards are in its deck, firmware, running time and Wi-Fi strength, with the server's version along the bottom. A board that has dropped off says when it was last seen. Tap a board for its details.
+`custom:nsp-tailwind-card` shows your Tailwind LED boards: which are online, what each is showing (its own picture, updated once a minute), how many cards are in its deck, firmware, running time and Wi-Fi strength. Point at or tap the tick in the title bar for the server's uptime and version. A board that has dropped off says when it was last seen. Tap a board for its details.
 
 It needs the [HomeLab integration](https://github.com/themistoapp/ha-halo-homelab) with Tailwind and its diagnostics token added. It finds the server and boards by itself. The pictures need HomeLab 0.3.0 or later; without one, the panel shows the number of cards instead.
 
 ```yaml
 type: custom:nsp-tailwind-card
 boards: [Kitchen, Hall]   # optional; which to show, in this order. All by default, online first
-server: true              # optional, the default; the server's version
+server: true              # optional, the default; the server's uptime and version behind the tick
 ```
 
 `name` changes the heading, `device` picks a server if you have more than one, and `tap_action` replaces what tapping a board does.
@@ -801,7 +804,7 @@ markers:
 
 ### NSP Weather station
 
-`custom:nsp-weather-card` shows your weather station as an icon and a figure for each reading, with the station's own uptime and Wi-Fi signal in the title bar. Each reading comes from its own sensor, so any station's integration works. Every one is optional, and one you leave out takes no space.
+`custom:nsp-weather-card` shows your weather station as an icon and a figure for each reading, with a tick in the title bar while it is reporting. Point at or tap the tick for how the station itself is doing. Each reading comes from its own sensor, so any station's integration works. Every one is optional, and one you leave out takes no space.
 
 | Shows | Options |
 | --- | --- |
@@ -811,11 +814,12 @@ markers:
 | Wind, where it comes from, and an arrow showing which way it blows | `wind_speed`, `wind_direction` (degrees, 0 = north, or text such as `SW`) |
 | Gust | `wind_gust` |
 | Rain today, and the rate while it is raining | `rain_today`, `rain_rate` |
-| In the title bar: how long the station has run | `uptime` (a duration, or the time it started) |
-| In the title bar: its Wi-Fi signal | `wifi` (in dBm) |
-| In the title bar, without an uptime: when it last sent a reading | `last_reading` |
+| Behind the tick: how long the station has run | `uptime` (a duration, or the time it started) |
+| Behind the tick: its Wi-Fi signal | `wifi` (in dBm) |
+| Behind the tick: when it last sent a reading | `last_reading` |
+| Behind the tick: the software it runs | `version` |
 
-With a station from the [HomeLab integration](https://github.com/themistoapp/ha-halo-homelab), the high, low, trend and last reading are found from its temperature sensor. If the station stops, the title bar says so in red. Tap a reading for its sensor's details.
+With a station from the [HomeLab integration](https://github.com/themistoapp/ha-halo-homelab), the high, low, trend, last reading, uptime, Wi-Fi and version are found from its temperature sensor. If the station stops, the tick turns into a red cross. Tap a reading for its sensor's details.
 
 ```yaml
 type: custom:nsp-weather-card

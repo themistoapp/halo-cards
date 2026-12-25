@@ -21,14 +21,22 @@ export interface NspFlightsConfig {
   show?: Extra[];
   /** Uptime Kuma monitors to list along the bottom, such as the feeders. */
   services?: string[];
+  /** What the receiver is called beside its tick (default Ultrafeeder). */
+  receiver_name?: string;
   tap_action?: ActionConfig;
 }
 interface RawPlane { hex?: string; flight?: string; reg?: string; emergency?: string; squawk?: string }
 export interface Stat { label: string; value: string; unit: string; who: string }
 export interface Line { name: string; health: Health; text: string; entity?: string }
 export interface FlightsView {
-  heard?: number; seen?: string; stale?: string; running?: string;
-  hours: (number | undefined)[]; stats: Stat[]; alerts: string[]; lines: Line[];
+  heard?: number; seen?: string; stale?: string;
+  hours: (number | undefined)[]; stats: Stat[]; lines: Line[];
+  /** The receiver and the FR24 feeder, for the title bar. */
+  ticks: { name: string; health: Health }[];
+  /** The same two in words, with the uptime where there is one. */
+  status: { label: string; value: string; bad?: boolean }[];
+  /** Aircraft in trouble, each on a red line. */
+  alerts: string[];
 }
 
 const PER_NM: Record<DistanceUnit, number> = { mi: 1.150779, km: 1.852, nm: 1 };
@@ -92,20 +100,26 @@ export function flightsView(hass: HomeAssistant, cfg: NspFlightsConfig, now: num
       default: return [undefined];
     }
   };
+  const stale = age !== undefined && age > 120_000 ? lasted(age) : undefined, receiver = cfg.receiver_name || "Ultrafeeder";
+  const off = !!stale || heard === undefined;
+  const alerts = off ? [] : ((a.planes ?? []) as RawPlane[]).filter(alertOf).map((p) => `${p.flight || p.reg || (p.hex ?? "").toUpperCase() || "An aircraft"}: ${alertOf(p).toLowerCase()}`);
+  const ticks: FlightsView["ticks"] = [{ name: receiver, health: off ? "down" : "up" }];
+  const status: FlightsView["status"] = [{ label: receiver, value: stale ? `No data for ${stale}` : off ? "Not answering" : running ? `Up ${running}` : "Receiving", bad: off }];
+  // The FR24 feeder as the HomeLab integration reads it.
+  const fr = a.fr24 as { status?: string; connected?: boolean } | null | undefined;
+  if (fr) {
+    ticks.unshift({ name: "FR24", health: fr.connected ? "up" : "down" });
+    status.unshift({ label: "FR24", value: fr.connected ? "Connected" : fr.status === "disconnected" ? "Not connected" : "Not answering", bad: !fr.connected });
+  }
   const lines: Line[] = [];
-  // The FR24 feeder as the HomeLab integration reads it, then anything Uptime Kuma checks.
-  const fr = a.fr24 as { status?: string; connected?: boolean; aircraft?: number | null; since?: number | null } | null | undefined;
-  if (fr) lines.push({ name: "FR24 feeder", health: fr.connected ? "up" : "down",
-    text: fr.connected ? [num(fr.aircraft) !== undefined ? `${fr.aircraft} tracked` : "", num(fr.since) !== undefined ? `up ${lasted(now - fr.since! * 1000)}` : ""].filter(Boolean).join(" · ") || "Connected" : fr.status === "disconnected" ? "Not connected" : "Not answering" });
   for (const name of cfg.services ?? []) {
     const m = monitorOf(kumaOf(hass), name), st = m ? hass.states[m.status] : undefined, up = m?.uptime30 ? parseFloat(hass.states[m.uptime30]?.state) : NaN, health = st ? healthOf(st) : "none";
     lines.push({ name, health, entity: st?.entity_id, text: health === "down" ? "Down" : Number.isFinite(up) ? `${percent(up)} in 30 days` : health === "up" ? "Up" : health === "none" ? "Not found" : "" });
   }
   return {
-    heard, running, seen: count(a.seen_today), lines,
+    heard, seen: count(a.seen_today), lines,
     hours: Array.isArray(a.hours) ? a.hours.map(num) : [],
     stats: (cfg.show ?? DEFAULT_STATS).map((k) => ({ label: EXTRAS[k], got: stat(k) })).filter((x) => x.label && x.got[0]).map(({ label, got }) => ({ label, value: got[0]![0], unit: got[0]![1], who: got[1] ?? "" })),
-    alerts: ((a.planes ?? []) as RawPlane[]).filter(alertOf).map((p) => `${p.flight || p.reg || (p.hex ?? "").toUpperCase() || "An aircraft"}: ${alertOf(p).toLowerCase()}`),
-    stale: age !== undefined && age > 120_000 ? lasted(age) : undefined,
+    alerts, ticks, status, stale,
   };
 }

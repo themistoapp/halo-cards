@@ -1,7 +1,8 @@
 import { css, html, nothing } from "lit";
 import { unitParts } from "../../shared/tile";
 import type { HomeAssistant } from "../../shared/types";
-import { NspCard, nspStyles, titleBar, titleStyles, wifi, wifiStyles } from "./base";
+import { statusView } from "./nsp-status";
+import { NspCard, nspStyles, titleBar, titleStyles } from "./base";
 import { stationState, weatherEntities, weatherRows, withStation, type NspWeatherConfig, type WeatherPart } from "./weather-logic";
 
 const LOOK: Record<WeatherPart, [icon: string, colour: string]> = {
@@ -9,12 +10,10 @@ const LOOK: Record<WeatherPart, [icon: string, colour: string]> = {
   wind: ["mdi:weather-windy", "#5fe0d4"], gust: ["mdi:windsock", "#5fe0d4"], rain: ["mdi:weather-rainy", "#5ac8fa"],
 };
 
-/** The weather station: an icon and a figure for each reading, with the station's own uptime and Wi-Fi in the title bar. */
+/** The weather station: an icon and a figure for each reading, with a tick in the title bar while the station reports. */
 export class NspWeatherCard extends NspCard<NspWeatherConfig> {
-  static override styles = [nspStyles, titleStyles, wifiStyles, css`
+  static override styles = [nspStyles, titleStyles, css`
     ha-card { font-variant-numeric: tabular-nums; }
-    .ttl span { display: inline-flex; align-items: center; gap: 6px; align-self: center; }
-    .ttl .up + .wf { margin-left: 8px; }
     .g { flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(60px, 1fr); column-gap: 24px; padding: 2px var(--pad); }
     .r { display: flex; align-items: center; gap: 12px; min-width: 0; text-align: left; border-top: 1px solid var(--line); }
     .r:nth-child(-n+2) { border-top: 0; }
@@ -25,9 +24,7 @@ export class NspWeatherCard extends NspCard<NspWeatherConfig> {
     .d { font-size: 13px; color: var(--quiet); }
     .d ha-icon { --mdc-icon-size: 13px; display: inline-flex; margin-left: 4px; vertical-align: -1px; transition: transform .6s ease-out; }
     .msg { padding: 16px var(--pad); font-size: 15px; color: var(--soft); }
-    @container card (max-width: 349px) { .ttl .up:has(+ .wf) { display: none; } }
-    @container card (max-width: 399px) { .ttl .wf i { display: none; } }
-    @container card (max-width: 299px) { .g { column-gap: 12px; } .r { gap: 8px; } .r > ha-icon { --mdc-icon-size: 20px; } .v { font-size: 17px; } .d ha-icon { display: none; } .ttl .up { display: none; } }
+    @container card (max-width: 299px) { .g { column-gap: 12px; } .r { gap: 8px; } .r > ha-icon { --mdc-icon-size: 20px; } .v { font-size: 17px; } .d ha-icon { display: none; } }
     /* The smallest: one to a line. */
     @container card (max-width: 209px) { .g { grid-template-columns: minmax(0, 1fr); grid-auto-rows: 44px; } .r:nth-child(2) { border-top: 1px solid var(--line); } .t { flex: 1; flex-direction: row; align-items: baseline; justify-content: space-between; gap: 8px; } }
     @container card (min-width: 640px) {
@@ -59,8 +56,7 @@ export class NspWeatherCard extends NspCard<NspWeatherConfig> {
 
   override render() {
     const hass = this._hass!, cfg = withStation(hass, this._config!), rows = weatherRows(hass, cfg), s = stationState(hass, cfg, Date.now());
-    const side = s.bad ? s.text : s.text || s.dbm !== undefined ? html`${s.text ? html`<span class="up">${s.text}</span>` : nothing}${s.dbm !== undefined ? wifi(s.dbm) : nothing}` : "";
-    return html`<ha-card>${titleBar(cfg.name ?? "Weather station", side, s.bad ? "bad" : "")}
+    return html`<ha-card>${titleBar(cfg.name ?? "Weather station", rows.length ? statusView([{ name: s.online ? "Online" : "Offline", health: s.online ? "up" : "down" }], s.status) : "")}
       ${rows.length ? html`<div class="g">${rows.map((r) => {
         const [icon, colour] = LOOK[r.part], u = unitParts(r.unit);
         return html`<button class="r" aria-label=${`${r.label}: ${r.value} ${r.unit}${r.detail && r.detail !== r.label ? `, ${r.detail}` : ""}`} @click=${() => this._more(r.entity)}>

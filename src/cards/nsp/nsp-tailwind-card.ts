@@ -3,6 +3,7 @@ import { actionFor, runAction } from "../../shared/actions";
 import type { HomeAssistant } from "../../shared/types";
 import { servicesStyles } from "../services/parts";
 import { NspCard, nspStyles, titleBar, titleStyles, wifi, wifiStyles } from "./base";
+import { statusView } from "./nsp-status";
 import { PANEL, panelLit, tailwindIndex, tailwindView, watchedBy, type BoardView, type NspTailwindConfig, type TailwindIndex } from "./tailwind-logic";
 
 /** Your Tailwind LED boards: which are online, what each is showing, the cards in its deck, firmware and Wi-Fi, and the server's version. */
@@ -24,7 +25,6 @@ export class NspTailwindCard extends NspCard<NspTailwindConfig> {
     .ln.bad { color: var(--bad); }
     .rt { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; font-size: 13px; line-height: 18px; color: var(--soft); }
     .rt b { font-size: 15px; font-weight: 500; color: var(--ink); }
-    .ft { margin-top: auto; display: flex; justify-content: space-between; gap: 12px; padding: 11px 0 13px; border-top: 1px solid var(--line); font-size: 13px; color: var(--soft); }
     .msg { padding: 12px 0 14px; border-top: 1px solid var(--line); font-size: 15px; line-height: 21px; color: var(--soft); }
     /* Narrow: the board, its name and signal. A board that is off still says so. */
     @container card (max-width: 299px) {
@@ -35,7 +35,7 @@ export class NspTailwindCard extends NspCard<NspTailwindConfig> {
     /* Wide: two boards side by side. */
     @container card (min-width: 640px) {
       ha-card { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 32px; align-content: center; }
-      .ttl, .ft, .msg { grid-column: 1 / -1; }
+      .ttl, .msg { grid-column: 1 / -1; }
       .ttl + .b + .b { border-top: 0; }
     }
   `];
@@ -87,7 +87,7 @@ export class NspTailwindCard extends NspCard<NspTailwindConfig> {
     const v = tailwindView(hass, cfg, this._ix, Date.now());
     if (!v.found) return html`<ha-card><div class="empty" style="padding-bottom:14px">No Tailwind server found. Add it in the HomeLab integration.</div></ha-card>`;
     return html`<ha-card>
-      ${titleBar(cfg.name ?? "Tailwind", v.answering ? `${v.online} of ${v.total} online` : "Not answering", v.answering ? "" : "bad")}
+      ${titleBar(cfg.name ?? "Tailwind", statusView([v.answering ? { name: `${v.online} of ${v.total} online`, health: v.online === v.total ? "up" : "down" } : { name: "Not answering", health: "down" }], cfg.server !== false && v.answering ? [...(v.running ? [{ label: "Server uptime", value: v.running }] : []), ...(v.version ? [{ label: "Version", value: v.version }] : [])] : []))}
       ${!v.answering ? html`<div class="msg">Home Assistant can’t reach the server.</div>`
         : v.boards.length ? v.boards.map((b) => html`<button class="b ${b.online ? "" : "off"}" @click=${() => runAction(this, hass, actionFor(cfg, "tap"), b.entity)}>
             ${this._panel(b)}
@@ -95,7 +95,6 @@ export class NspTailwindCard extends NspCard<NspTailwindConfig> {
             ${b.online ? html`<span class="rt">${b.cards !== undefined ? html`<b>${b.cards} ${b.cards === 1 ? "card" : "cards"}</b>` : nothing}${b.dbm === undefined ? nothing : wifi(b.dbm)}</span>` : nothing}
           </button>`)
         : html`<div class="msg">${this._ix.boards.length ? "None of the boards chosen were found." : "To see each board, add Tailwind’s diagnostics token in the HomeLab integration."}</div>`}
-      ${cfg.server !== false && v.answering && v.version ? html`<div class="ft"><span class="cut">Server ${v.version}</span>${v.running ? html`<span style="flex:none">up ${v.running}</span>` : nothing}</div>` : nothing}
     </ha-card>`;
   }
 }

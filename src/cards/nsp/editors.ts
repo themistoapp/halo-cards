@@ -217,16 +217,16 @@ export class NspCameraCardEditor extends NspEditor<NspCameraConfig> {
 }
 
 export class NspFlightsCardEditor extends NspEditor<NspFlightsConfig> {
-  protected override labels = { entity: "Receiver's sensor", name: "Heading (optional)", distance: "Distances in", graph: "Last 24 hours", show: "Figures, in this order", services: "Uptime Kuma monitors to list along the bottom (optional)", tap_action: "Tap the card" };
+  protected override labels = { entity: "Receiver's sensor", name: "Heading (optional)", distance: "Distances in", graph: "Last 24 hours", show: "Figures, in this order", services: "Uptime Kuma monitors to list along the bottom (optional)", receiver_name: "Receiver's name beside its tick (default Ultrafeeder)", tap_action: "Tap the card" };
   protected schema(): Field[] {
     return [entity("sensor"), NAME, { type: "grid", name: "", schema: [{ name: "graph", selector: { boolean: {} } }, { name: "distance", selector: { select: { mode: "dropdown", options: [{ value: "mi", label: "Miles" }, { value: "km", label: "Kilometres" }, { value: "nm", label: "Nautical miles" }] } } }] },
-      { name: "show", selector: { select: { multiple: true, reorder: true, mode: "dropdown", options: Object.entries(EXTRAS).map(([value, label]) => ({ value, label })) } } }, { name: "services", selector: { text: { multiple: true } } }, { name: "tap_action", selector: { ui_action: {} } }];
+      { name: "show", selector: { select: { multiple: true, reorder: true, mode: "dropdown", options: Object.entries(EXTRAS).map(([value, label]) => ({ value, label })) } } }, { name: "receiver_name", selector: { text: {} } }, { name: "services", selector: { text: { multiple: true } } }, { name: "tap_action", selector: { ui_action: {} } }];
   }
   override render() { return this.hass && this._config ? this.form({ distance: "mi", graph: true, show: DEFAULT_STATS, ...this._config }, this.schema(), (v) => this.emit(v)) : html``; }
 }
 
 export class NspTailwindCardEditor extends NspEditor<NspTailwindConfig> {
-  protected override labels = { name: "Heading (optional)", device: "Tailwind server (only if you have more than one)", boards: "Boards to show, by name (empty: all)", server: "Server version along the bottom", tap_action: "Tap a board" };
+  protected override labels = { name: "Heading (optional)", device: "Tailwind server (only if you have more than one)", boards: "Boards to show, by name (empty: all)", server: "Server version and uptime behind the ticks", tap_action: "Tap a board" };
   protected schema(): Field[] {
     return [NAME, { name: "boards", selector: { text: { multiple: true } } }, { name: "server", selector: { boolean: {} } }, { name: "device", selector: { device: { integration: "homelab" } } }, { name: "tap_action", selector: { ui_action: {} } }];
   }
@@ -304,13 +304,13 @@ export class NspWeatherCardEditor extends NspEditor<NspWeatherConfig> {
     name: "Heading (optional)", wind_direction: "Wind direction (degrees or text such as SW)", wind_speed: "Wind speed", wind_gust: "Wind gust",
     rain_today: "Rain today", rain_rate: "Rain rate now", temperature: "Temperature", humidity: "Humidity", pressure: "Pressure",
     pressure_trend: "Pressure trend (optional: text, or a change such as +0.4)", temperature_high: "High today (optional)", temperature_low: "Low today (optional)",
-    wifi: "Station's Wi-Fi signal (optional)", uptime: "Station's uptime (optional)", last_reading: "Time of its last reading (optional)",
+    wifi: "Station's Wi-Fi signal (optional)", uptime: "Station's uptime (optional)", last_reading: "Time of its last reading (optional)", version: "Station's version (optional)",
   };
   protected schema(): Field[] {
     const e = (name: string): Field => ({ name, selector: { entity: {} } });
     return [NAME, { type: "grid", name: "", schema: [e("wind_direction"), e("wind_speed")] }, { type: "grid", name: "", schema: [e("wind_gust"), e("rain_today")] },
       { type: "grid", name: "", schema: [e("rain_rate"), e("temperature")] }, { type: "grid", name: "", schema: [e("humidity"), e("pressure")] }, e("pressure_trend"),
-      { type: "grid", name: "", schema: [e("temperature_high"), e("temperature_low")] }, { type: "grid", name: "", schema: [e("uptime"), e("wifi")] }, e("last_reading")];
+      { type: "grid", name: "", schema: [e("temperature_high"), e("temperature_low")] }, { type: "grid", name: "", schema: [e("uptime"), e("wifi")] }, { type: "grid", name: "", schema: [e("last_reading"), e("version")] }];
   }
 }
 
