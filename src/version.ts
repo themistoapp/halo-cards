@@ -1,2 +1,2 @@
 /** The version this bundle was built as, kept in step with package.json. The update card compares it with what HACS has installed. */
-export const VERSION = "0.52.0";
+export const VERSION = "0.53.0";

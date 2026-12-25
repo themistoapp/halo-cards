@@ -709,9 +709,9 @@ If the receiver stops, the card says so rather than showing old aircraft.
 
 ### NSP Tailwind
 
-`custom:nsp-tailwind-card` shows your Tailwind LED boards: which are online, how many cards are in each deck (lit up on a little LED panel), firmware, running time and Wi-Fi strength, with the server's version along the bottom. A board that has dropped off says when it was last seen. Tap a board for its details.
+`custom:nsp-tailwind-card` shows your Tailwind LED boards: which are online, what each is showing (its own picture, updated once a minute), how many cards are in its deck, firmware, running time and Wi-Fi strength, with the server's version along the bottom. A board that has dropped off says when it was last seen. Tap a board for its details.
 
-It needs the [HomeLab integration](https://github.com/themistoapp/ha-halo-homelab) with Tailwind and its diagnostics token added. It finds the server and boards by itself.
+It needs the [HomeLab integration](https://github.com/themistoapp/ha-halo-homelab) with Tailwind and its diagnostics token added. It finds the server and boards by itself. The pictures need HomeLab 0.3.0 or later; without one, the panel shows the number of cards instead.
 
 ```yaml
 type: custom:nsp-tailwind-card

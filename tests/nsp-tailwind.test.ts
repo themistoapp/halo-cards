@@ -69,6 +69,23 @@ describe("NSP Tailwind card", () => {
     expect(text(await mount(down))).toContain("Not answering");
     expect(text(await mount(home(["h", "Tailwind", null, { boards_online: "1", boards_total: "2" }])))).toContain("diagnostics token");
   });
+  it("shows the board's picture, asks for each new one, and falls back to the count", async () => {
+    const pic = (state: string) => ent("image.b1_preview", state, { entity_picture: "/api/image_proxy/image.b1_preview?token=a" });
+    const h = both({ preview: "x" }), img = (el: any) => el.shadowRoot.querySelector("img.led");
+    h.entities["image.b1_preview"] = h.entities["sensor.b1_preview"]; delete h.entities["sensor.b1_preview"];
+    h.states["image.b1_preview"] = pic("2026-12-24T17:59:00+00:00");
+    const el = await mount(h);
+    expect(img(el).getAttribute("src")).toBe("/api/image_proxy/image.b1_preview?token=a&_ts=2026-12-24T17%3A59%3A00%2B00%3A00");
+    expect(el.shadowRoot.querySelectorAll("svg.led")).toHaveLength(1);
+    img(el).dispatchEvent(new Event("error")); await el.updateComplete;
+    expect(img(el)).toBeNull();
+    el.hass = { ...h, states: { ...h.states, "image.b1_preview": pic("2026-12-24T18:00:00+00:00") } }; await el.updateComplete;
+    expect(img(el).getAttribute("src")).toContain("18%3A00%3A00");
+    for (const gone of [{ "image.b1_preview": ent("image.b1_preview", "unavailable") }, { "binary_sensor.b1_online": ent("binary_sensor.b1_online", "off") }]) {
+      el.hass = { ...h, states: { ...h.states, ...gone } }; await el.updateComplete;
+      expect(img(el)).toBeNull();
+    }
+  });
   it("opens a board's own entity", async () => {
     const el = await mount(both()); let got = "";
     el.addEventListener("hass-more-info", (e: any) => { got = e.detail.entityId; });

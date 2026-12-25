@@ -523,11 +523,11 @@ function tailwindStates(serverDown = false) {
   const states: Record<string, any> = {}, entities: Record<string, any> = {}, devices: Record<string, any> = {}, ago = (min: number) => new Date(Date.now() - min * 60_000).toISOString();
   const add = (id: string, name: string, via: string | null, values: Record<string, string>) => {
     devices[id] = { name, via_device_id: via };
-    for (const [key, v] of Object.entries(values)) { const e = `${key === "online" ? "binary_sensor" : "sensor"}.${id}_${key}`; entities[e] = { platform: "homelab", device_id: id, translation_key: key };
-      states[e] = { entity_id: e, state: serverDown ? "unavailable" : v, attributes: key === "uptime" ? { unit_of_measurement: "h" } : {}, last_changed: ago(1), last_updated: ago(1) }; }
+    for (const [key, v] of Object.entries(values)) { const e = `${key === "online" ? "binary_sensor" : key === "preview" ? "image" : "sensor"}.${id}_${key}`; entities[e] = { platform: "homelab", device_id: id, translation_key: key };
+      states[e] = { entity_id: e, state: serverDown ? "unavailable" : v, attributes: key === "uptime" ? { unit_of_measurement: "h" } : key === "preview" ? { entity_picture: `/dev/${v}` } : {}, last_changed: ago(1), last_updated: ago(1) }; }
   };
   add("tw", "Tailwind", null, { boards_online: "2", boards_total: "4", version: "2026.12.24-abc1234", started: ago(190) });
-  add("tw1", "Tailwind Kitchen", "tw", { online: "on", cards: "5", firmware: "tailwind-fw-3.0.0", wifi_signal: "-63", uptime: "25.3", last_seen: ago(0) });
+  add("tw1", "Tailwind Kitchen", "tw", { online: "on", cards: "5", preview: "tailwind-preview.png", firmware: "tailwind-fw-3.0.0", wifi_signal: "-63", uptime: "25.3", last_seen: ago(0) });
   add("tw2", "Tailwind Grandma's sitting room", "tw", { online: "on", cards: "14", firmware: "tailwind-fw-2.10.0", wifi_signal: "-81", uptime: "302", last_seen: ago(0) });
   add("tw3", "Tailwind Office", "tw", { online: "off", cards: "unknown", firmware: "tailwind-fw-3.0.0", wifi_signal: "-70", uptime: "unknown", last_seen: ago(4500) });
   add("tw4", "Tailwind Loft", "tw", { online: "off", cards: "unknown", firmware: "unknown", wifi_signal: "unknown", uptime: "unknown", last_seen: "unknown" });
@@ -543,7 +543,7 @@ const SERVICES = { sections: [
     { name: "Code", group: "Server", icon: "mdi:code-tags", address: "code.lab.example.com", port: 8013 }, { name: "Router", group: "Server", icon: "mdi:router-network", address: "router.lab.example.com" }] }] };
 const SCENES: Record<string, Scene> = {
   "services": { w: Number(q.get("w") ?? 1376), dark: true, tiles: [{ tag: "halo-services-card", cfg: { type: "custom:halo-services-card", ...SERVICES }, r: 20 }] },
-  "nsp-tailwind": { w: 456, dark: true, tiles: [{ ...nsp("tailwind", {}, 7), col: 1, row: 1, c: 12 }, { ...nsp("tailwind", { boards: ["Kitchen", "Loft"] }, 5), col: 1, row: 8, c: 12 }] },
+  "nsp-tailwind": { w: 456, dark: true, tiles: [{ ...nsp("tailwind", {}, 8), col: 1, row: 1, c: 12 }, { ...nsp("tailwind", { boards: ["Kitchen", "Loft"] }, 5), col: 1, row: 9, c: 12 }] },
   "nsp-flights": { w: 456, dark: true, over: adsbStates(), tiles: [
     { ...nsp("flights", { entity: "sensor.adsb", services: ["Films", "Downloads"], show: q.get("show")?.split(",") }, 9), col: 1, row: 1, c: 12 }, { ...nsp("flights", { entity: "sensor.adsb_old", count: 2 }, 6), col: 1, row: 10, c: 12 }] },
   "nsp-services": { w: 456, dark: true, tiles: [{ ...nsp("services", { ...SERVICES, favourites: ["Home Assistant", "Photos", "Films"] }, 7) }] },

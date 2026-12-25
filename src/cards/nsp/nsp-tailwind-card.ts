@@ -5,16 +5,18 @@ import { servicesStyles } from "../services/parts";
 import { NspCard, nspStyles } from "./base";
 import { PANEL, panelLit, tailwindIndex, tailwindView, watchedBy, type BoardView, type NspTailwindConfig, type TailwindIndex } from "./tailwind-logic";
 
-/** Your Tailwind LED boards: which are online, the cards in each deck, firmware and Wi-Fi, and the server's version. */
+/** Your Tailwind LED boards: which are online, what each is showing, the cards in its deck, firmware and Wi-Fi, and the server's version. */
 export class NspTailwindCard extends NspCard<NspTailwindConfig> {
   static override styles = [nspStyles, servicesStyles, css`
     ha-card { padding: 14px var(--pad) 0; font-variant-numeric: tabular-nums; }
     .hd { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-bottom: 12px; font-size: 15px; color: var(--soft); }
     .hd b { font-size: 21px; font-weight: 500; color: var(--ink); }
     .b { width: 100%; display: flex; align-items: center; gap: 14px; padding: 12px 0; border-top: 1px solid var(--line); text-align: left; }
-    .led { flex: none; width: 60px; height: 60px; padding: 3px; box-sizing: border-box; border-radius: 6px; background: #0a0a0b; }
+    /* 64 px inside: one for each of the board's own LEDs. */
+    .led { flex: none; width: 70px; height: 70px; padding: 3px; box-sizing: border-box; border-radius: 6px; background: #0a0a0b; }
     .led circle { fill: #232325; }
     .led .on { fill: #ffb000; }
+    img.led { object-fit: contain; }
     .tx { flex: 1; min-width: 0; }
     .nm { font-size: 21px; line-height: 26px; font-weight: 500; }
     .off .nm { color: var(--soft); }
@@ -34,7 +36,7 @@ export class NspTailwindCard extends NspCard<NspTailwindConfig> {
       .hd { font-size: 13px; }
       .hd b, .nm { font-size: 17px; }
       .hd span { flex: none; }
-      .led { width: 44px; height: 44px; }
+      .led { width: 50px; height: 50px; }
       .b:not(.off) .ln, .rt b, .wf i { display: none; }
     }
     /* Wide: two boards side by side. */
@@ -51,6 +53,8 @@ export class NspTailwindCard extends NspCard<NspTailwindConfig> {
   private _regs: unknown[] = [];
   private _ids: string[] = [];
   private _tick?: number;
+  /** Pictures that wouldn't load: the card count takes their place until there is a new one. */
+  private _broken = new Map<string, string>();
 
   override setConfig(config: NspTailwindConfig) {
     if (config?.boards !== undefined && !Array.isArray(config.boards)) throw new Error("boards must be a list of names");
@@ -77,6 +81,8 @@ export class NspTailwindCard extends NspCard<NspTailwindConfig> {
   override disconnectedCallback() { super.disconnectedCallback(); clearInterval(this._tick); }
 
   private _panel(b: BoardView) {
+    if (b.picture && this._broken.get(b.id) !== b.picture)
+      return html`<img class="led" src=${b.picture} alt="" @error=${() => { this._broken.set(b.id, b.picture!); this.requestUpdate(); }}>`;
     const lit = panelLit(b.cards);
     return html`<svg class="led" viewBox="0 0 ${PANEL} ${PANEL}" aria-hidden="true">${Array.from({ length: PANEL * PANEL }, (_, i) => svg`<circle class=${lit.has(i) ? "on" : ""} cx=${(i % PANEL) + 0.5} cy=${Math.floor(i / PANEL) + 0.5} r=".36"></circle>`)}</svg>`;
   }

@@ -15,7 +15,7 @@ export interface NspTailwindConfig {
   server?: boolean;
   tap_action?: ActionConfig;
 }
-export interface BoardView { id: string; name: string; entity: string; online: boolean; cards?: number; text: string; tone: "" | "bad" | "quiet"; bars?: number; dbm?: number }
+export interface BoardView { id: string; name: string; entity: string; online: boolean; cards?: number; text: string; tone: "" | "bad" | "quiet"; bars?: number; dbm?: number; /** What the panel is showing, as a picture. */ picture?: string }
 export interface TailwindView { found: boolean; answering: boolean; online?: number; total?: number; boards: BoardView[]; version?: string; running?: string }
 
 type Keys = Record<string, string>;
@@ -43,6 +43,8 @@ export function tailwindIndex(hass: HomeAssistant, device?: string): TailwindInd
 export const watchedBy = (ix: TailwindIndex) => [ix.hub, ...ix.boards.map((b) => b.keys)].flatMap((k) => Object.values(k ?? {}));
 
 const live = (s?: HassEntity) => (s && !["unavailable", "unknown", ""].includes(s.state) ? s : undefined);
+/** The state is when the picture last changed, so adding it gets the new one. */
+const pictureOf = (s?: HassEntity) => { const base = s?.attributes.entity_picture as string | undefined; return base && `${base}${base.includes("?") ? "&" : "?"}_ts=${encodeURIComponent(s!.state)}`; };
 const HOURS: Record<string, number> = { s: 1 / 3600, min: 1 / 60, h: 1, d: 24, w: 168 };
 
 /** Four bars from -60 dBm, one below -75. */
@@ -59,7 +61,7 @@ export function tailwindView(hass: HomeAssistant, cfg: NspTailwindConfig, ix: Ta
     const running = online && hours !== undefined ? lasted(hours * (HOURS[up?.attributes.unit_of_measurement ?? "h"] ?? 1) * 3_600_000) : undefined;
     const dbm = online ? num(keys, "wifi_signal") : undefined;
     return {
-      id, name, online, entity: keys.online, cards: online ? num(keys, "cards") : undefined, dbm, bars: dbm === undefined ? undefined : wifiBars(dbm),
+      id, name, online, entity: keys.online, picture: online ? pictureOf(at(keys, "preview")) : undefined, cards: online ? num(keys, "cards") : undefined, dbm, bars: dbm === undefined ? undefined : wifiBars(dbm),
       text: online ? [firmware && `Firmware ${firmware}`, running && `up ${running}`].filter(Boolean).join(" · ") || "Online" : seen ? `Offline, last seen ${seen} ago` : "Never connected",
       tone: online ? "" : seen ? "bad" : "quiet",
     };
@@ -72,7 +74,7 @@ export function tailwindView(hass: HomeAssistant, cfg: NspTailwindConfig, ix: Ta
   };
 }
 
-// 3 x 5 digits, a row to each number, for the little LED panel.
+// 3 x 5 digits, a row to each number, for the little LED panel shown when there is no picture.
 const DIGITS = [[7, 5, 5, 5, 7], [2, 6, 2, 2, 7], [7, 1, 7, 4, 7], [7, 1, 3, 1, 7], [5, 5, 7, 1, 1], [7, 4, 7, 1, 7], [7, 4, 7, 5, 7], [7, 1, 1, 2, 2], [7, 5, 7, 5, 7], [7, 5, 7, 1, 7]];
 export const PANEL = 9;
 /** Which of the panel's 9 x 9 LEDs are lit to show a number up to 99. */
