@@ -728,7 +728,7 @@ colour: blue                      # orange, green, purple, pink, teal, yellow or
 - **Best with HomeLab:** the gas meter in [HomeLab](https://github.com/themistoapp/ha-halo-homelab) reads Hildebrand Glow's dated half-hourly readings, with up to 13 months of history. The card finds it by itself, so leave `entity` and `cost` out.
 - **Any other meter:** it draws Home Assistant's long-term statistics, the same as the Energy dashboard. They only go back to when Home Assistant started recording the sensor, and a reading counts on the day it arrived, not the day the gas was used.
 - **Cost:** without a cost, there is no switch. With HomeLab's gas meter, the money includes the standing charge, drawn as the grey foot of each bar.
-- **Title bar:** when new data arrived, with a red cross when the sensor has no reading. With HomeLab, tap or hover for how far the data reaches; with other sensors, a restart of Home Assistant counts as new data.
+- **Title bar:** when the data last changed, such as *Updated at 14:32 25/12*. Without HomeLab's gas meter, a restart of Home Assistant counts as a change.
 
 ### NSP Flights
 

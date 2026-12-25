@@ -2,8 +2,7 @@ import { css, html, nothing, svg } from "lit";
 import { fmtDate, fmtNum } from "../../shared/format";
 import type { HomeAssistant } from "../../shared/types";
 import { NspCard, nspStyles, titleBar, titleStyles } from "./base";
-import { statusView } from "./nsp-status";
-import { amount, arrivedText, average, colourOf, currencySign, dayName, daysOf, findMeter, guessMeter, loadUsage, money, niceMax, reachText, startOfDay, total, type Meter, type NspUsageConfig, type Usage } from "./usage-logic";
+import { amount, average, colourOf, currencySign, dayName, daysOf, findMeter, guessMeter, loadUsage, money, niceMax, startOfDay, total, updatedText, type Meter, type NspUsageConfig, type Usage } from "./usage-logic";
 
 const REFRESH = 10 * 60_000, RETRY = 60_000, STORE = "nsp-usage-card-unit";
 
@@ -123,8 +122,8 @@ export class NspUsageCard extends NspCard<NspUsageConfig> {
     const s = this._hass!.states[this._meter?.entity ?? this._meter?.use ?? ""];
     if (!s) return "";
     // A dated meter has no figure for today until today's first reading comes in.
-    const down = s.state === "unavailable" || (s.state === "unknown" && !s.attributes.latest);
-    return statusView([{ name: down ? "No reading" : arrivedText(Date.parse(s.attributes.arrived ?? s.last_changed), Date.now(), this._w || 456), health: down ? "down" : "up" }], s.attributes.latest ? [{ label: "Latest data", value: reachText(Date.parse(s.attributes.latest)) }] : []);
+    if (s.state === "unavailable" || (s.state === "unknown" && !s.attributes.latest)) return html`<i class="up bad">No reading</i>`;
+    return updatedText(Date.parse(s.attributes.arrived ?? s.last_changed), this._w || 456);
   }
 
   private _plot(values: Map<number, number>, avg: number | undefined, sel: number, now: number) {

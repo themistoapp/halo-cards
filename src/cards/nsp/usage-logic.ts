@@ -1,4 +1,4 @@
-import { clock, fmtDate, fmtNum } from "../../shared/format";
+import { fmtDate, fmtNum } from "../../shared/format";
 import type { HomeAssistant } from "../../shared/types";
 
 export interface NspUsageConfig {
@@ -109,18 +109,10 @@ export function dayName(d: number, now: number): string {
   return fmtDate(new Date(d), { weekday: "short", day: "numeric", month: "short" }).replace(",", "");
 }
 
-/** How far the readings reach: "Fri 25 Dec, 13:30". */
-export function reachText(t: number): string {
-  const end = startOfDay(t) === t, d = new Date(end ? t - 1 : t), date = fmtDate(d, { weekday: "short", day: "numeric", month: "short" }).replace(",", "");
-  return end ? `End of ${date}` : `${date}, ${clock(t)}`;
-}
-
-/** When the reading last changed, in the length the width allows: "New data today 14:32", "Today 14:32", "14:32". */
-export function arrivedText(t: number, now: number, width: number): string {
-  const today = t >= startOfDay(now), date = fmtDate(new Date(t), { day: "numeric", month: "short" });
-  if (width < 300) return today ? clock(t) : date;
-  const when = `${today ? "Today" : t >= startOfDay(now, -1) ? "Yesterday" : date} ${clock(t)}`;
-  return width < 400 ? when : `New data ${/^[TY]/.test(when) && t >= startOfDay(now, -1) ? when[0].toLowerCase() + when.slice(1) : when}`;
+/** When the data last changed: "Updated at 14:32 25/12", or "14:32 25/12" on a card without the room. */
+export function updatedText(t: number, width: number): string {
+  const d = new Date(t), two = (n: number) => String(n).padStart(2, "0");
+  return `${width < 360 ? "" : "Updated at "}${two(d.getHours())}:${two(d.getMinutes())} ${two(d.getDate())}/${two(d.getMonth() + 1)}`;
 }
 
 export const amount = (v: number) => fmtNum(v, v >= 100 ? 0 : v >= 10 ? 1 : 2, { group: true });

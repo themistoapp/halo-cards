@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "../src/index";
-import { arrivedText, average, findMeter, guessMeter, loadUsage, niceMax, reachText, startOfDay } from "../src/cards/nsp/usage-logic";
+import { average, findMeter, guessMeter, loadUsage, niceMax, startOfDay, updatedText } from "../src/cards/nsp/usage-logic";
 import { ent, hassOf } from "./helpers";
 
 const NOW = new Date(2026, 11, 25, 14, 30).getTime(), day = (n: number) => startOfDay(NOW, n);
@@ -34,7 +34,6 @@ describe("NSP Usage", () => {
     expect(await findMeter(home({}, [...states, lab]), { type: "x" })).toEqual(m);
     expect(await findMeter(home({}, [...states, lab]), { type: "x", entity: lab.entity_id })).toEqual(m);
     expect((await findMeter(home({}, [...states, lab]), { type: "x", entity: USE }))!.use).toBe(USE);
-    expect([reachText(day(0)), reachText(day(0) + 13.5 * 3600_000)]).toEqual(["End of Thu 24 Dec", "Fri 25 Dec, 13:30"]);
   });
   it("adds up days from the statistics", async () => {
     const h = home(), u = (await loadUsage(h, { use: USE, cost: COST }, 7, NOW))!;
@@ -46,11 +45,9 @@ describe("NSP Usage", () => {
     expect(await loadUsage(home({ "recorder/get_statistics_metadata": [] }), { use: USE }, 7, NOW)).toBeUndefined();
     expect([0, 3, 21, 26].map(niceMax)).toEqual([1, 5, 25, 50]);
   });
-  it("says when new data arrived, shorter as the card narrows", () => {
-    const at = (d: number) => new Date(2026, 11, d, 6, 40).getTime(), t = (d: number) => [456, 342, 224].map((w) => arrivedText(at(d), NOW, w));
-    expect(t(25)).toEqual(["New data today 06:40", "Today 06:40", "06:40"]);
-    expect(t(24)).toEqual(["New data yesterday 06:40", "Yesterday 06:40", "24 Dec"]);
-    expect(t(20)).toEqual(["New data 20 Dec 06:40", "20 Dec 06:40", "20 Dec"]);
+  it("says when the data last changed", () => {
+    const at = new Date(2026, 11, 5, 6, 40).getTime();
+    expect([456, 366, 342, 224].map((w) => updatedText(at, w))).toEqual(["Updated at 06:40 05/12", "Updated at 06:40 05/12", "06:40 05/12", "06:40 05/12"]);
   });
 });
 
@@ -90,10 +87,9 @@ describe("NSP Usage card", () => {
     expect(await text({ "recorder/get_statistics_metadata": [] })).toContain("no history");
     expect(await text({ "recorder/statistics_during_period": new Error("x") })).toContain("Waiting");
     const lab = ent("sensor.gas_meter_gas_today", "unknown", { use_statistic: USE, cost_statistic: COST, latest: new Date(day(0)).toISOString(), arrived: new Date(NOW - 3600_000).toISOString() });
-    const dated = (await mount(home({}, [lab]))).shadowRoot.querySelector("nsp-status");
-    expect(dated.ticks[0]).toMatchObject({ health: "up", name: expect.stringContaining("13:30") });
-    expect(dated.rows).toEqual([{ label: "Latest data", value: "End of Thu 24 Dec" }]);
+    const side = (el: any) => el.shadowRoot.querySelector(".ttl span").textContent.trim();
+    expect(side(await mount(home({}, [lab])))).toBe("Updated at 13:30 25/12");
     const off = await mount(home({}, [ent(USE, "unavailable")]));
-    expect(off.shadowRoot.querySelector("nsp-status").ticks).toEqual([{ name: "No reading", health: "down" }]);
+    expect(side(off)).toBe("No reading");
   });
 });
