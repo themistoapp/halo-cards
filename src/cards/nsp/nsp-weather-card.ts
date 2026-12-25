@@ -1,14 +1,14 @@
 import { css, html, nothing, svg } from "lit";
 import { unitParts } from "../../shared/tile";
 import type { HomeAssistant } from "../../shared/types";
-import { NspCard, nspStyles } from "./base";
+import { NspCard, nspStyles, titleBar, titleStyles } from "./base";
 import { weatherEntities, weatherRows, type NspWeatherConfig, type WeatherPart, type WeatherRow } from "./weather-logic";
 
 const COLOUR: Record<WeatherPart, string> = { direction: "#5fe0d4", wind: "#5fe0d4", rain: "#5ac8fa", air: "#ff8a3d" };
 const ICON: Record<WeatherPart, string> = { direction: "mdi:navigation", wind: "mdi:weather-windy", rain: "mdi:weather-rainy", air: "mdi:thermometer" };
 
 // The station on a 120 x 200 grid, scaled to the card's height. Where each part's dot sits, in that grid.
-const SCALE = 0.98, OX = 12, OY = 14, ROW_X = 172, ROW_H = 48, ROW_TOP = [6, 58, 110, 162];
+const SCALE = 0.88, OX = 18, OY = 8, ROW_X = 172, BOX_H = 188, ROW_H = 46, ROW_TOP = [2, 48, 94, 140];
 const DOT: Record<WeatherPart, [number, number]> = { direction: [26, 28], wind: [94, 23.5], rain: [90, 82], air: [60, 149] };
 const BG = "#1d1d1e", LINE = "#76767a";
 
@@ -32,14 +32,14 @@ const station = (k: number) => {
 };
 
 /**
- * The weather station in two slots: a line drawing of the mast with a coloured dot on each part (vane, cups, rain
+ * The weather station: a line drawing of the mast with a coloured dot on each part (vane, cups, rain
  * bucket, sensor box), and a faint line from each to its reading. One sensor per reading, so any integration works.
  */
 export class NspWeatherCard extends NspCard<NspWeatherConfig> {
-  static override styles = [nspStyles, css`
-    ha-card { min-height: 216px; justify-content: center; }
-    .box { position: relative; flex: none; height: 216px; }
-    svg.art { position: absolute; left: 0; top: 0; width: ${ROW_X}px; height: 216px; overflow: visible; pointer-events: none; }
+  static override styles = [nspStyles, titleStyles, css`
+    ha-card { min-height: 240px; }
+    .box { position: relative; flex: none; height: ${BOX_H}px; margin: auto 0; }
+    svg.art { position: absolute; left: 0; top: 0; width: ${ROW_X}px; height: ${BOX_H}px; overflow: visible; pointer-events: none; }
     .r { position: absolute; left: ${ROW_X}px; right: var(--pad); height: ${ROW_H}px; display: flex; align-items: center; gap: 12px; text-align: left; }
     .disc { flex: none; width: 32px; height: 32px; border-radius: 16px; display: flex; align-items: center; justify-content: center; }
     .disc ha-icon { --mdc-icon-size: 18px; display: flex; }
@@ -48,7 +48,11 @@ export class NspWeatherCard extends NspCard<NspWeatherConfig> {
     .v { font-size: 21px; font-weight: 300; line-height: 1.1; white-space: nowrap; }
     .v .unit { font-size: 13px; color: var(--quiet); margin-left: 3px; }
     .d { font-size: 13px; color: var(--quiet); }
+    .few { display: none; }
+    /* The pressure sits in the title bar when there is room for it. */
+    @container card (min-width: 300px) { .few { display: block; } .all { display: none; } }
     /* Narrow: the readings alone. Wide: the details move to the right edge. */
+    @container card (min-width: 300px) and (max-width: 349px) { svg.art { left: -14px; } .r { left: 158px; gap: 8px; } }
     @container card (max-width: 299px) { svg.art { display: none; } .r { left: var(--pad); } }
     @container card (min-width: 640px) { .t { flex-direction: row; align-items: baseline; justify-content: space-between; } .d { font-size: 15px; } }
     @media (prefers-reduced-motion: reduce) { .rot { transition: none; } }
@@ -85,12 +89,12 @@ export class NspWeatherCard extends NspCard<NspWeatherConfig> {
       const [x, y] = DOT[r.part];
       return svg`<circle cx=${x} cy=${y} r=${4.2 / k} fill=${COLOUR[r.part]} stroke=${BG} stroke-width=${1.5 / k}/>`;
     });
-    return html`<ha-card><div class="box">
-      <svg class="art" viewBox=${`0 0 ${ROW_X} 216`} aria-hidden="true">${lines}<g transform=${`translate(${OX} ${OY}) scale(${k})`}>${station(k)}${dots}</g></svg>
+    return html`<ha-card>${titleBar(this._config!.name ?? "Weather station", rows.find((r) => r.pressure)?.pressure, "wide")}<div class="box">
+      <svg class="art" viewBox=${`0 0 ${ROW_X} ${BOX_H}`} aria-hidden="true">${lines}<g transform=${`translate(${OX} ${OY}) scale(${k})`}>${station(k)}${dots}</g></svg>
       ${rows.map((r, i) => html`<button class="r" style=${`top:${ROW_TOP[i]}px`} ?disabled=${!r.entity} @click=${() => this._more(r.entity)}
           aria-label=${`${r.part}: ${r.value} ${r.unit} ${r.detail}`}>
         <span class="disc" style=${`background:${COLOUR[r.part]}26;color:${COLOUR[r.part]}`}><span class="rot" style=${r.rotate === undefined ? "" : `transform:rotate(${r.rotate}deg)`}><ha-icon .icon=${ICON[r.part]}></ha-icon></span></span>
-        <span class="t">${this._value(r)}${r.detail ? html`<span class="d cut">${r.detail}</span>` : nothing}</span>
+        <span class="t">${this._value(r)}${r.pressure ? html`${r.humidity ? html`<span class="d cut few">${r.humidity}</span>` : nothing}<span class="d cut all">${r.detail}</span>` : r.detail ? html`<span class="d cut">${r.detail}</span>` : nothing}</span>
       </button>`)}
     </div></ha-card>`;
   }

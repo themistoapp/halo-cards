@@ -303,13 +303,13 @@ export class NspEntityCardEditor extends NspEditor<NspEntityConfig> {
 
 export class NspWeatherCardEditor extends NspEditor<NspWeatherConfig> {
   protected override labels = {
-    wind_direction: "Wind direction (degrees or text such as SW)", wind_speed: "Wind speed", wind_gust: "Wind gust",
+    name: "Heading (optional)", wind_direction: "Wind direction (degrees or text such as SW)", wind_speed: "Wind speed", wind_gust: "Wind gust",
     rain_today: "Rain today", rain_rate: "Rain rate now", temperature: "Temperature", humidity: "Humidity", pressure: "Pressure",
     pressure_trend: "Pressure trend (optional: text, or a change such as +0.4)",
   };
   protected schema(): Field[] {
     const e = (name: string): Field => ({ name, selector: { entity: {} } });
-    return [{ type: "grid", name: "", schema: [e("wind_direction"), e("wind_speed")] }, { type: "grid", name: "", schema: [e("wind_gust"), e("rain_today")] },
+    return [NAME, { type: "grid", name: "", schema: [e("wind_direction"), e("wind_speed")] }, { type: "grid", name: "", schema: [e("wind_gust"), e("rain_today")] },
       { type: "grid", name: "", schema: [e("rain_rate"), e("temperature")] }, { type: "grid", name: "", schema: [e("humidity"), e("pressure")] }, e("pressure_trend")];
   }
 }

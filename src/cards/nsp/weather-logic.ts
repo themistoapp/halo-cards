@@ -19,7 +19,7 @@ export interface NspWeatherConfig {
 }
 
 export type WeatherPart = "direction" | "wind" | "rain" | "air";
-export interface WeatherRow { part: WeatherPart; entity?: string; value: string; unit: string; detail: string; rotate?: number }
+export interface WeatherRow { part: WeatherPart; entity?: string; value: string; unit: string; detail: string; rotate?: number; /** The air's detail in two parts, for a card wide enough to have the pressure in its title bar. */ humidity?: string; pressure?: string }
 
 const POINTS = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];
 export const compassPoint = (deg: number) => POINTS[Math.round((((deg % 360) + 360) % 360) / 22.5) % 16];
@@ -51,7 +51,8 @@ export function weatherRows(hass: HomeAssistant, c: NspWeatherConfig): WeatherRo
   const trend = trendNum !== undefined ? (Math.abs(trendNum) < 0.5 ? "steady" : trendNum > 0 ? "rising" : "falling")
     : trendState && !/^(unknown|unavailable)$/.test(trendState) ? trendState.toLowerCase() : "";
   const air: WeatherRow = { part: "air", entity: c.temperature ?? c.humidity ?? c.pressure, value: temp?.value ?? "–", unit: temp?.unit ?? "",
-    detail: [txt(hum), [txt(pres), trend].filter(Boolean).join(", ")].filter(Boolean).join(" · ") };
+    humidity: txt(hum), pressure: [txt(pres), trend].filter(Boolean).join(", "), detail: "" };
+  air.detail = [air.humidity, air.pressure].filter(Boolean).join(" · ");
 
   return [direction, wind, rain, air];
 }

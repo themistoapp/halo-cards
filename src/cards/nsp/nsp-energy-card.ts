@@ -4,7 +4,7 @@ import { fireMoreInfo } from "../../shared/util";
 import type { HomeAssistant } from "../../shared/types";
 import { ICONS } from "../energy/icons";
 import { setMode, watchedEntities } from "../energy/logic";
-import { FIGURE, NspCard, nspStyles } from "./base";
+import { FIGURE, NspCard, nspStyles, titleBar, titleStyles } from "./base";
 import { nspEnergyView, type NspEnergyConfig, type NspEnergyView } from "./energy-logic";
 import { STREAM_SATIN } from "./stream-satin";
 
@@ -15,19 +15,15 @@ const WAIT_MS = 8_000;
 
 /** An EcoFlow STREAM: its picture with the light strip filled to the charge, what it is doing, and solar, grid and house. */
 export class NspEnergyCard extends NspCard<NspEnergyConfig> {
-  static override styles = [nspStyles, css`
+  static override styles = [nspStyles, titleStyles, css`
     ha-card { min-height: 328px; font-variant-numeric: tabular-nums; }
-    .main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr); column-gap: 24px; padding: 16px var(--pad) 4px; }
+    .main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr); column-gap: 24px; padding: 12px var(--pad) 4px; }
     .who { text-align: left; align-self: start; }
-    .nm { font-weight: 500; }
-    .sub { margin-top: 6px; font-size: 15px; color: var(--quiet); }
-    .sub b { font-weight: 500; color: var(--soft); }
-    .sub b.held { color: var(--warn); }
-    .fig { margin-top: 14px; font-size: ${FIGURE}; font-weight: 300; line-height: 1; letter-spacing: -.5px; white-space: nowrap; }
+    .fig { font-size: ${FIGURE}; font-weight: 300; line-height: 1; letter-spacing: -.5px; white-space: nowrap; }
     .u { margin-left: 3px; font-size: 15px; font-weight: 400; letter-spacing: 0; color: var(--quiet); }
 
     /* The picture keeps its shape. The strip is drawn over the one on the device. */
-    .dev { grid-column: 2; grid-row: 1 / 3; position: relative; align-self: center; height: 248px; aspect-ratio: 288 / 480; }
+    .dev { grid-column: 2; grid-row: 1 / 3; position: relative; align-self: center; height: 192px; aspect-ratio: 288 / 480; }
     .dev img { display: block; width: 100%; height: 100%; }
     .led { position: absolute; left: 58.75%; top: 42.1%; height: 47.4%; width: max(2.5px, 2%); transform: translateX(-50%); border-radius: 9px; background: #58585b; }
     .led i { position: absolute; inset: auto 0 0; border-radius: 9px; background: var(--led); transition: height .6s ease-out; }
@@ -66,16 +62,17 @@ export class NspEnergyCard extends NspCard<NspEnergyConfig> {
     input::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; margin-top: -9px; border-radius: 50%; background: var(--ink); }
     input::-moz-range-thumb { width: 24px; height: 24px; border: 0; border-radius: 50%; background: var(--ink); }
 
-    @container card (max-width: 399px) { .main { column-gap: 16px; } .dev { height: 220px; } .bar button { font-size: 13px; padding: 0 12px; } }
+    @container card (max-width: 399px) { .main { column-gap: 16px; } .bar button { font-size: 13px; padding: 0 12px; } }
     @container card (max-width: 349px) { .main { column-gap: 12px; } .dev { height: 160px; } .rd { gap: 8px; } }
     /* Half width: a small picture beside the charge, then the readings, then the modes above the reserve. */
     @container card (max-width: 299px) {
       ha-card { min-height: 0; }
-      .main { column-gap: 8px; row-gap: 12px; padding: 14px var(--pad) 12px; }
-      .sub { margin-top: 4px; font-size: 13px; }
-      .sub .d { display: none; }
-      .dev { grid-row: 1; height: 88px; align-self: end; }
+      .main { column-gap: 8px; row-gap: 12px; padding: 12px var(--pad); }
+      .who { align-self: center; }
+      .dev { grid-row: 1; height: 88px; }
       .rs { grid-column: 1 / 3; border-top: 1px solid var(--line); }
+      .rd { gap: 6px; }
+      .rd .l { font-size: 13px; }
       .pop .long { display: none; }
       .bar { height: auto; flex-direction: column; align-items: stretch; padding: 10px var(--pad) 12px; }
       .bar .md button { flex: 1 1 auto; }
@@ -166,10 +163,9 @@ export class NspEnergyCard extends NspCard<NspEnergyConfig> {
     const more = () => { const id = cfg.battery_soc ?? cfg.battery_power; if (id) fireMoreInfo(this, id); };
     if (!v.status && !v.readings.length && !v.mode && !v.reserve) return html`<ha-card><div class="empty">Choose your battery's entities in the card editor.</div></ha-card>`;
     return html`<ha-card class=${v.strip}>
+      ${titleBar(cfg.name ?? "EcoFlow", v.status, v.held ? "warn" : "", v.detail)}
       <div class="main">
-        <button class="who" @click=${more}><div class="nm cut">${cfg.name ?? "EcoFlow"}</div>
-          ${v.status ? html`<div class="sub cut"><b class=${v.held ? "held" : ""}>${v.status}</b>${v.detail ? html`<span class="d"> · ${v.detail}</span>` : nothing}</div>` : nothing}
-          ${soc !== undefined ? html`<div class="fig">${Math.round(soc)}<span class="u">%</span></div>` : nothing}</button>
+        ${soc !== undefined ? html`<button class="who" aria-label=${`Battery ${Math.round(soc)}%`} @click=${more}><div class="fig">${Math.round(soc)}<span class="u">%</span></div></button>` : html`<span></span>`}
         <button class="dev" aria-label=${soc !== undefined ? `Battery ${Math.round(soc)}%` : "Battery"} @click=${more}><img src=${STREAM_SATIN} alt="" />
           ${soc !== undefined ? html`<span class="led"><i style="height:${soc}%"></i></span>` : nothing}</button>
         ${v.readings.length ? html`<div class="rs" ?inert=${this._open}>${v.readings.map((r) => html`<button class="rd ${r.live ? "live" : ""}" @click=${() => fireMoreInfo(this, r.entity)}>

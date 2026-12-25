@@ -742,6 +742,7 @@ mode_entity: select.stream_operating_mode
 - Tap a reading, the charge or the picture for its history.
 - Power is in watts up to 999 W, then in kW.
 - Every entity is optional and missing ones are left out. `battery_invert`, `grid_invert`, `idle_watts`, `mode_self`, `mode_ai`, `mode_self_entity` and `mode_ai_entity` work as on the Energy card. Its graphs, energy totals, cost and "Updated" time are not shown here.
+- The title bar says what the battery is doing.
 - It is 328 px tall. Under 300 px wide the picture is smaller and the readings go underneath.
 
 ### NSP Entity
@@ -795,7 +796,7 @@ markers:
 
 ### NSP Weather station
 
-`custom:nsp-weather-card` shows your weather station in two slots: a line drawing of the mast on the left, with a coloured dot on each part (wind vane, cups, rain bucket, sensor box) and a faint line from each to its reading. Each reading comes from its own sensor, so any station's integration works, and every one is optional.
+`custom:nsp-weather-card` shows your weather station under a title bar with the pressure and its trend: a line drawing of the mast on the left, with a coloured dot on each part (wind vane, cups, rain bucket, sensor box) and a faint line from each to its reading. Each reading comes from its own sensor, so any station's integration works, and every one is optional.
 
 | Part | Shows | Options |
 | --- | --- | --- |

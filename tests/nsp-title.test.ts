@@ -1,0 +1,15 @@
+import { afterEach, expect, it } from "vitest";
+import "../src/index";
+import { ent, hassOf } from "./helpers";
+
+const mount = async (tag: string, cfg: object, list: ReturnType<typeof ent>[]) => { const el = document.createElement(tag) as any; el.setConfig({ type: `custom:${tag}`, ...cfg }); el.hass = hassOf(list); document.body.append(el); await el.updateComplete; return (s: string) => el.shadowRoot.querySelector(s)?.textContent; };
+afterEach(() => { document.body.innerHTML = ""; });
+
+it("puts each card's name and how things stand in the same title bar", async () => {
+  const w = await mount("nsp-weather-card", { pressure: "sensor.p", pressure_trend: "sensor.t" }, [ent("sensor.p", "1008", { unit_of_measurement: "hPa" }), ent("sensor.t", "rising")]);
+  expect([w(".ttl b"), w(".ttl span")]).toEqual(["Weather station", "1008 hPa, rising"]);
+  const e = await mount("nsp-energy-card", { battery_soc: "sensor.s", battery_power: "sensor.b" }, [ent("sensor.s", "64"), ent("sensor.b", "-780", { unit_of_measurement: "W" })]);
+  expect([e(".ttl b"), e(".ttl span")]).toEqual(["EcoFlow", "Charging · 780 W"]);
+  const f = await mount("nsp-flights-card", { entity: "sensor.a", name: "Planes" }, [ent("sensor.a", "unavailable")]);
+  expect([f(".ttl b"), f(".ttl span")]).toEqual(["Planes", "Not answering"]);
+});

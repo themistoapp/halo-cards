@@ -2,26 +2,28 @@ import { css, html, nothing, svg } from "lit";
 import { actionFor, runAction } from "../../shared/actions";
 import type { HomeAssistant } from "../../shared/types";
 import { mark, servicesStyles } from "../services/parts";
-import { NspCard, nspStyles } from "./base";
+import { NspCard, nspStyles, titleBar, titleStyles } from "./base";
 import { findReceiver, flightsView, flightsWatched, type FlightsView, type NspFlightsConfig } from "./flights-logic";
 
 const R = 62;
 
 /** What your ADS-B receiver hears: aircraft now and today, a radar, the last 24 hours, and the nearest few. */
 export class NspFlightsCard extends NspCard<NspFlightsConfig> {
-  static override styles = [nspStyles, servicesStyles, css`
-    ha-card { padding: 14px var(--pad) 6px; gap: 12px; justify-content: space-between; cursor: pointer; font-variant-numeric: tabular-nums; }
+  static override styles = [nspStyles, servicesStyles, titleStyles, css`
+    ha-card { padding: 0 var(--pad) 6px; gap: 12px; justify-content: space-between; cursor: pointer; font-variant-numeric: tabular-nums; }
     .hd { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-    .cap { font-size: 15px; white-space: nowrap; color: var(--soft); }
+    .ttl { margin: 0; }
+    .gone { margin-top: 8px; font-size: 15px; }
+    @container card (min-width: 300px) { .gone { display: none; } }
     .big { font-size: 56px; line-height: 58px; font-weight: 300; letter-spacing: -1px; white-space: nowrap; }
     .big small { font-size: 15px; font-weight: 400; letter-spacing: 0; color: var(--soft); }
     .st { display: flex; flex-wrap: wrap; gap: 2px 16px; margin-top: 8px; font-size: 15px; line-height: 20px; color: var(--soft); }
     .st b { font-weight: 500; color: var(--ink); }
-    .radar { flex: none; width: 140px; height: 140px; overflow: visible; }
+    .radar { flex: none; width: 108px; height: 108px; overflow: visible; }
     .radar circle, .radar path.x { fill: none; stroke: #39393b; stroke-width: 1; }
     .radar .me { fill: var(--soft); stroke: none; }
     .radar .b { fill: var(--good); }
-    .radar text { fill: var(--soft); font-size: 13px; text-anchor: middle; }
+    .radar text { fill: var(--soft); font-size: 16.9px; text-anchor: middle; }
     .main { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
     .cols { display: flex; flex-direction: column; gap: 12px; }
     .old .big, .old .radar, .old .list { opacity: .4; }
@@ -53,7 +55,7 @@ export class NspFlightsCard extends NspCard<NspFlightsConfig> {
       .r .w { width: auto; }
     }
     /* No room for the aircraft type beside the height. */
-    @container card (max-width: 379px) { .r .t:not(.bad) { visibility: hidden; } }
+    @container card (max-width: 379px) { .r .t:not(.bad) { visibility: hidden; } .big small { display: block; line-height: 20px; } }
     @container card (min-width: 640px) and (max-width: 719px) { .r .t:not(.bad) { visibility: hidden; } }
     /* Wide: the list beside the figures and graph. */
     @container card (min-width: 640px) {
@@ -72,7 +74,7 @@ export class NspFlightsCard extends NspCard<NspFlightsConfig> {
     super.setConfig(config);
   }
   protected watched(hass: HomeAssistant) { return flightsWatched(hass, this._config!); }
-  override getCardSize() { return 7; }
+  override getCardSize() { return 8; }
 
   override connectedCallback() {
     super.connectedCallback();
@@ -107,14 +109,15 @@ export class NspFlightsCard extends NspCard<NspFlightsConfig> {
     const cfg = this._config!, hass = this._hass!, s = hass.states[cfg.entity];
     if (!s) return html`<ha-card><div class="empty">${cfg.entity} wasn't found. It comes from the HomeLab integration: add your ADS-B receiver there, then choose its Aircraft sensor.</div></ha-card>`;
     const v = flightsView(hass, cfg, Date.now());
+    const off = v.stale ? `No data for ${v.stale}` : v.heard === undefined ? "Not answering" : "";
     const arrow = (d: string) => (d ? html`<svg viewBox="0 0 24 24" aria-label=${d === "up" ? "climbing" : "descending"}>${d === "up" ? svg`<path d="M12 21V4M5 11l7-7 7 7"/>` : svg`<path d="M12 3v17M5 13l7 7 7-7"/>`}</svg>` : nothing);
     const stat = (label: string, value?: string) => (value ? html`<span>${label} <b>${value}</b></span>` : nothing);
     return html`<ha-card class=${v.stale || v.heard === undefined ? "old" : ""} role="button" tabindex="0" @click=${() => this._tap()} @keydown=${(e: KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); this._tap(); } }}>
+      ${titleBar(cfg.name ?? "ADS-B receiver", off || (v.heard ? `${v.located} of ${v.heard} located` : ""), off ? "bad wide" : "wide")}
       <div class="cols"><div class="main"><div class="hd">
         <div style="min-width:0">
-          <div class="cap">${cfg.name ?? "Aircraft now"}</div>
-          <div class="big">${v.heard ?? "–"}${v.heard ? html`<small> ${v.located} located</small>` : nothing}</div>
-          ${v.heard === undefined || v.stale ? html`<div class="bad" style="font-size:15px;margin-top:8px">${v.stale ? `No data for ${v.stale}` : "The receiver isn’t answering"}</div>`
+          <div class="big">${v.heard ?? "–"}<small> aircraft now</small></div>
+          ${off ? html`<div class="bad gone">${off}</div>`
             : html`<div class="st">${stat("Seen today", v.seen)}${v.far ? html`<span>Furthest <b>${v.far.text}</b> ${v.far.who}</span>` : stat("Range", v.range)}</div>`}
         </div>
         ${cfg.radar === false || v.heard === undefined ? nothing : this._radar(v)}

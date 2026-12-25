@@ -56,7 +56,7 @@ describe("NSP flights card", () => {
     expect(el.shadowRoot.querySelector(".sv .bad").textContent).toContain("Receiver");
     el.hass = { ...h, states: { ...h.states, "sensor.adsb": ent("sensor.adsb", "unavailable") } };
     await el.updateComplete;
-    expect(el.shadowRoot.textContent).toContain("isn’t answering");
+    expect(el.shadowRoot.textContent).toContain("Not answering");
     expect(el.shadowRoot.querySelectorAll(".r")).toHaveLength(0);
   });
   it("draws a bar for each hour heard, unless turned off", async () => {

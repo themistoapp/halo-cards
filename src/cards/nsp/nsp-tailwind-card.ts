@@ -2,15 +2,15 @@ import { css, html, nothing, svg } from "lit";
 import { actionFor, runAction } from "../../shared/actions";
 import type { HomeAssistant } from "../../shared/types";
 import { servicesStyles } from "../services/parts";
-import { NspCard, nspStyles } from "./base";
+import { NspCard, nspStyles, titleBar, titleStyles } from "./base";
 import { PANEL, panelLit, tailwindIndex, tailwindView, watchedBy, type BoardView, type NspTailwindConfig, type TailwindIndex } from "./tailwind-logic";
 
 /** Your Tailwind LED boards: which are online, what each is showing, the cards in its deck, firmware and Wi-Fi, and the server's version. */
 export class NspTailwindCard extends NspCard<NspTailwindConfig> {
-  static override styles = [nspStyles, servicesStyles, css`
-    ha-card { padding: 14px var(--pad) 0; font-variant-numeric: tabular-nums; }
-    .hd { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-bottom: 12px; font-size: 15px; color: var(--soft); }
-    .hd b { font-size: 21px; font-weight: 500; color: var(--ink); }
+  static override styles = [nspStyles, servicesStyles, titleStyles, css`
+    ha-card { padding: 0 var(--pad); font-variant-numeric: tabular-nums; }
+    .ttl { margin: 0; }
+    .ttl + * { border-top: 0 !important; }
     .b { width: 100%; display: flex; align-items: center; gap: 14px; padding: 12px 0; border-top: 1px solid var(--line); text-align: left; }
     /* 64 px inside: one for each of the board's own LEDs. */
     .led { flex: none; width: 70px; height: 70px; padding: 3px; box-sizing: border-box; border-radius: 6px; background: #0a0a0b; }
@@ -33,16 +33,15 @@ export class NspTailwindCard extends NspCard<NspTailwindConfig> {
     .msg { padding: 12px 0 14px; border-top: 1px solid var(--line); font-size: 15px; line-height: 21px; color: var(--soft); }
     /* Narrow: the board, its name and signal. A board that is off still says so. */
     @container card (max-width: 299px) {
-      .hd { font-size: 13px; }
-      .hd b, .nm { font-size: 17px; }
-      .hd span { flex: none; }
+      .nm { font-size: 17px; }
       .led { width: 50px; height: 50px; }
       .b:not(.off) .ln, .rt b, .wf i { display: none; }
     }
     /* Wide: two boards side by side. */
     @container card (min-width: 640px) {
       ha-card { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 32px; align-content: center; }
-      .hd, .ft, .msg { grid-column: 1 / -1; }
+      .ttl, .ft, .msg { grid-column: 1 / -1; }
+      .ttl + .b + .b { border-top: 0; }
     }
   `];
 
@@ -99,7 +98,7 @@ export class NspTailwindCard extends NspCard<NspTailwindConfig> {
     const v = tailwindView(hass, cfg, this._ix, Date.now());
     if (!v.found) return html`<ha-card><div class="empty" style="padding-bottom:14px">No Tailwind server found. Add it in the HomeLab integration.</div></ha-card>`;
     return html`<ha-card>
-      <div class="hd"><b class="cut">${cfg.name ?? "Tailwind"}</b>${v.answering ? html`<span>${v.online} of ${v.total} online</span>` : html`<span class="bad">Not answering</span>`}</div>
+      ${titleBar(cfg.name ?? "Tailwind", v.answering ? `${v.online} of ${v.total} online` : "Not answering", v.answering ? "" : "bad")}
       ${!v.answering ? html`<div class="msg">Home Assistant can’t reach the server.</div>`
         : v.boards.length ? v.boards.map((b) => html`<button class="b ${b.online ? "" : "off"}" @click=${() => runAction(this, hass, actionFor(cfg, "tap"), b.entity)}>
             ${this._panel(b)}

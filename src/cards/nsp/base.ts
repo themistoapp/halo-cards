@@ -1,4 +1,4 @@
-import { LitElement, css, unsafeCSS } from "lit";
+import { LitElement, css, html, nothing, unsafeCSS } from "lit";
 import { setLocale } from "../../shared/format";
 import type { HassEntity, HomeAssistant } from "../../shared/types";
 
@@ -19,6 +19,19 @@ export const nspStyles = css`
   .empty { margin: auto; padding: 0 20px; color: var(--quiet); text-align: center; }
   @container card (max-width: 299px) { ha-card { --pad: 16px; } }
 `;
+
+/** The title bar of the larger cards: name on the left, how things stand on the right, and a hairline under both. */
+export const titleStyles = css`
+  .ttl { flex: none; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 var(--pad); padding: 14px 0 12px; font-size: 15px; color: var(--soft); border-bottom: 1px solid var(--line); }
+  .ttl b { font-size: 21px; font-weight: 500; color: var(--ink); }
+  .ttl span { flex: none; white-space: nowrap; }
+  .ttl i { font-style: normal; }
+  .ttl .bad { color: var(--bad); }
+  .ttl .warn { color: var(--warn); }
+  @container card (max-width: 299px) { .ttl .wide, .ttl i { display: none; } .ttl { font-size: 13px; } .ttl b { font-size: 17px; } }
+`;
+/** tone: "bad" or "warn" colour the right side. "wide" leaves it out under 300 px, where the card says it elsewhere. more: a detail that also goes under 300 px. */
+export const titleBar = (name: string, side = "", tone = "", more = "") => html`<div class="ttl"><b class="cut">${name}</b>${side ? html`<span class=${tone}>${side}${more ? html`<i> · ${more}</i>` : nothing}</span>` : nothing}</div>`;
 
 /** The main figure of a row or tile: 48 px on the panel, easing to 36 px on a narrow card. Nothing else scales. */
 export const FIGURE = unsafeCSS("clamp(36px, 10.6cqw, 48px)");
