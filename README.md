@@ -738,7 +738,7 @@ mode_entity: select.stream_operating_mode
 ```
 
 - The strip is green while charging or idle, white while supplying the house, and amber at or below the backup reserve.
-- **Reserve** along the bottom opens a slider over the foot of the card, so the card stays the same size. It closes with **Done**, or by itself after 10 seconds.
+- A pill along the bottom switches between Self-powered and AI. The **Reserve** pill beside it opens a slider over the foot of the card, so the card stays the same size. It closes with **Done**, or by itself after 10 seconds.
 - Tap a reading, the charge or the picture for its history.
 - Power is in watts up to 999 W, then in kW.
 - Every entity is optional and missing ones are left out. `battery_invert`, `grid_invert`, `idle_watts`, `mode_self`, `mode_ai`, `mode_self_entity` and `mode_ai_entity` work as on the Energy card. Its graphs, energy totals, cost and "Updated" time are not shown here.

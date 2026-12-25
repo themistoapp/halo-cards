@@ -25,7 +25,7 @@ describe("NSP energy view", () => {
     const f = (v: ReturnType<typeof view>) => [v.status, v.detail, v.strip];
     expect(f(view(list("64", "-780")))).toEqual(["Charging", "780 W", "good"]);
     expect(f(view(list("71", "640")))).toEqual(["Discharging", "640 W", "ink"]);
-    expect(f(view(list("30", "0")))).toEqual(["At reserve", "Holding for backup", "warn"]);
+    expect(f(view(list("30", "0")))).toEqual(["At reserve", "", "warn"]);
     expect(f(view(list("64", "0")))).toEqual(["Idle", "", "good"]);
     expect(f(view(list("64", "780"), { battery_invert: true }))).toEqual(["Charging", "780 W", "good"]);
     expect(view(list("unavailable", "unavailable")).status).toBe("Unavailable");

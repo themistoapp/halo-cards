@@ -17,7 +17,7 @@ const WAIT_MS = 8_000;
 export class NspEnergyCard extends NspCard<NspEnergyConfig> {
   static override styles = [nspStyles, css`
     ha-card { min-height: 328px; font-variant-numeric: tabular-nums; }
-    .main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr); column-gap: 24px; padding: 16px var(--pad); }
+    .main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr); column-gap: 24px; padding: 16px var(--pad) 4px; }
     .who { text-align: left; align-self: start; }
     .nm { font-weight: 500; }
     .sub { margin-top: 6px; font-size: 15px; color: var(--quiet); }
@@ -43,14 +43,13 @@ export class NspEnergyCard extends NspCard<NspEnergyConfig> {
     .rd .u { font-size: 13px; }
     .live svg, .live .v { color: var(--ink); }
 
-    .bar { flex: none; height: 48px; box-sizing: border-box; display: flex; border-top: 1px solid var(--line); }
-    .bar button { flex: 1 1 auto; padding: 0 8px; font-size: 15px; color: var(--quiet); white-space: nowrap; }
-    .bar button + button { border-left: 1px solid var(--line); }
-    .bar [aria-checked=true] { color: var(--ink); font-weight: 500; }
-    .bar [aria-checked=true]::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 8px; border-radius: 3px; background: var(--good); vertical-align: 2px; }
-    .bar .md { flex: 2 1 0; display: flex; }
-    .bar .rb { flex: 1 1 0; }
-    .bar .md + .rb { border-left: 1px solid var(--line); }
+    /* Pills like the EDF card's unit switch: 36 px tall, with 48 px to touch. */
+    .bar { flex: none; height: 60px; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 var(--pad); border-top: 1px solid var(--line); }
+    .bar .md, .bar .rb { border-radius: 18px; background: var(--line); }
+    .bar .md { display: flex; }
+    .bar button { position: relative; min-width: 44px; height: 36px; padding: 0 16px; border-radius: 18px; font-size: 15px; color: var(--soft); white-space: nowrap; }
+    .bar button::after { content: ""; position: absolute; inset: -6px 0; }
+    .bar [aria-checked=true] { background: var(--track); color: var(--ink); }
     .rb b { margin-left: 4px; font-weight: 500; color: var(--ink); }
 
     /* The reserve slider opens over the foot of the card, so the card never changes size. */
@@ -67,7 +66,7 @@ export class NspEnergyCard extends NspCard<NspEnergyConfig> {
     input::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; margin-top: -9px; border-radius: 50%; background: var(--ink); }
     input::-moz-range-thumb { width: 24px; height: 24px; border: 0; border-radius: 50%; background: var(--ink); }
 
-    @container card (max-width: 399px) { .main { column-gap: 16px; } .dev { height: 220px; } .bar button { font-size: 13px; padding: 0 4px; } }
+    @container card (max-width: 399px) { .main { column-gap: 16px; } .dev { height: 220px; } .bar button { font-size: 13px; padding: 0 12px; } }
     @container card (max-width: 349px) { .main { column-gap: 12px; } .dev { height: 160px; } .rd { gap: 8px; } }
     /* Half width: a small picture beside the charge, then the readings, then the modes above the reserve. */
     @container card (max-width: 299px) {
@@ -78,10 +77,9 @@ export class NspEnergyCard extends NspCard<NspEnergyConfig> {
       .dev { grid-row: 1; height: 88px; align-self: end; }
       .rs { grid-column: 1 / 3; border-top: 1px solid var(--line); }
       .pop .long { display: none; }
-      .bar { height: auto; flex-direction: column; }
-      .bar .md, .bar .rb { flex: none; height: 48px; }
-      .bar .md + .rb { border-left: 0; border-top: 1px solid var(--line); }
-      .bar [aria-checked=true]::before { display: none; }
+      .bar { height: auto; flex-direction: column; align-items: stretch; padding: 10px var(--pad) 12px; }
+      .bar .md button { flex: 1 1 auto; }
+      .bar button::after { inset: -4px 0; }
     }
     @container card (min-width: 640px) { .dev { margin-right: 6cqw; } }
     @media (prefers-reduced-motion: reduce) { .led i { transition: none; } }

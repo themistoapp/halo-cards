@@ -47,7 +47,7 @@ export function nspEnergyView(hass: HomeAssistant, cfg: NspEnergyConfig, reserve
   return {
     available, soc: m.soc, held, readings, reserve: m.reserve, mode: m.mode,
     status: !available ? (wanted ? "Unavailable" : "") : charging ? "Charging" : supplying ? "Discharging" : held ? "At reserve" : bat === undefined ? "Charge" : "Idle",
-    detail: charging || supplying ? power(bat!).join(" ") : held ? "Holding for backup" : "",
+    detail: charging || supplying ? power(bat!).join(" ") : "",
     strip: low ? "warn" : supplying ? "ink" : "good",
   };
 }
