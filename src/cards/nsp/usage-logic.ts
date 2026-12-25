@@ -8,6 +8,8 @@ export interface NspUsageConfig {
   entity?: string;
   /** Its cost sensor. Left out, the one the Energy dashboard uses. */
   cost?: string;
+  /** Leave the standing charge out of the money view. */
+  standing?: boolean;
   days?: number;
   /** What to start in; the switch then remembers the choice on each device. */
   unit?: "use" | "cost";
@@ -15,7 +17,7 @@ export interface NspUsageConfig {
 }
 
 /** Statistics to draw, and the sensor that says how fresh they are when it isn't the same thing. */
-export interface Meter { use: string; cost?: string; entity?: string }
+export interface Meter { use: string; cost?: string; standing?: string; entity?: string }
 interface GasSource { type: string; stat_energy_from: string; stat_cost?: string | null }
 
 export const COLOURS: Record<string, string> = { blue: "#6aa3ff", green: "#4cc9a0", orange: "#ff8a3d", purple: "#a99bff", pink: "#f78fb6", teal: "#5fe0d4", yellow: "#f2b84a" };
@@ -44,13 +46,13 @@ export function costBeside(hass: HomeAssistant, use: string): string | undefined
 /** HomeLab's gas meter keeps dated history of its own, which its sensor points to. */
 function datedMeter(hass: HomeAssistant, id?: string): Meter | undefined {
   const s = id ? hass.states[id] : Object.values(hass.states).find((e) => e.entity_id.startsWith("sensor.") && e.attributes.use_statistic);
-  return s?.attributes.use_statistic ? { use: s.attributes.use_statistic, cost: s.attributes.cost_statistic ?? undefined, entity: s.entity_id } : undefined;
+  return s?.attributes.use_statistic ? { use: s.attributes.use_statistic, cost: s.attributes.cost_statistic ?? undefined, standing: s.attributes.standing_statistic ?? undefined, entity: s.entity_id } : undefined;
 }
 
 /** The meter to draw: as set, else HomeLab's gas meter, else the Energy dashboard's gas, else a sensor that looks like one. */
 export async function findMeter(hass: HomeAssistant, cfg: NspUsageConfig): Promise<Meter | undefined> {
   const dated = datedMeter(hass, cfg.entity);
-  if (dated) return { ...dated, cost: cfg.cost ?? dated.cost };
+  if (dated) return cfg.cost ? { ...dated, cost: cfg.cost, standing: undefined } : cfg.standing === false ? { ...dated, standing: undefined } : dated;
   if (cfg.entity && cfg.cost) return { use: cfg.entity, cost: cfg.cost };
   const ask = <T>(type: string) => hass.callWS<T>({ type }).catch(() => undefined);
   const [prefs, info] = await Promise.all([ask<{ energy_sources?: GasSource[] }>("energy/get_prefs"), ask<{ cost_sensors?: Record<string, string> }>("energy/info")]);
@@ -62,11 +64,11 @@ export async function findMeter(hass: HomeAssistant, cfg: NspUsageConfig): Promi
 }
 
 type Row = { start: number | string; change?: number | null };
-export interface Usage { days: number[]; use: Map<number, number>; cost?: Map<number, number>; unit: string }
+export interface Usage { days: number[]; use: Map<number, number>; cost?: Map<number, number>; standing?: Map<number, number>; unit: string }
 
 /** Each day's use and cost from Home Assistant's long-term statistics. Undefined when it keeps none for this sensor. */
 export async function loadUsage(hass: HomeAssistant, meter: Meter, count: number, now: number): Promise<Usage | undefined> {
-  const ids = [meter.use, ...(meter.cost ? [meter.cost] : [])];
+  const ids = [meter.use, ...(meter.cost ? [meter.cost] : []), ...(meter.standing ? [meter.standing] : [])];
   const meta = await hass.callWS<{ statistic_id: string; statistics_unit_of_measurement?: string }[]>({ type: "recorder/get_statistics_metadata", statistic_ids: ids });
   const of = (id?: string) => meta.find((m) => m.statistic_id === id);
   if (!of(meter.use)) return undefined;
@@ -82,7 +84,10 @@ export async function loadUsage(hass: HomeAssistant, meter: Meter, count: number
     }
     return m;
   };
-  return { days, use: byDay(meter.use), cost: meter.cost && of(meter.cost) ? byDay(meter.cost) : undefined, unit: volume ? "m³" : "kWh" };
+  const cost = meter.cost && of(meter.cost) ? byDay(meter.cost) : undefined, standing = cost && meter.standing && of(meter.standing) ? byDay(meter.standing) : undefined;
+  // The money of a day is its gas and its standing charge.
+  standing?.forEach((v, d) => cost!.set(d, (cost!.get(d) ?? 0) + v));
+  return { days, use: byDay(meter.use), cost, standing, unit: volume ? "m³" : "kWh" };
 }
 
 /** The mean of the full days, so today's part-day doesn't pull it down. */

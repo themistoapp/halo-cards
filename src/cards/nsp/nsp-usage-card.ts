@@ -29,6 +29,7 @@ export class NspUsageCard extends NspCard<NspUsageConfig> {
     .hit { fill: transparent; }
     .sel .hit { fill: #262628; }
     .part { opacity: .45; }
+    .fixed { fill: var(--quiet); }
     .ft { flex: none; height: 60px; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 var(--pad); border-top: 1px solid var(--line); }
     .seg { display: flex; border-radius: 18px; background: var(--line); }
     .seg button { position: relative; height: 36px; padding: 0 16px; border-radius: 18px; font-size: 15px; color: var(--soft); }
@@ -127,7 +128,7 @@ export class NspUsageCard extends NspCard<NspUsageConfig> {
   }
 
   private _plot(values: Map<number, number>, avg: number | undefined, sel: number, now: number) {
-    const { days } = this._data!, colour = colourOf(this._config!.colour), w = this._w || 456;
+    const { days } = this._data!, fixed = this._money ? this._data!.standing : undefined, colour = colourOf(this._config!.colour), w = this._w || 456;
     const W = Math.max(w - (w < 300 ? 32 : 40), 140), H = this._chart, L = 38, B = 18, T = 6;
     const max = niceMax(Math.max(...days.map((d) => values.get(d) ?? 0), 0)), y = (v: number) => T + (H - T - B) * (1 - v / max);
     const slot = (W - L) / days.length, bar = Math.min(slot * 0.6, 36), sign = this._money ? currencySign(this._hass!) : "";
@@ -136,9 +137,9 @@ export class NspUsageCard extends NspCard<NspUsageConfig> {
     const named = (i: number) => i === chosen || ((days.length - 1 - i) % every === 0 && Math.abs(i - chosen) >= every);
     return html`<svg viewBox="0 0 ${W} ${H}" width=${W} height=${H} role="img" aria-label="Daily use">
       ${[0, max / 2, max].map((v) => svg`<line class="grid" x1=${L} x2=${W} y1=${y(v)} y2=${y(v)}></line><text x=${L - 6} y=${y(v) + 4} text-anchor="end">${sign}${fmtNum(v, undefined, { max: 2 })}</text>`)}
-      ${days.map((d, i) => { const v = values.get(d) ?? 0, h = Math.max(y(0) - y(v), 1); return svg`<g class="day ${d === sel ? "sel" : ""}" @click=${() => { this._sel = d; this.requestUpdate(); }}>
+      ${days.map((d, i) => { const v = values.get(d) ?? 0, h = Math.max(y(0) - y(v), 1), f = Math.min(y(0) - y(fixed?.get(d) ?? 0), h); return svg`<g class="day ${d === sel ? "sel" : ""}" @click=${() => { this._sel = d; this.requestUpdate(); }}>
         <rect class="hit" x=${L + slot * i} y="0" width=${slot} height=${H} rx="8"></rect>
-        ${v > 0 ? svg`<rect class=${d === startOfDay(now) ? "part" : ""} x=${L + slot * i + (slot - bar) / 2} y=${y(0) - h} width=${bar} height=${h} rx="1.5" fill=${colour}></rect>` : nothing}
+        ${v > 0 ? svg`<rect class=${d === startOfDay(now) ? "part" : ""} x=${L + slot * i + (slot - bar) / 2} y=${y(0) - h} width=${bar} height=${h} rx="1.5" fill=${colour}></rect>${f > 0 ? svg`<rect class="fixed" x=${L + slot * i + (slot - bar) / 2} y=${y(0) - f} width=${bar} height=${f}></rect>` : nothing}` : nothing}
         ${named(i) ? svg`<text class=${d === sel ? "on" : ""} x=${L + slot * (i + 0.5)} y=${H - 4} text-anchor="middle">${fmtDate(new Date(d), numbers ? { day: "numeric" } : { weekday: "short" })}</text>` : nothing}</g>`; })}
       ${avg ? svg`<line class="avg" x1=${L} x2=${W} y1=${y(avg)} y2=${y(avg)}></line>` : nothing}
     </svg>`;
@@ -150,13 +151,13 @@ export class NspUsageCard extends NspCard<NspUsageConfig> {
       loading: "Loading…", error: "Waiting for Home Assistant’s history…",
       none: "Choose your gas sensor, or add gas to Home Assistant’s Energy dashboard.", empty: "Home Assistant has no history for this sensor yet.",
     }[this._state]}</div></ha-card>`;
-    const now = Date.now(), { days, use, cost, unit } = this._data!, money_ = this._money && !!cost, values = money_ ? cost! : use;
+    const now = Date.now(), { days, use, cost, standing, unit } = this._data!, money_ = this._money && !!cost, values = money_ ? cost! : use;
     const sel = this._sel !== undefined && days.includes(this._sel) ? this._sel : days[days.length - 1], avg = average(days, values, now);
     const fig = (v: number | undefined) => v === undefined ? "–" : money_ ? money(hass, v) : html`${amount(v)}<small>${unit}</small>`;
     return html`<ha-card>${title}
       <div class="in">
         <div class="stats">
-          <div><div class="lab">${dayName(sel, now)}</div><div class="big">${fig(values.get(sel))}</div></div>
+          <div><div class="lab">${dayName(sel, now)}</div><div class="big">${fig(values.get(sel))}</div>${money_ && standing?.get(sel) ? html`<div class="note">${money(hass, standing.get(sel)!)} standing</div>` : nothing}</div>
           <div><div class="lab">Average</div><div class="big">${fig(avg)}</div><div class="note">a full day</div></div>
           <div><div class="lab">Total</div><div class="big">${fig(total(days, values))}</div><div class="note">${days.length} days</div></div>
         </div>
@@ -165,7 +166,7 @@ export class NspUsageCard extends NspCard<NspUsageConfig> {
       <div class="ft">${cost ? html`<div class="seg" role="group" aria-label="Unit">
           <button aria-pressed=${!money_} @click=${() => this._switch(false)}>${unit}</button>
           <button aria-pressed=${money_} @click=${() => this._switch(true)}>${currencySign(hass)}</button></div>` : html`<span></span>`}
-        <div class="key"><span><b class="part" style="background:${colourOf(cfg.colour)}"></b>So far today</span><span><i></i>Average</span></div></div>
+        <div class="key">${money_ && standing ? html`<span><b style="background:var(--quiet)"></b>Standing</span>` : html`<span><b class="part" style="background:${colourOf(cfg.colour)}"></b>So far today</span>`}<span><i></i>Average</span></div></div>
     </ha-card>`;
   }
 }

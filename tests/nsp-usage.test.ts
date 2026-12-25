@@ -70,6 +70,18 @@ describe("NSP Usage card", () => {
     expect(figs(el)).toEqual(["Yesterday £2.50", "Average £2.00", "Total £4.90"]);
     expect(figs(await mount(home()))[0]).toBe("Today £0.90");
   });
+  it("adds the standing charge to the money, unless told not to", async () => {
+    const lab = ent("sensor.gas_meter_gas_today", "1", { use_statistic: USE, cost_statistic: COST, standing_statistic: "homelab:s", latest: new Date(NOW).toISOString() });
+    const ws = { "recorder/get_statistics_metadata": [{ statistic_id: USE, statistics_unit_of_measurement: "kWh" }, { statistic_id: COST }, { statistic_id: "homelab:s" }],
+      "recorder/statistics_during_period": { [USE]: rows(20, 40, 12), [COST]: rows(1, 2, 3), "homelab:s": rows(0.3, 0.3, 0.3) } };
+    const el = await mount(home(ws, [lab]), { unit: "cost" });
+    expect(figs(el)).toEqual(["Today £3.30", "Average £1.80", "Total £6.90"]);
+    expect([el.shadowRoot.querySelector(".note").textContent, el.shadowRoot.querySelectorAll(".fixed").length]).toEqual(["£0.30 standing", 3]);
+    const off = await mount(home(ws, [lab]), { unit: "cost", standing: false });
+    expect(figs(off)[0]).toBe("Today £3.00");
+    el.shadowRoot.querySelector(".seg button").click(); await el.updateComplete;
+    expect(el.shadowRoot.querySelectorAll(".fixed").length).toBe(0);
+  });
   it("leaves the switch out without a cost, and explains what is missing", async () => {
     const plain = await mount(home({ "energy/info": {}, "recorder/get_statistics_metadata": [{ statistic_id: USE }] }));
     expect(plain.shadowRoot.querySelector(".seg")).toBeNull();
