@@ -36,12 +36,13 @@ import { NspWeatherCard } from "./cards/nsp/nsp-weather-card";
 import { NspAreaCard, NspLightCard, NspSectionHeaderCard } from "./cards/nsp/nsp-light-card";
 import { NspPlatesCard } from "./cards/nsp/nsp-plates-card";
 import { NspCameraCard } from "./cards/nsp/nsp-camera-card";
+import { NspUsageCard } from "./cards/nsp/nsp-usage-card";
 import { NspFlightsCard } from "./cards/nsp/nsp-flights-card";
 import { NspTailwindCard } from "./cards/nsp/nsp-tailwind-card";
 import { NspServicesCard } from "./cards/nsp/nsp-services-card";
 import { HaloServicesCard } from "./cards/services/halo-services-card";
 import { HaloUpdateCard } from "./cards/nsp/halo-update-card";
-import { NspEnergyCardEditor, NspAreaCardEditor, NspSectionHeaderCardEditor, NspLightCardEditor, NspLightPresetsCardEditor, NspMediaCardEditor, NspMediaPresetsCardEditor, NspPlatesCardEditor, NspThermostatCardEditor, HaloUpdateCardEditor, NspEntityCardEditor, NspCameraCardEditor, HaloServicesCardEditor, NspServicesCardEditor, NspFlightsCardEditor, NspTailwindCardEditor, NspWeatherCardEditor } from "./cards/nsp/editors";
+import { NspUsageCardEditor, NspEnergyCardEditor, NspAreaCardEditor, NspSectionHeaderCardEditor, NspLightCardEditor, NspLightPresetsCardEditor, NspMediaCardEditor, NspMediaPresetsCardEditor, NspPlatesCardEditor, NspThermostatCardEditor, HaloUpdateCardEditor, NspEntityCardEditor, NspCameraCardEditor, HaloServicesCardEditor, NspServicesCardEditor, NspFlightsCardEditor, NspTailwindCardEditor, NspWeatherCardEditor } from "./cards/nsp/editors";
 import { HaloBooleanBadge, HaloGaugeBadge, HaloThermostatBadge, HaloWeatherBadge } from "./cards/badges/halo-badges";
 import { HaloBooleanBadgeEditor, HaloGaugeBadgeEditor, HaloThermostatBadgeEditor, HaloWeatherBadgeEditor } from "./cards/badges/editors";
 
@@ -86,6 +87,7 @@ const CARDS: [string, CustomElementConstructor, string, CustomElementConstructor
   ["nsp-services-card", NspServicesCard, "nsp-services-card-editor", NspServicesCardEditor, "NSP Services", "For the NSPanel Pro: how many services are up, the routes to them, and a short list with anything down first. Needs Uptime Kuma."],
   ["nsp-flights-card", NspFlightsCard, "nsp-flights-card-editor", NspFlightsCardEditor, "NSP Flights", "For the NSPanel Pro: what your ADS-B receiver hears. Aircraft now and today, a small radar, the last 24 hours and the nearest few. Needs the HomeLab integration."],
   ["nsp-tailwind-card", NspTailwindCard, "nsp-tailwind-card-editor", NspTailwindCardEditor, "NSP Tailwind", "For the NSPanel Pro: your Tailwind LED boards. Which are online, cards in the deck, firmware and Wi-Fi. Needs the HomeLab integration."],
+  ["nsp-usage-card", NspUsageCard, "nsp-usage-card-editor", NspUsageCardEditor, "NSP Usage", "For the NSPanel Pro: daily gas use as bars, in kWh or money, from Home Assistant's own history. Finds the gas meter in your Energy dashboard by itself."],
   ["nsp-energy-card", NspEnergyCard, "nsp-energy-card-editor", NspEnergyCardEditor, "NSP Energy", "For the NSPanel Pro: your EcoFlow STREAM with its light strip filled to the charge, solar, grid and house power, the operating mode and a backup reserve slider."],
   ["nsp-entity-card", NspEntityCard, "nsp-entity-card-editor", NspEntityCardEditor, "NSP Entity", "For the NSPanel Pro: one reading as a row, a two-slot tile or a half tile, with an optional progress bar, history graph and up to three secondary readings."],
   ["nsp-thermostat-card", NspThermostatCard, "nsp-thermostat-card-editor", NspThermostatCardEditor, "NSP Thermostat", "For the NSPanel Pro: target temperature, orange while heating. Tap the name to turn it on or off."],

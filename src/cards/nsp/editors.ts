@@ -2,6 +2,7 @@ import type { NspEntityConfig, NspMarker, NspSecondary } from "./entity-logic";
 import type { NspEnergyConfig } from "./energy-logic";
 import { LABELS as ENERGY_LABELS, ent } from "../energy/editor";
 import { DEFAULT_STATS, EXTRAS, type NspFlightsConfig } from "./flights-logic";
+import { COLOURS, type NspUsageConfig } from "./usage-logic";
 import type { NspTailwindConfig } from "./tailwind-logic";
 import type { NspWeatherConfig } from "./weather-logic";
 import type { NspServicesConfig, ServicesConfig } from "../services/logic";
@@ -223,6 +224,16 @@ export class NspFlightsCardEditor extends NspEditor<NspFlightsConfig> {
       { name: "show", selector: { select: { multiple: true, reorder: true, mode: "dropdown", options: Object.entries(EXTRAS).map(([value, label]) => ({ value, label })) } } }, { name: "receiver_name", selector: { text: {} } }, { name: "services", selector: { text: { multiple: true } } }, { name: "tap_action", selector: { ui_action: {} } }];
   }
   override render() { return this.hass && this._config ? this.form({ distance: "mi", graph: true, show: DEFAULT_STATS, ...this._config }, this.schema(), (v) => this.emit(v)) : html``; }
+}
+
+export class NspUsageCardEditor extends NspEditor<NspUsageConfig> {
+  protected override labels = { name: "Heading (default Gas use)", entity: "Meter (empty: the gas in your Energy dashboard)", cost: "Its cost (empty: as the Energy dashboard has it)", days: "Days shown", unit: "Start in", colour: "Colour" };
+  protected schema(): Field[] {
+    const pick = (name: string): Field => ({ name, selector: { entity: { domain: "sensor" } } });
+    return [NAME, pick("entity"), pick("cost"), { type: "grid", name: "", schema: [{ name: "days", selector: { number: { min: 3, max: 31, mode: "box" } } }, { name: "unit", selector: { select: { mode: "dropdown", options: [{ value: "use", label: "Units" }, { value: "cost", label: "Money" }] } } },
+      { name: "colour", selector: { select: { mode: "dropdown", custom_value: true, options: Object.keys(COLOURS).map((value) => ({ value, label: value[0].toUpperCase() + value.slice(1) })) } } }] }];
+  }
+  override render() { return this.hass && this._config ? this.form({ days: 7, unit: "use", colour: "blue", ...this._config }, this.schema(), (v) => this.emit(v)) : html``; }
 }
 
 export class NspTailwindCardEditor extends NspEditor<NspTailwindConfig> {

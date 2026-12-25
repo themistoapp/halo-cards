@@ -25,7 +25,7 @@ Numbers, times and dates follow your Home Assistant profile: language, number fo
 | Title | `custom:halo-title-card` | 12 × 2 greeting or date, 12 × 1 heading |
 | Backdrop | `custom:halo-backdrop-card` | 12 × 2 daylight tile, or hidden (no room taken) |
 | Services (Uptime Kuma) | `custom:halo-services-card` | full width, height follows the services |
-| NSP Media, NSP Media Presets, NSP Light Presets, NSP Thermostat, NSP Energy, NSP Light, NSP Section Header, NSP Camera, NSP Services, NSP Flights, NSP Tailwind | `custom:nsp-…-card` | 12 wide (NSP Light: 6 wide, or 12 for a room), height automatic. For the NSPanel Pro: see [NSPanel Pro cards](#nspanel-pro-cards) |
+| NSP Media, NSP Media Presets, NSP Light Presets, NSP Thermostat, NSP Energy, NSP Light, NSP Section Header, NSP Camera, NSP Services, NSP Flights, NSP Tailwind, NSP Usage | `custom:nsp-…-card` | 12 wide (NSP Light: 6 wide, or 12 for a room), height automatic. For the NSPanel Pro: see [NSPanel Pro cards](#nspanel-pro-cards) |
 
 And four badges for the row at the top of a view (`badges:`): thermostat, gauge, weather and on/off. See [Halo badges](#halo-badges).
 
@@ -684,6 +684,24 @@ routes: true                          # optional, the default
 tap_action: { action: more-info }     # optional, the default
 sections: []                          # as in the Halo Services card; leave out for every monitor
 ```
+
+### NSP Usage
+
+`custom:nsp-usage-card` shows your gas use a day as bars, in kWh or money, with the average and the total. It matches the usage card of the [EDF integration](https://github.com/themistoapp/ha-edf-kraken). Tap a day for its figure. Today is paler, as it isn't over.
+
+```yaml
+type: custom:nsp-usage-card
+entity: sensor.gas_usage_today    # optional; the gas meter in your Energy dashboard by default
+cost: sensor.gas_cost_today       # optional; the cost the Energy dashboard uses by default
+name: Gas use                     # optional, the default
+days: 7                           # 3 to 31
+unit: use                         # or cost, to start in money; the switch remembers your choice on each device
+colour: blue                      # orange, green, purple, pink, teal, yellow or any CSS colour
+```
+
+- **History:** it draws Home Assistant's long-term statistics, the same as the Energy dashboard, so it works with any meter that dashboard accepts, such as Hildebrand Glow's gas sensors. It can only go back to when Home Assistant started recording the sensor. Today's bar can be up to an hour behind the sensor.
+- **Cost:** without a cost sensor, there is no switch.
+- **Title bar:** when the reading last changed, with a red cross when the sensor has no reading. A restart of Home Assistant counts as a change.
 
 ### NSP Flights
 
