@@ -42,7 +42,8 @@ export class NspPageHeaderCard extends NspCard<NspPageHeaderConfig> {
     if (dark !== hass.themes?.darkMode) this.requestUpdate();
   }
   override getCardSize() { return 2; }
-  override getGridOptions() { return { columns: 12, rows: "auto", min_columns: 6 }; }
+  /** "full": the whole width of its section, however many columns that spans. */
+  override getGridOptions() { return { columns: "full", rows: "auto", min_columns: 6 }; }
 
   override connectedCallback() {
     super.connectedCallback();

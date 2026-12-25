@@ -29,6 +29,7 @@ describe("NSP Page Header", () => {
     const el = document.createElement("nsp-page-header-card") as any; el.setConfig({ type: "x", name: "Energy", statuses: ["sensor.t", "lock.back"] }); el.hass = hass; document.body.append(el); await el.updateComplete;
     const q = (s: string) => el.shadowRoot.querySelector(s);
     expect([q(".t").textContent, q(".d").textContent, q("button").textContent.trim(), el.shadowRoot.querySelectorAll("button")[1].className.trim()]).toEqual(["Energy", "19:51 · Friday 25 December", "15.5°", "warn"]);
+    expect(el.getGridOptions()).toMatchObject({ columns: "full", rows: "auto" });
     let opened = ""; el.addEventListener("hass-more-info", (e: any) => { opened = e.detail.entityId; });
     q("button").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
     expect(opened).toBe("sensor.t");
