@@ -25,7 +25,7 @@ Numbers, times and dates follow your Home Assistant profile: language, number fo
 | Title | `custom:halo-title-card` | 12 × 2 greeting or date, 12 × 1 heading |
 | Backdrop | `custom:halo-backdrop-card` | 12 × 2 daylight tile, or hidden (no room taken) |
 | Services (Uptime Kuma) | `custom:halo-services-card` | full width, height follows the services |
-| NSP Media, NSP Media Presets, NSP Light Presets, NSP Thermostat, NSP Light, NSP Area, NSP Camera, NSP Services, NSP Flights, NSP Tailwind | `custom:nsp-…-card` | 12 wide (NSP Light: 6 wide, or 12 for a room), height automatic. For the NSPanel Pro: see [NSPanel Pro cards](#nspanel-pro-cards) |
+| NSP Media, NSP Media Presets, NSP Light Presets, NSP Thermostat, NSP Light, NSP Section Header, NSP Camera, NSP Services, NSP Flights, NSP Tailwind | `custom:nsp-…-card` | 12 wide (NSP Light: 6 wide, or 12 for a room), height automatic. For the NSPanel Pro: see [NSPanel Pro cards](#nspanel-pro-cards) |
 
 And four badges for the row at the top of a view (`badges:`): thermostat, gauge, weather and on/off. See [Halo badges](#halo-badges).
 
@@ -478,11 +478,14 @@ A tapped preset turns white for 10 seconds, then goes back to grey: Home Assista
 type: custom:nsp-thermostat-card
 entity: climate.hallway
 name: Nest              # optional
+ticks: true             # optional, off by default: a temperature scale along the bottom
 ```
 
 The line under the name shows the mode, Heat or Off: tap it or the name to change it. Only the colour of the target shows what the heating is doing: orange while heating, white when idle and grey when off. The arrows are off while the thermostat is off. Presses are sent once you stop tapping.
 
 It fits any width: at the panel's full width it looks as designed, in a narrower dashboard column the temperature and arrows shrink, and under 300 px the name and mode move on top with the arrows and temperature full width beneath.
+
+With `ticks: true` a scale runs along the bottom from the thermostat's lowest to its highest temperature, with a tick for every half degree. A Nest that moves in half degrees moves one tick at a time; a spa that moves in whole degrees moves two. The tall grey tick is the room (or water), the thick one is the target, and the ticks between them light up while it heats. Slide along the scale to change the target. It takes no extra height, and is left out on cards under 300 px wide. In °F each tick is one degree.
 
 Optional buttons sit in a row underneath, as many as you like:
 
@@ -548,20 +551,39 @@ lights:
 
 A room is the same tiles two to a row, 12 columns wide, under a heading. **All off** shows while any are on. Each light in a room takes its own `tap_action` and `hold_action` too.
 
-### Area header
+### Section header
 
-A room can have a slim heading on one 44 px line: its name, how long since motion, the motion sensor's battery and a pin for an override switch (one that keeps the lights on whatever your motion or button automations do). Add any of `motion`, `battery` or `override` to a room and it takes this heading in place of "3 on" and All off. For the heading alone, with no lights under it, use `custom:nsp-area-card` with the same options.
+`custom:nsp-section-header-card` is a slim heading on one 44 px line, for any group of cards. Only a name is needed; beside it you can add up to three readings, each any entity with its own icon, and a pin for a switch.
 
 ```yaml
-type: custom:nsp-light-card       # or custom:nsp-area-card for the heading alone
+type: custom:nsp-section-header-card
+name: Garden
+items:                                   # optional, three at most
+  - sensor.garden_temperature            # the entity's own icon and state
+  - entity: lock.shed
+    icon: mdi:shed                       # optional
+    colour: green                        # optional; for something on or off, its colour while on (default orange)
+    tap_action: { action: toggle }       # optional; default more-info
+  - binary_sensor.garden_motion          # a motion or occupancy sensor says "Now", then "12 min", "3 h"
+override: switch.garden_lights_hold      # optional, the pin: lit while the switch is on
+```
+
+An item also takes `attribute`, `unit`, `decimals`, `name` (for screen readers) and `hold_action`. Motion, occupancy and battery sensors get their own drawings unless you set an `icon`. On a narrow card fewer readings show, so the name fits.
+
+This card was called NSP Area (`custom:nsp-area-card`) until 0.51.0. The old name still works, so there's nothing to change on dashboards that use it.
+
+A room of lights can have the same heading: add `items`, `motion`, `battery` or `override` to an NSP Light room and it takes this heading in place of "3 on" and All off. `motion` and `battery` are the original way to add those two sensors, and work on both cards:
+
+```yaml
+type: custom:nsp-light-card
 name: Hallway
 motion: binary_sensor.hallway_motion     # "Now" (in warm) while it sees someone, then "12 min", "3 h", "2 d"
 battery: sensor.hallway_motion_battery   # a percentage, or a binary low-battery sensor; orange under 20%
-override: switch.hallway_override        # the pin: lit while the switch is on
+override: switch.hallway_override        # keeps the lights on whatever your motion or button automations do
 lights: [light.hallway]
 ```
 
-Each part has its own tap and hold, in Home Assistant's usual action format (the editor has an action picker for each):
+These three have their own tap and hold, in Home Assistant's usual action format (the editor has an action picker for each):
 
 | Part | `…_tap_action` default | `…_hold_action` default |
 | --- | --- | --- |

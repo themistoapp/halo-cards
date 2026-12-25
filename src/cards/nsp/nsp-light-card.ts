@@ -5,7 +5,7 @@ import type { HomeAssistant } from "../../shared/types";
 import { clamp } from "../../shared/util";
 import { NspCard, firstOf, nameOf, nspStyles } from "./base";
 import { LIGHT_ICON_CSS, glowStrength, lightIcon } from "./light-icons";
-import { HEADER_PARTS, batteryText, hasHeader, isRoom, lightRowsOf, lightTile, motionText, partAction, type HeaderPart, type NspLightConfig, type NspLightTile } from "./logic";
+import { hasHeader, headerItemView, headerItems, isRoom, lightRowsOf, lightTile, partAction, type NspHeaderItemView, type NspLightConfig, type NspLightTile } from "./logic";
 
 const PIN = "M9 4h6l-1 6 3 3H7l3-3zM12 13v7";
 /** A dot with waves either side. The outer waves (past 35% of the path) only show while someone is there. */
@@ -27,6 +27,8 @@ export class NspLightCard extends NspCard<NspLightConfig> {
     .part.low { color: var(--warn); }
     .part .wave { stroke-dasharray: 1; stroke-dashoffset: .65; transition: stroke-dashoffset .4s ease-out; }
     .part.now .wave { stroke-dashoffset: 0; }
+    .part .cut { max-width: 120px; }
+    .part ha-icon, .part ha-state-icon { --mdc-icon-size: 18px; width: 18px; height: 18px; display: inline-flex; }
     .pin { flex: none; width: 44px; height: 44px; border-radius: 22px; display: grid; place-items: center; color: #8f8f91; transition: background-color .25s, color .25s; }
     .pin.held { background: #3b2c1c; color: var(--heat); }
     .head .nm { flex: 1; min-width: 0; font-size: 21px; font-weight: 500; }
@@ -52,8 +54,9 @@ export class NspLightCard extends NspCard<NspLightConfig> {
     .bar i { display: block; height: 4px; background: var(--glow); transition: width .3s ease-out; }
     .drag .bar i { transition: none; }
     @container card (min-width: 640px) { .grid { grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); } }
-    /* Narrow: one tile to a row, and the battery only when it is low, so the name fits. */
-    @container card (max-width: 299px) { .grid { grid-template-columns: minmax(0, 1fr); } .head .nm, .area .nm { font-size: 17px; } .part.batt:not(.low) { display: none; } }
+    @container card (max-width: 359px) { .part.third:not(.low) { display: none; } }
+    /* Narrow: one tile to a row, and one reading in the heading (more only for a low battery), so the name fits. */
+    @container card (max-width: 299px) { .grid { grid-template-columns: minmax(0, 1fr); } .head .nm, .area .nm { font-size: 17px; } .part.more:not(.low) { display: none; } }
     @media (prefers-reduced-motion: reduce) { .bar i, svg, ha-icon, .tile, .part, .wave, .pin { transition: none; } }
   `];
 
@@ -70,10 +73,12 @@ export class NspLightCard extends NspCard<NspLightConfig> {
   private _g = new Map<string, ReturnType<typeof gestures>>();
 
   override setConfig(config: NspLightConfig) {
-    if (!config?.entity && !Array.isArray(config?.lights) && !hasHeader(config ?? {})) throw new Error("Choose a light (entity), list a room's lights (lights), or add a motion sensor, battery or override");
+    if (!config?.entity && !Array.isArray(config?.lights) && !this.heads(config ?? {})) throw new Error("Choose a light (entity), list a room's lights (lights), or add readings or an override to its heading");
     super.setConfig(config);
   }
-  protected watched() { const c = this._config!; return [...lightRowsOf(c).map((r) => r.entity), ...HEADER_PARTS.map((p) => c[p]).filter((e): e is string => !!e)]; }
+  protected watched() { const c = this._config!; return [...lightRowsOf(c).map((r) => r.entity), ...headerItems(c).map((x) => x.entity), ...(c.override ? [c.override] : [])]; }
+  /** Whether it has the slim heading in place of the room's own. */
+  protected heads(cfg: Partial<NspLightConfig>) { return hasHeader(cfg); }
   /** One light is a 6-column tile; a room, or the header alone, is 12 wide. */
   private get _wide() { const c = this._config ?? { type: "" }; return isRoom(c) || !c.entity; }
   override getCardSize() { return this._wide ? 1 + 2 * Math.ceil(lightRowsOf(this._config!).length / 2) : 2; }
@@ -83,7 +88,7 @@ export class NspLightCard extends NspCard<NspLightConfig> {
   override connectedCallback() {
     super.connectedCallback();
     // "12 min" moves on by itself; nothing else on the card redraws between state changes.
-    if (this._config?.motion) this._tick = window.setInterval(() => this.requestUpdate(), 30_000);
+    if (headerItems(this._config ?? {}).length) this._tick = window.setInterval(() => this.requestUpdate(), 30_000);
   }
   override disconnectedCallback() { super.disconnectedCallback(); clearTimeout(this._clear); clearInterval(this._tick); this._pct = {}; this._dragging = undefined; }
 
@@ -157,25 +162,30 @@ export class NspLightCard extends NspCard<NspLightConfig> {
     </div>`;
   }
 
-  /** H2: the area's name, how long since motion, the sensor's battery and the hold pin, on one 44 px line. */
+  /** One reading in the header. Motion and battery have their own drawings; anything else, or a chosen icon, is an icon. */
+  private _item(v: NspHeaderItemView, i: number) {
+    const h = this._gest(`item${i}`, (g) => { if (g !== "double_tap") this._act(g === "tap" ? v.tap : v.hold, v.entity); });
+    const s = this._hass!.states[v.entity];
+    const icon = v.icon ? (v.stateIcon && s && customElements.get("ha-state-icon") ? html`<ha-state-icon .hass=${this._hass} .stateObj=${s}></ha-state-icon>` : html`<ha-icon .icon=${v.icon}></ha-icon>`)
+      : v.kind === "motion" ? html`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"></circle><path class="wave" d=${WAVES} pathLength="1"></path></svg>`
+      : html`<svg width="22" height="12" viewBox="0 0 22 12" fill="none" aria-hidden="true"><rect x=".75" y=".75" width="18" height="10.5" rx="2.5" stroke="currentColor" stroke-width="1.5"></rect><rect x="20" y="4" width="1.6" height="4" rx=".8" fill="currentColor"></rect><rect x="2.5" y="2.5" width=${(14 * v.pct / 100).toFixed(1)} height="7" rx="1.2" fill="currentColor"></rect></svg>`;
+    const said = v.kind === "motion" && !v.now && v.text !== "–" ? `${v.text} ago` : v.text;
+    return html`<button class="part ${i ? "more" : ""} ${i > 1 ? "third" : ""} ${v.now ? "now" : ""} ${v.low ? "low" : ""}" style=${v.colour ? `color:${v.colour}` : ""} aria-label=${`${v.name}: ${said}`}
+      @pointerdown=${h.down} @pointermove=${h.move} @pointerup=${h.up} @pointercancel=${h.cancel} @keydown=${h.key} @contextmenu=${(e: Event) => e.preventDefault()}>
+      ${icon}<span class="cut">${v.text}</span></button>`;
+  }
+
+  /** The section's name, up to three readings and the hold pin, on one 44 px line. */
   private _header(tiles: NspLightTile[]) {
     const hass = this._hass!, cfg = this._config!, on = tiles.filter((t) => t.available && t.on);
-    const name = cfg.name ?? (cfg.entity ? "" : "Area");
-    const part = (p: HeaderPart) => this._gest(p, (g) => { if (g !== "double_tap") this._act(partAction(cfg, p, g), cfg[p]); });
+    const name = cfg.name ?? (cfg.entity ? "" : "Section");
     // Holding the name switches every light on the card off.
     const nh = this._gest("name", (g) => { if (g === "hold" && on.length) this._call("turn_off", on.map((t) => t.entity)); });
-    const m = cfg.motion ? motionText(hass.states[cfg.motion]) : undefined;
-    const b = cfg.battery ? batteryText(hass.states[cfg.battery]) : undefined;
     const held = cfg.override ? hass.states[cfg.override]?.state === "on" : false;
-    const mh = part("motion"), bh = part("battery"), oh = part("override");
+    const oh = this._gest("override", (g) => { if (g !== "double_tap") this._act(partAction(cfg, "override", g), cfg.override); });
     return html`<div class="head area">
       <div class="nm cut" @pointerdown=${nh.down} @pointermove=${nh.move} @pointerup=${nh.up} @pointercancel=${nh.cancel} @contextmenu=${(e: Event) => e.preventDefault()}>${name}</div>
-      ${m ? html`<button class="part ${m.now ? "now" : ""}" aria-label=${`Motion: ${m.now ? "now" : `${m.text} ago`}`} @pointerdown=${mh.down} @pointermove=${mh.move} @pointerup=${mh.up} @pointercancel=${mh.cancel}
-          @keydown=${mh.key} @contextmenu=${(e: Event) => e.preventDefault()}>
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"></circle><path class="wave" d=${WAVES} pathLength="1"></path></svg>${m.text}</button>` : nothing}
-      ${b ? html`<button class="part batt ${b.low ? "low" : ""}" aria-label=${`Sensor battery ${b.text}`} @pointerdown=${bh.down} @pointermove=${bh.move} @pointerup=${bh.up} @pointercancel=${bh.cancel}
-          @keydown=${bh.key} @contextmenu=${(e: Event) => e.preventDefault()}>
-        <svg width="22" height="12" viewBox="0 0 22 12" fill="none" aria-hidden="true"><rect x=".75" y=".75" width="18" height="10.5" rx="2.5" stroke="currentColor" stroke-width="1.5"></rect><rect x="20" y="4" width="1.6" height="4" rx=".8" fill="currentColor"></rect><rect x="2.5" y="2.5" width=${(14 * b.pct / 100).toFixed(1)} height="7" rx="1.2" fill="currentColor"></rect></svg>${b.text}</button>` : nothing}
+      ${headerItems(cfg).map((x, i) => this._item(headerItemView(hass, x), i))}
       ${cfg.override ? html`<button class="pin ${held ? "held" : ""}" aria-pressed=${held ? "true" : "false"} aria-label=${`Hold ${name || nameOf(hass.states[cfg.override], cfg.override)} on`}
           @pointerdown=${oh.down} @pointermove=${oh.move} @pointerup=${oh.up} @pointercancel=${oh.cancel} @keydown=${oh.key} @contextmenu=${(e: Event) => e.preventDefault()}>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d=${PIN}></path></svg></button>` : nothing}
@@ -185,7 +195,7 @@ export class NspLightCard extends NspCard<NspLightConfig> {
   override render() {
     const hass = this._hass!, cfg = this._config!;
     const tiles = lightRowsOf(cfg).map((r) => lightTile(hass, r, cfg.colour));
-    const head = hasHeader(cfg);
+    const head = this.heads(cfg);
     if (!isRoom(cfg) && cfg.entity && !head) return html`<ha-card>${tiles[0] ? this._tile(tiles[0]) : nothing}</ha-card>`;
     if (isRoom(cfg) && !tiles.length && !head) return html`<ha-card><div class="empty">Add a light in the card's settings</div></ha-card>`;
     const on = tiles.filter((t) => t.available && t.on);
@@ -197,11 +207,11 @@ export class NspLightCard extends NspCard<NspLightConfig> {
   }
 }
 
-/** The area header on its own: name, last motion, battery and the hold pin, 12 wide and 44 px tall. */
-export class NspAreaCard extends NspLightCard {
-  static override getConfigElement() { return document.createElement("nsp-area-card-editor"); }
-  static override getStubConfig(hass?: HomeAssistant): Partial<NspLightConfig> {
-    const motion = Object.keys(hass?.states ?? {}).find((e) => e.startsWith("binary_sensor.") && ["motion", "occupancy", "presence"].includes(hass!.states[e].attributes.device_class as string));
-    return { name: "Hallway", motion: motion ?? "binary_sensor.hallway_motion" };
-  }
+/** A heading on its own: a name, any readings and the hold pin, 12 wide and 44 px tall. */
+export class NspSectionHeaderCard extends NspLightCard {
+  static override getConfigElement() { return document.createElement("nsp-section-header-card-editor"); }
+  static override getStubConfig(): Partial<NspLightConfig> { return { name: "Section" }; }
+  protected override heads() { return true; }
 }
+/** Its name until 0.51.0, kept so dashboards that use it still work. */
+export class NspAreaCard extends NspSectionHeaderCard {}

@@ -1,6 +1,8 @@
 import type { ActionConfig } from "../../shared/actions";
 import { fmtNum } from "../../shared/format";
 import type { HassEntity, HomeAssistant } from "../../shared/types";
+import { chartColour } from "../../shared/tile";
+import { iconFor, readValue } from "../entity/logic";
 import { favouritesOf, type Favourite, type MediaModel } from "../media/logic";
 import type { SceneRow } from "../scenes/logic";
 import type { ThermoModel } from "../thermostat/logic";
@@ -24,7 +26,7 @@ export interface NspThermoButton {
   tap_action?: ActionConfig;
   hold_action?: ActionConfig;
 }
-export interface NspThermostatConfig { type: string; entity: string; name?: string; buttons?: NspThermoButton[] }
+export interface NspThermostatConfig { type: string; entity: string; name?: string; buttons?: NspThermoButton[]; /** A scale of ticks along the bottom, one to each half degree. */ ticks?: boolean }
 export interface NspLightPresetsConfig { type: string; scenes: (string | SceneRow)[] }
 export interface NspMediaPresetsConfig {
   type: string;
@@ -78,6 +80,24 @@ export function thermoView(m: ThermoModel): NspThermo {
     tone: !on ? "off" : m.tone === "heat" ? "heat" : "on",
     canStep: on && m.tgt !== undefined,
   };
+}
+
+export interface NspTick { v: number; cls: "" | "lit" | "band" | "cur" | "tgt" }
+/**
+ * The scale along the bottom: a tick for every half degree (whole degrees in °F), so a thermostat that moves in half
+ * degrees moves one tick and one that moves in whole degrees moves two. A range too wide to read gets coarser ticks.
+ */
+export function thermoTicks(m: ThermoModel): { per: number; ticks: NspTick[] } {
+  let per = m.unit.includes("F") ? 1 : 0.5;
+  while ((m.max - m.min) / per > 90) per *= 2;
+  const first = Math.ceil(m.min / per), n = Math.max(0, Math.floor(m.max / per) - first);
+  const at = (v?: number) => (v === undefined ? -1 : Math.max(0, Math.min(n, Math.round(v / per) - first)));
+  const on = m.available && m.mode !== "off", cur = m.available ? at(m.cur) : -1;
+  const marks = !on ? [] : m.range ? [at(m.low), at(m.high)].filter((i) => i >= 0) : [at(m.tgt)].filter((i) => i >= 0);
+  const [a, b] = m.range ? marks : m.tone === "heat" || m.tone === "cool" ? [cur, marks[0] ?? -1] : [-1, -1];
+  const lit = a !== undefined && b !== undefined && a >= 0 && b >= 0;
+  return { per, ticks: Array.from({ length: n + 1 }, (_, i) => ({ v: (first + i) * per,
+    cls: marks.includes(i) ? "tgt" : i === cur ? "cur" : lit && i > Math.min(a, b) && i < Math.max(a, b) ? (m.range ? "band" : "lit") : "" })) };
 }
 
 export const THERMO_ICONS = ["filter", "bubbles", "lock", "eco", "heat", "power"] as const;
@@ -193,10 +213,29 @@ export function lightTile(hass: HomeAssistant, row: NspLightRow, colour?: string
   };
 }
 
-// --- Area header: name, last motion, the motion sensor's battery and the hold pin ---
+// --- Section header: a name, up to three readings, and a pin for a switch ---
+
+/** A reading in the header. Motion and battery sensors get their own drawing and wording unless an icon is set. */
+export interface NspHeaderItem {
+  entity: string;
+  attribute?: string;
+  icon?: string;
+  /** For screen readers; the header shows only the icon and reading. */
+  name?: string;
+  unit?: string;
+  decimals?: number;
+  /** Always, for a reading; while it is on, for something that is on or off (default orange). */
+  colour?: string;
+  tap_action?: ActionConfig;
+  hold_action?: ActionConfig;
+}
+export interface NspHeaderItemView { entity: string; kind: "motion" | "battery" | "other"; name: string; text: string; icon: string; stateIcon: boolean; now: boolean; low: boolean; pct: number; colour?: string; tap: ActionConfig; hold: ActionConfig }
+const MAX_ITEMS = 3;
 
 /** Each part takes an entity and its own tap and hold. Defaults: motion and battery open more-info on tap; the pin toggles on tap and opens more-info on hold. */
 export interface NspHeaderParts {
+  /** Any entities, each with its own icon, after motion and battery. */
+  items?: (string | NspHeaderItem)[];
   motion?: string;
   motion_tap_action?: ActionConfig;
   motion_hold_action?: ActionConfig;
@@ -210,7 +249,30 @@ export interface NspHeaderParts {
 export type HeaderPart = "motion" | "battery" | "override";
 export const HEADER_PARTS: HeaderPart[] = ["motion", "battery", "override"];
 
-export const hasHeader = (cfg: NspHeaderParts) => HEADER_PARTS.some((p) => !!cfg[p]);
+/** Every item, including one just added in the editor that has no entity yet. */
+export const allItemsOf = (cfg: NspHeaderParts): NspHeaderItem[] => (cfg.items ?? []).map((x) => (typeof x === "string" ? { entity: x } : x)).filter((x) => x && typeof x === "object");
+export const hasHeader = (cfg: NspHeaderParts) => HEADER_PARTS.some((p) => !!cfg[p]) || allItemsOf(cfg).some((x) => x.entity);
+
+/** What the header shows between the name and the pin: motion and battery if set, then the items, three at most. */
+export const headerItems = (cfg: NspHeaderParts): (NspHeaderItem & { kind?: "motion" | "battery" })[] => [
+  ...(["motion", "battery"] as const).flatMap((p) => (cfg[p] ? [{ entity: cfg[p]!, kind: p, tap_action: partAction(cfg, p, "tap"), hold_action: partAction(cfg, p, "hold") }] : [])),
+  ...allItemsOf(cfg).filter((x) => x.entity),
+].slice(0, MAX_ITEMS);
+
+const ON = ["on", "open", "unlocked"], ON_OFF = [...ON, "off", "closed", "locked"];
+export function headerItemView(hass: HomeAssistant, x: ReturnType<typeof headerItems>[number], now = Date.now()): NspHeaderItemView {
+  const s = hass.states[x.entity], dc = x.attribute ? "" : (s?.attributes.device_class as string | undefined) ?? "";
+  const kind: NspHeaderItemView["kind"] = x.kind ?? (x.entity.startsWith("binary_sensor.") && ["motion", "occupancy", "presence"].includes(dc) ? "motion" : dc === "battery" ? "battery" : "other");
+  const act = (a: ActionConfig | undefined, or: ActionConfig["action"]): ActionConfig => (a?.action ? a : { action: or });
+  const base = { entity: x.entity, kind, name: x.name || (kind === "motion" ? "Motion" : kind === "battery" && x.kind ? "Sensor battery" : (s?.attributes.friendly_name as string | undefined) || x.entity),
+    ...(x.icon || kind === "other" ? iconFor(s, { type: "", entity: x.entity, attribute: x.attribute, icon: x.icon }) : { icon: "", stateIcon: false }),
+    now: false, low: false, pct: 0, tap: act(x.tap_action, "more-info"), hold: act(x.hold_action, "none") };
+  const own = chartColour(x.colour, true);
+  if (kind === "motion") { const m = motionText(s, now); return { ...base, text: m.text, now: m.now, colour: m.now ? own : undefined }; }
+  if (kind === "battery") { const b = batteryText(s); return { ...base, text: b.text, low: b.low, pct: b.pct, colour: b.low ? undefined : own }; }
+  const { value, unit } = readValue(hass, s, x), onOff = !x.attribute && !!s && ON_OFF.includes(s.state), on = onOff && ON.includes(s!.state);
+  return { ...base, text: unit ? `${value}${/^[%°]/.test(unit) ? "" : " "}${unit}` : value, now: on, colour: !onOff || on ? own : undefined };
+}
 
 /** The action for a part's gesture, with its default. */
 export function partAction(cfg: NspHeaderParts, part: HeaderPart, g: "tap" | "hold"): ActionConfig {

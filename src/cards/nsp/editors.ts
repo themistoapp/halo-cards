@@ -10,7 +10,7 @@ import type { HomeAssistant } from "../../shared/types";
 import { favouritesOf } from "../media/logic";
 import { allRowsOf, type SceneRow } from "../scenes/logic";
 import { FITTING_NAMES, LIGHT_ICONS } from "./light-icons";
-import { HEADER_PARTS, THERMO_ICONS, allLightRowsOf, isRoom, type NspThermoButton, type NspThermostatConfig, type NspLightConfig, type NspLightPresetsConfig, type NspLightRow, type NspMediaPresetsConfig, type NspPlatesConfig, type HaloUpdateConfig } from "./logic";
+import { HEADER_PARTS, allItemsOf, type NspHeaderItem, THERMO_ICONS, allLightRowsOf, isRoom, type NspThermoButton, type NspThermostatConfig, type NspLightConfig, type NspLightPresetsConfig, type NspLightRow, type NspMediaPresetsConfig, type NspPlatesConfig, type HaloUpdateConfig } from "./logic";
 
 type Field = { name: string; required?: boolean; selector?: unknown; type?: string; schema?: Field[]; title?: string; flatten?: boolean };
 const entity = (domain: string | string[]): Field => ({ name: "entity", required: true, selector: { entity: { domain } } });
@@ -82,13 +82,23 @@ const FITTING: Field = { name: "fitting", selector: { select: { mode: "dropdown"
 const ACTION = (name: string): Field => ({ name, selector: { ui_action: {} } });
 const LIGHT: Field[] = [{ ...entity("light") }, { type: "grid", name: "", schema: [NAME, FITTING] }, { name: "icon", selector: { icon: {} } },
   { type: "expandable", name: "", flatten: true, title: "Tap and hold", schema: [ACTION("tap_action"), ACTION("hold_action")] }];
-/** The area header: motion, its battery and the hold pin, each with its own tap and hold. */
+/** The heading over a room: motion, its battery and the hold pin, each with its own tap and hold. */
 const HEADER: Field[] = [
   { name: "motion", selector: { entity: { domain: "binary_sensor" } } },
   { name: "battery", selector: { entity: { domain: ["sensor", "binary_sensor"] } } },
   { name: "override", selector: { entity: { domain: ["switch", "input_boolean"] } } },
   { type: "expandable", name: "", flatten: true, title: "Tap and hold on the header", schema: HEADER_PARTS.flatMap((p) => [ACTION(`${p}_tap_action`), ACTION(`${p}_hold_action`)]) },
 ];
+/** Any other reading in the heading. */
+const HEADER_ITEM: Field[] = [
+  { name: "entity", required: true, selector: { entity: {} } },
+  { type: "grid", name: "", schema: [{ name: "icon", selector: { icon: {} } },
+    { name: "colour", selector: { select: { mode: "dropdown", custom_value: true, options: ["orange", "blue", "green", "red", "yellow", "teal", "white"] } } }] },
+  { type: "expandable", name: "", flatten: true, title: "Tap and hold", schema: [ACTION("tap_action"), ACTION("hold_action")] },
+];
+const ITEM_LABELS = { entity: "Entity", icon: "Icon (optional)", colour: "Colour (optional)", tap_action: "Tap (default more-info)", hold_action: "Hold" };
+const itemList = (ed: NspEditor<any>, cfg: NspLightConfig, set: (c: NspLightConfig) => void) => html`<h4>Readings beside the name (up to three show)</h4>
+  ${rowList(ed, allItemsOf(cfg), HEADER_ITEM, (items) => set(clean({ ...cfg, items: items.length ? items.map(clean) : undefined })), "Add reading", { entity: "" } as NspHeaderItem, ITEM_LABELS)}`;
 const HEADER_LABELS = {
   motion: "Motion or occupancy sensor (optional)", battery: "Its battery (optional)", override: "Override switch: the pin (optional)",
   motion_tap_action: "Motion: tap (default more-info)", motion_hold_action: "Motion: hold",
@@ -98,7 +108,7 @@ const HEADER_LABELS = {
 };
 
 export class NspLightCardEditor extends NspEditor<NspLightConfig> {
-  static override styles = [LIST_CSS, css`.mode { margin-top: 12px; }`];
+  static override styles = [LIST_CSS, css`.mode { margin-top: 12px; } h4 { margin: 20px 0 0; font-weight: 500; }`];
   protected override labels: Record<string, string> = { entity: "Light", name: "Name (optional)", fitting: "Fitting (icon)", icon: "Or any icon (optional)", room: "Room name (optional)", ...HEADER_LABELS };
   protected schema(): Field[] { return LIGHT; }
   override render() {
@@ -110,14 +120,29 @@ export class NspLightCardEditor extends NspEditor<NspLightConfig> {
         <button class="mode" @click=${() => { const { entity: e, name, fitting, icon, ...rest } = cfg; this.emit({ ...rest, lights: [{ entity: e ?? "", name, fitting, icon }].map(clean) }); }}>Make it a room of several lights</button>`;
     }
     return html`${this.form({ ...cfg, room: cfg.name ?? "" }, [{ name: "room", selector: { text: {} } }, ...HEADER], ({ room, ...v }) => this.emit(clean({ ...cfg, ...v, name: room || undefined })))}
+      ${itemList(this, cfg, (c) => this.emit(c))}
+      <h4>Lights</h4>
       ${rowList(this, allLightRowsOf(cfg), LIGHT, (lights) => this.emit({ ...cfg, lights: lights.map(clean) }), "Add light", { entity: "" } as NspLightRow)}`;
   }
 }
 
-export class NspAreaCardEditor extends NspEditor<NspLightConfig> {
-  protected override labels: Record<string, string> = { name: "Area name", ...HEADER_LABELS };
-  protected schema(): Field[] { return [{ name: "name", selector: { text: {} } }, ...HEADER]; }
+export class NspSectionHeaderCardEditor extends NspEditor<NspLightConfig> {
+  static override styles = [LIST_CSS, css`h4 { margin: 20px 0 0; font-weight: 500; }`];
+  protected override labels: Record<string, string> = { ...HEADER_LABELS, name: "Name" };
+  /** Motion and battery only when the card already has them: a new one adds them as readings. */
+  protected schema(): Field[] {
+    const cfg = this._config!, old = (["motion", "battery"] as const).filter((p) => cfg[p]);
+    const parts = [...old, "override" as const];
+    return [NAME, ...HEADER.filter((f) => parts.includes(f.name as never)),
+      { type: "expandable", name: "", flatten: true, title: "Tap and hold", schema: parts.flatMap((p) => [ACTION(`${p}_tap_action`), ACTION(`${p}_hold_action`)]) }];
+  }
+  override render() {
+    if (!this.hass || !this._config) return html``;
+    const cfg = this._config;
+    return html`${this.form(cfg, this.schema(), (v) => this.emit(clean({ ...cfg, ...v })))}${itemList(this, cfg, (c) => this.emit(c))}`;
+  }
 }
+export class NspAreaCardEditor extends NspSectionHeaderCardEditor {}
 
 /** A button under the thermostat. */
 const THERMO_BUTTON: Field[] = [
@@ -280,11 +305,11 @@ export class NspWeatherCardEditor extends NspEditor<NspWeatherConfig> {
 export class NspThermostatCardEditor extends NspEditor<NspThermostatConfig> {
   static override styles = [LIST_CSS, css`h4 { margin: 20px 0 0; font-weight: 500; }`];
   protected override labels: Record<string, string> = {
-    entity: "Thermostat", name: "Name (optional)",
+    entity: "Thermostat", name: "Name (optional)", ticks: "Temperature ticks along the bottom, one to each half degree",
     mode: "Or toggle a thermostat mode with off", preset: "Or toggle a thermostat preset", icon: "Icon (built-in or mdi:…)", colour: "Colour when on (optional)",
     tap_action: "Tap (default: toggle)", hold_action: "Hold (default more-info)",
   };
-  protected schema() { return [entity("climate"), NAME]; }
+  protected schema() { return [entity("climate"), NAME, { name: "ticks", selector: { boolean: {} } }]; }
   override render() {
     if (!this.hass || !this._config) return html``;
     const cfg = this._config, bLabels = { ...this.labels, entity: "Entity (empty: the thermostat)", name: "Label (optional)" };

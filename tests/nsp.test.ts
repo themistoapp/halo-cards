@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "../src/index";
 import { buildMedia } from "../src/cards/media/logic";
-import { batteryText, lightTile, mediaLine, motionText, partAction, plateAgo, plateHit, plateRows, presetsOf, thermoButton, thermoView, updateView, vehicleLook } from "../src/cards/nsp/logic";
+import { batteryText, lightTile, mediaLine, motionText, partAction, plateAgo, plateHit, plateRows, presetsOf, thermoButton, thermoTicks, thermoView, updateView, vehicleLook } from "../src/cards/nsp/logic";
 import { VERSION } from "../src/version";
 import { nspEntityView } from "../src/cards/nsp/entity-logic";
 import { compassPoint, weatherRows } from "../src/cards/nsp/weather-logic";
@@ -232,6 +232,67 @@ describe("NSP light", () => {
     expect(c.$(".tile").className).toContain("na");
     press(c.$(".tile"), "pointerdown"); press(c.$(".tile"), "pointerup");
     expect(c.calls).toHaveLength(0);
+  });
+});
+
+describe("NSP thermostat ticks", () => {
+  const clim = (a: object = {}, state = "heat") => ent("climate.t", state, { hvac_modes: ["heat", "off"], hvac_action: "heating", current_temperature: 19.5, temperature: 21, min_temp: 10, max_temp: 30, target_temp_step: 0.5, ...a });
+  const scale = (s: ReturnType<typeof ent>) => thermoTicks(buildThermostat(hassOf([s]), { type: "x", entity: "climate.t" }));
+  const cls = (s: ReturnType<typeof ent>, c: string) => scale(s).ticks.filter((t) => t.cls === c).map((t) => t.v);
+
+  it("draws one tick to each half degree, lit from the room to the target while heating", () => {
+    expect(scale(clim()).ticks).toHaveLength(41);
+    expect(cls(clim(), "cur")).toEqual([19.5]);
+    expect(cls(clim(), "lit")).toEqual([20, 20.5]);
+    expect(cls(clim(), "tgt")).toEqual([21]);
+    expect(cls(clim({ hvac_action: "idle" }), "lit")).toEqual([]);
+    expect(cls(clim({}, "off"), "tgt")).toEqual([]);
+  });
+  it("moves one tick for a half degree thermostat and two for a whole degree one", async () => {
+    for (const [step, ticks] of [[0.5, 1], [1, 2]]) {
+      const c = await mount("nsp-thermostat-card", { entity: "climate.t", ticks: true }, [clim({ target_temp_step: step })]);
+      const at = () => c.all(".scale i").findIndex((i: Element) => i.classList.contains("tgt")), before = at();
+      c.all(".step")[1].click(); await c.el.updateComplete;
+      expect(at() - before).toBe(ticks);
+    }
+    expect((await mount("nsp-thermostat-card", { entity: "climate.t" }, [clim()])).$(".scale")).toBeNull();
+  });
+  it("slides by whole steps and sends once, and ignores a touch that doesn't slide", async () => {
+    vi.useFakeTimers();
+    const c = await mount("nsp-thermostat-card", { entity: "climate.t", ticks: true }, [clim({ target_temp_step: 1 })]);
+    const el = c.$(".scale"); el.getBoundingClientRect = () => ({ width: 400 }) as DOMRect; // 40 gaps: 10 px to a tick
+    const go = (type: string, x: number) => el.dispatchEvent(new PointerEvent(type, { button: 0, clientX: x, clientY: 5, bubbles: true }));
+    go("pointerdown", 100); go("pointerup", 103); vi.advanceTimersByTime(1000);
+    expect(c.calls).toHaveLength(0);
+    go("pointerdown", 100); go("pointermove", 112); go("pointermove", 141); vi.advanceTimersByTime(1000);
+    expect(c.calls).toHaveLength(0);
+    go("pointerup", 141); vi.advanceTimersByTime(1000);
+    expect(c.calls).toEqual([["climate", "set_temperature", { entity_id: "climate.t", temperature: 23 }]]);
+    vi.useRealTimers();
+  });
+});
+
+describe("NSP section header", () => {
+  const list = [ent("sensor.out", "7.5", { unit_of_measurement: "°C" }), ent("lock.door", "unlocked"), ent("binary_sensor.pir", "on", { device_class: "occupancy" }), ent("sensor.extra", "1")];
+  it("works with only a name, and under its old name", async () => {
+    for (const tag of ["nsp-section-header-card", "nsp-area-card"]) {
+      const c = await mount(tag, { name: "Garden" }, []);
+      expect(c.$(".area .nm").textContent).toBe("Garden");
+      expect(c.$(".part")).toBeNull();
+    }
+    expect(window.customCards!.some((c) => c.type === "nsp-section-header-card")).toBe(true);
+    expect(window.customCards!.some((c) => c.type === "nsp-area-card")).toBe(false);
+  });
+  it("shows any entity with its own icon, three at most", async () => {
+    const c = await mount("nsp-section-header-card", { items: [{ entity: "sensor.out", icon: "mdi:thermometer" }, { entity: "lock.door", colour: "#0000ff" }, "binary_sensor.pir", "sensor.extra"] }, list);
+    const [a, b, m, ...rest] = c.all(".part");
+    expect(rest).toHaveLength(0);
+    expect(a.textContent).toContain("7.5°C");
+    expect((a.querySelector("ha-icon") as any).icon).toBe("mdi:thermometer");
+    expect(b.className).toContain("now");
+    expect(b.getAttribute("style")).toContain("color");
+    expect(m.textContent).toContain("Now");
+    expect(m.querySelector(".wave")).toBeTruthy();
   });
 });
 

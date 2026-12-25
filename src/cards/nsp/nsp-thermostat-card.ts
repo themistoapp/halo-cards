@@ -2,9 +2,9 @@ import { css, html, nothing, svg } from "lit";
 import { state } from "lit/decorators.js";
 import { gestures, runAction, type Gesture } from "../../shared/actions";
 import type { HomeAssistant } from "../../shared/types";
-import { buildThermostat, stepTarget, turnOnMode, type ThermoModel } from "../thermostat/logic";
+import { buildThermostat, snapTarget, stepTarget, turnOnMode, type ThermoModel } from "../thermostat/logic";
 import { FIGURE, NspCard, firstOf, nspStyles } from "./base";
-import { thermoButton, thermoView, type NspThermoButtonView, type NspThermostatConfig } from "./logic";
+import { thermoButton, thermoTicks, thermoView, type NspThermoButtonView, type NspThermostatConfig } from "./logic";
 
 const chevron = (d: string) => html`<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d=${d}/></svg>`;
 
@@ -41,6 +41,18 @@ export class NspThermostatCard extends NspCard<NspThermostatConfig> {
       .sub { margin-top: 2px; font-size: 13px; }
       .ctl { flex: 1; max-height: 56px; margin-left: -14px; justify-content: space-between; }
       .t { flex: 1; min-width: 0; }
+    }
+    /* The scale: each tick is half a degree. Slide along it to change the target; the ticks are short, their target 44 px. */
+    .scale { display: none; }
+    @container card (min-width: 300px) {
+      .tks .row { min-height: 60px; padding-top: 6px; box-sizing: border-box; }
+      .scale { flex: none; display: block; position: relative; height: 44px; margin: 0 var(--pad); touch-action: pan-y; }
+      .scale.live { cursor: ew-resize; }
+      .scale i { position: absolute; bottom: 12px; width: 2px; height: 12px; margin-left: -1px; border-radius: 1px; background: var(--track); pointer-events: none; }
+      .scale .lit, .scale .band { background: var(--tone); }
+      .scale .band { opacity: .6; }
+      .scale .cur { height: 20px; background: var(--soft); }
+      .scale .tgt { height: 20px; width: 4px; margin-left: -2px; border-radius: 2px; background: var(--tone); }
     }
     .bar { flex: 4 1 0; min-height: 48px; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); border-top: 1px solid var(--line); }
     .bt { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 6px; font-size: 15px; color: var(--quiet); transition: color .3s ease-out; }
@@ -144,8 +156,13 @@ export class NspThermostatCard extends NspCard<NspThermostatConfig> {
   private _step(dir: 1 | -1) {
     const m = this._shown(this._model());
     if (!thermoView(m).canStep) return;
-    this._pending = stepTarget(m.tgt!, dir, m.step, m.min, m.max);
-    clearTimeout(this._send); clearTimeout(this._clear);
+    this._aim(stepTarget(m.tgt!, dir, m.step, m.min, m.max));
+  }
+  /** Shows a target at once and sends it when the presses or the slide stop. */
+  private _aim(v: number, sliding = false) {
+    this._pending = v;
+    clearTimeout(this._send); clearTimeout(this._clear); this._send = undefined;
+    if (sliding) return;
     this._send = window.setTimeout(() => this._sendNow(), 700);
     // Cloud thermostats can take a few seconds to report back.
     this._clear = window.setTimeout(() => { this._pending = undefined; }, 8000);
@@ -154,6 +171,35 @@ export class NspThermostatCard extends NspCard<NspThermostatConfig> {
     clearTimeout(this._send); this._send = undefined;
     if (this._pending === undefined) return;
     this._hass!.callService("climate", "set_temperature", { entity_id: this._config!.entity, temperature: this._pending });
+  }
+
+  /** Sliding moves the target by as many ticks as the finger passes, wherever it starts, so a stray touch changes nothing. */
+  private _slide(e: PointerEvent) {
+    const m = this._shown(this._model());
+    if (e.button !== 0 || !thermoView(m).canStep) return;
+    const el = e.currentTarget as HTMLElement, { per, ticks } = thermoTicks(m), px = (el.getBoundingClientRect().width || 1) / Math.max(1, ticks.length - 1);
+    const x0 = e.clientX, y0 = e.clientY, from = m.tgt!;
+    let sliding = false, to = from;
+    const move = (ev: PointerEvent) => {
+      const dx = ev.clientX - x0;
+      if (!sliding) {
+        if (Math.abs(dx) <= 8 || Math.abs(dx) <= Math.abs(ev.clientY - y0)) return;
+        sliding = true; el.setPointerCapture?.(ev.pointerId);
+      }
+      to = snapTarget(from + (dx / px) * per, m.step, m.min, m.max);
+      this._aim(to, true);
+    };
+    const end = () => {
+      el.removeEventListener("pointermove", move); el.removeEventListener("pointerup", end); el.removeEventListener("pointercancel", end);
+      if (!sliding) return;
+      if (to === this._model().tgt) this._pending = undefined; else this._aim(to);
+    };
+    el.addEventListener("pointermove", move); el.addEventListener("pointerup", end); el.addEventListener("pointercancel", end);
+  }
+  private _scale(m: ThermoModel) {
+    const { ticks } = thermoTicks(m), last = Math.max(1, ticks.length - 1), tone = m.tone === "heat" ? "var(--heat)" : m.tone === "cool" ? "#5ac8fa" : "var(--ink)";
+    return html`<div class="scale ${thermoView(m).canStep ? "live" : ""}" style="--tone:${tone}" aria-hidden="true" @pointerdown=${this._slide}>${ticks.map((t, i) =>
+      html`<i class=${t.cls} style="left:${((i / last) * 100).toFixed(2)}%"></i>`)}</div>`;
   }
 
   private _toggle() {
@@ -170,7 +216,7 @@ export class NspThermostatCard extends NspCard<NspThermostatConfig> {
   override render() {
     const m = this._shown(this._model()), v = thermoView(m);
     const bs = this._views();
-    return html`<ha-card class=${bs.length ? "btns" : ""}><div class="row">
+    return html`<ha-card class="${bs.length ? "btns" : ""} ${this._config!.ticks ? "tks" : ""}"><div class="row">
       <button class="who" aria-label=${`${m.name}: ${v.status}. Turn ${v.on ? "off" : "on"}`} ?disabled=${!m.available} @click=${this._toggle}>
         <div class="name cut">${m.name}</div><div class="sub cut"><b>${v.status}</b>${v.now ? html` • ${v.now}` : nothing}</div></button>
       <div class="ctl">
@@ -178,7 +224,7 @@ export class NspThermostatCard extends NspCard<NspThermostatConfig> {
         <div class="t ${v.tone}">${v.target}</div>
         <button class="step" aria-label="Warmer" ?disabled=${!v.canStep} @click=${() => this._step(1)}>${chevron("M9.500 5.500L16 12l-6.500 6.500")}</button>
       </div>
-    </div>${bs.length ? html`<div class="bar">${bs.map((b, i) => {
+    </div>${this._config!.ticks ? this._scale(m) : nothing}${bs.length ? html`<div class="bar">${bs.map((b, i) => {
       const g = this._gest(i);
       return html`<button class="bt ${b.on ? "on" : ""}" style=${b.on ? `color:${b.colour}` : ""} aria-pressed=${b.service ? String(b.on) : nothing} aria-label=${`${b.label}${b.service ? `: ${b.on ? "on" : "off"}` : ""}`}
         ?disabled=${!b.available} @pointerdown=${g.down} @pointermove=${g.move} @pointerup=${g.up} @pointercancel=${g.cancel} @pointerleave=${g.cancel} @keydown=${g.key} @contextmenu=${(e: Event) => e.preventDefault()}>
