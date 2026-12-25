@@ -81,7 +81,7 @@ export function thermoView(m: ThermoModel): NspThermo {
 }
 
 export const THERMO_ICONS = ["filter", "bubbles", "lock", "eco", "heat", "power"] as const;
-const COLOURS: Record<string, string> = { blue: "#5ac8fa", orange: "#ff8a3d", green: "#5fd18b", red: "#ff5a52", white: "#f2f2f2" };
+const COLOURS: Record<string, string> = { blue: "#5ac8fa", orange: "#ff8a3d", green: "#4cd964", red: "#ff7a70", white: "#f2f2f2" };
 export interface NspThermoButtonView {
   label: string;
   /** A built-in icon name, or an mdi: icon; empty: the entity's own icon. */
@@ -389,5 +389,5 @@ export function updateView(hass: HomeAssistant, cfg: HaloUpdateConfig, running: 
     return { entity, name, kind: "reload", status: `${installed} installed · this screen runs ${bare(running)}`, button: "Reload", icon: "reload", colour: "#ff8a3d" };
   if (s.state === "on" && latest && latest !== installed)
     return { entity, name, kind: "update", status: `${latest} is out · you have ${installed || "?"}`, button: "Update", icon: "get", colour: "#5ac8fa" };
-  return { entity, name, kind: "current", status: `${installed || (halo ? bare(running) : "?")} · up to date`, button: "Check", icon: "ok", colour: "#5fd18b" };
+  return { entity, name, kind: "current", status: `${installed || (halo ? bare(running) : "?")} · up to date`, button: "Check", icon: "ok", colour: "#4cd964" };
 }

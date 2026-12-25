@@ -3,7 +3,7 @@ import { state } from "lit/decorators.js";
 import { gestures, runAction, type Gesture } from "../../shared/actions";
 import type { HomeAssistant } from "../../shared/types";
 import { buildThermostat, stepTarget, turnOnMode, type ThermoModel } from "../thermostat/logic";
-import { NspCard, firstOf, nspStyles } from "./base";
+import { FIGURE, NspCard, firstOf, nspStyles } from "./base";
 import { thermoButton, thermoView, type NspThermoButtonView, type NspThermostatConfig } from "./logic";
 
 const chevron = (d: string) => html`<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d=${d}/></svg>`;
@@ -20,38 +20,36 @@ const ICONS: Record<string, ReturnType<typeof svg>> = {
 };
 
 export class NspThermostatCard extends NspCard<NspThermostatConfig> {
-  // Sizes follow the card's width: exactly as designed at the panel's 456 px, smaller in a dashboard column,
-  // and under 300 px the name goes on top with the controls full width beneath it.
+  // The target scales with the card's width; the name and mode don't. Under 300 px the name goes on top with the
+  // controls full width beneath it.
   static override styles = [nspStyles, css`
-    ha-card { container-type: inline-size; }
     ha-card.btns { min-height: 160px; }
     .row { flex: 7 1 0; min-height: 88px; display: flex; align-items: stretch; padding-right: clamp(2px, 2.2cqw, 10px); }
-    .who { flex: 1; padding-left: clamp(14px, 6.2cqw, 28px); text-align: left; }
-    .name { font-size: clamp(17px, 5.1cqw, 23px); font-weight: 500; }
-    .sub { margin-top: clamp(3px, 1.3cqw, 6px); font-size: clamp(13px, 3.8cqw, 17px); color: var(--quiet); }
+    .who { flex: 1; min-height: 44px; padding-left: var(--pad); text-align: left; }
+    .name { font-size: 17px; font-weight: 500; }
+    .sub { margin-top: clamp(3px, 1.3cqw, 6px); font-size: 15px; color: var(--quiet); }
     .sub b { color: var(--soft); font-weight: 500; }
     .ctl { flex: none; display: flex; }
-    .step { flex: none; width: clamp(36px, 14.1cqw, 64px); display: grid; place-items: center; color: var(--soft); }
+    .step { flex: none; width: clamp(44px, 14.1cqw, 64px); display: grid; place-items: center; color: var(--soft); }
     .step svg { width: clamp(22px, 6.6cqw, 30px); height: clamp(22px, 6.6cqw, 30px); }
-    .t { flex: none; min-width: clamp(64px, 26cqw, 118px); align-self: center; text-align: center; white-space: nowrap; font-size: clamp(30px, 10.6cqw, 48px); line-height: 1; font-weight: 300; letter-spacing: clamp(-1px, -.22cqw, 0px); font-variant-numeric: tabular-nums; }
+    .t { flex: none; min-width: clamp(64px, 26cqw, 118px); align-self: center; text-align: center; white-space: nowrap; font-size: ${FIGURE}; line-height: 1; font-weight: 300; letter-spacing: clamp(-1px, -.22cqw, 0px); font-variant-numeric: tabular-nums; }
     .t.heat { color: var(--heat); }
     .t.off { color: var(--quiet); }
-    @container (max-width: 300px) {
-      .row { flex-direction: column; justify-content: center; gap: 2px; padding: 8px 4px 4px 14px; }
+    @container card (max-width: 299px) {
+      .row { flex-direction: column; justify-content: center; gap: 2px; padding: 8px 4px 4px var(--pad); }
       .who { flex: none; padding: 0; }
-      .name { font-size: 17px; }
       .sub { margin-top: 2px; font-size: 13px; }
-      .ctl { flex: 1; max-height: 56px; margin-left: -10px; justify-content: space-between; }
-      .t { flex: 1; min-width: 0; font-size: 34px; }
+      .ctl { flex: 1; max-height: 56px; margin-left: -14px; justify-content: space-between; }
+      .t { flex: 1; min-width: 0; }
     }
     .bar { flex: 4 1 0; min-height: 48px; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); border-top: 1px solid var(--line); }
-    .bt { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 6px; font-size: 14px; color: var(--quiet); transition: color .3s ease-out; }
+    .bt { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 6px; font-size: 15px; color: var(--quiet); transition: color .3s ease-out; }
     .bt + .bt { border-left: 1px solid var(--line); }
     .bt svg, .bt ha-icon, .bt ha-state-icon { flex: none; }
     .bt ha-icon, .bt ha-state-icon { --mdc-icon-size: 22px; }
     .ic { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
     .ic .d { stroke-width: 1; }
-    @container (max-width: 300px) { .bt .w { display: none; } }
+    @container card (max-width: 299px) { .bt .w { display: none; } }
     /* Each says what changed, once. Nothing loops. */
     .draw { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset .6s ease-out; }
     .on .draw { stroke-dashoffset: 0; }

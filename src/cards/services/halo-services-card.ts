@@ -10,7 +10,7 @@ const OUT = html`<svg class="out" viewBox="0 0 24 24" aria-hidden="true"><path d
 export class HaloServicesCard extends ServicesBase<ServicesConfig> {
   static override styles = [nspStyles, servicesStyles, css`
     :host { height: auto; }
-    ha-card { height: auto; padding: 16px; background: #000; container-type: inline-size; }
+    ha-card { height: auto; font-size: 16px; padding: 16px; background: #000; container-type: inline-size; }
     h2, h3, p { margin: 0; font-weight: 500; }
     .top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; }
     .top h2 { font-size: 28px; }

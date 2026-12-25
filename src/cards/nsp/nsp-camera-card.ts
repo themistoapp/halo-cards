@@ -23,7 +23,6 @@ function loadPlayer(entity: string): Promise<boolean> {
 /** A camera as stills that go live on a tap, over what it last detected. With several, it turns to the one that has just triggered. */
 export class NspCameraCard extends NspCard<NspCameraConfig> {
   static override styles = [nspStyles, css`
-    ha-card { container-type: inline-size; }
     .view { position: relative; flex: 1; min-height: 0; display: flex; }
     .pic { position: relative; flex: 1; min-width: 0; overflow: hidden; background: #111112; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
     .pic:focus-visible { outline: var(--halo-focus, 0px) solid var(--ink); outline-offset: -3px; }
@@ -32,14 +31,14 @@ export class NspCameraCard extends NspCard<NspCameraConfig> {
     .pic.contain img { object-fit: contain; }
     .msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 0 20px; color: var(--quiet); text-align: center; }
     .tabs { position: absolute; top: 0; left: 0; right: 0; display: flex; padding: 4px; pointer-events: none; }
-    .tab { flex: 0 1 auto; padding: 4px; font-size: 14px; font-weight: 500; pointer-events: auto; }
+    .tab { flex: 0 1 auto; padding: 6px; font-size: 15px; font-weight: 500; pointer-events: auto; }
     .tab.one { pointer-events: none; }
     .tab span { display: flex; align-items: center; gap: 7px; height: 32px; padding: 0 12px; border-radius: 6px; background: rgba(17, 17, 18, .72); color: var(--ink); }
     .tab b { font-weight: 500; min-width: 0; }
     .tab.on:not(.one) span { background: var(--ink); color: #111; }
     .tab i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--heat); }
     .live { position: absolute; right: 8px; bottom: 8px; height: 26px; padding: 0 10px; display: flex; align-items: center; gap: 6px; border-radius: 6px; background: rgba(17, 17, 18, .72); font-size: 13px; font-weight: 500; pointer-events: none; }
-    .live i { width: 8px; height: 8px; border-radius: 50%; background: #ff5a52; }
+    .live i { width: 8px; height: 8px; border-radius: 50%; background: var(--bad); }
     .again { position: absolute; right: 0; bottom: 0; padding: 8px; font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; }
     .again span { display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border-radius: 6px; background: rgba(17, 17, 18, .72); }
     .again svg { width: 18px; height: 18px; fill: currentColor; }
@@ -58,10 +57,10 @@ export class NspCameraCard extends NspCard<NspCameraConfig> {
     .tile .chip { gap: 8px; }
     .tile .chip ha-icon { width: 22px; height: 22px; --mdc-icon-size: 22px; }
     .tile .chip .n { display: none; }
-    .tile .chip .t { font-size: 14px; }
+    .tile .chip .t { font-size: 15px; }
     .tile .chip.seen .t { color: var(--ink); }
     /* Half a dashboard column: the two latest. */
-    @container (max-width: 300px) { .chip:nth-child(n + 3) { display: none; } .tab span { padding: 0 9px; } }
+    @container card (max-width: 299px) { .chip:nth-child(n + 3) { display: none; } .tab span { padding: 0 9px; } }
   `];
 
   static getConfigElement() { return document.createElement("nsp-camera-card-editor"); }

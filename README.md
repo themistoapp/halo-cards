@@ -446,7 +446,9 @@ figures:
 
 ## NSPanel Pro cards
 
-Twelve cards for the Sonoff NSPanel Pro's 480 × 480 screen. They are always dark, whatever the theme, and kept light for its processor: flat colours, no blur or looping animation, and a redraw only when one of the card's own entities changes. Leave the height on automatic and they are 104 px tall (NSP Media is 216 px, the same as two small ones and the gap), so four small ones fit the screen with 12 px margins, 8 px gaps and Home Assistant's header hidden.
+How they should look and adapt to size is in the [NSP card guidelines](design/nsp-guidelines.html): download the file and open it in a browser.
+
+Twelve cards for the Sonoff NSPanel Pro's 480 × 480 screen. They are always dark, whatever the theme, and kept light for its processor: flat colours, no blur or looping animation, and a redraw only when one of the card's own entities changes. They adapt to their own width, so most also work at half width (6 columns): under 300 px a card shows less rather than smaller, and from 640 px it spreads into two columns or one row. Leave the height on automatic and they are 104 px tall (NSP Media is 216 px, the same as two small ones and the gap), so four small ones fit the screen with 12 px margins, 8 px gaps and Home Assistant's header hidden.
 
 ```yaml
 type: custom:nsp-media-card
@@ -480,7 +482,7 @@ name: Nest              # optional
 
 The line under the name shows the mode, Heat or Off: tap it or the name to change it. Only the colour of the target shows what the heating is doing: orange while heating, white when idle and grey when off. The arrows are off while the thermostat is off. Presses are sent once you stop tapping.
 
-It fits any width: at the panel's full width it looks as designed, in a narrower dashboard column the text, arrows and temperature shrink together, and under 300 px the name and mode move on top with the arrows and temperature full width beneath.
+It fits any width: at the panel's full width it looks as designed, in a narrower dashboard column the temperature and arrows shrink, and under 300 px the name and mode move on top with the arrows and temperature full width beneath.
 
 Optional buttons sit in a row underneath, as many as you like:
 

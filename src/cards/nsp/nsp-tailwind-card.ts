@@ -8,26 +8,40 @@ import { PANEL, panelLit, tailwindIndex, tailwindView, watchedBy, type BoardView
 /** Your Tailwind LED boards: which are online, the cards in each deck, firmware and Wi-Fi, and the server's version. */
 export class NspTailwindCard extends NspCard<NspTailwindConfig> {
   static override styles = [nspStyles, servicesStyles, css`
-    ha-card { padding: 14px 16px 0; font-variant-numeric: tabular-nums; }
+    ha-card { padding: 14px var(--pad) 0; font-variant-numeric: tabular-nums; }
     .hd { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-bottom: 12px; font-size: 15px; color: var(--soft); }
-    .hd b { font-size: 20px; font-weight: 500; color: var(--ink); }
+    .hd b { font-size: 21px; font-weight: 500; color: var(--ink); }
     .b { width: 100%; display: flex; align-items: center; gap: 14px; padding: 12px 0; border-top: 1px solid var(--line); text-align: left; }
     .led { flex: none; width: 60px; height: 60px; padding: 3px; box-sizing: border-box; border-radius: 6px; background: #0a0a0b; }
     .led circle { fill: #232325; }
     .led .on { fill: #ffb000; }
     .tx { flex: 1; min-width: 0; }
-    .nm { font-size: 20px; line-height: 26px; font-weight: 500; }
+    .nm { font-size: 21px; line-height: 26px; font-weight: 500; }
     .off .nm { color: var(--soft); }
     .ln { font-size: 15px; line-height: 21px; color: var(--soft); }
     .ln.bad { color: var(--bad); }
-    .rt { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; font-size: 14px; line-height: 18px; color: var(--soft); }
+    .rt { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; font-size: 13px; line-height: 18px; color: var(--soft); }
     .rt b { font-size: 15px; font-weight: 500; color: var(--ink); }
     .wf { display: flex; align-items: center; gap: 7px; }
+    .wf i { font-style: normal; }
     .wf rect { fill: #4b4b4d; }
     .wf .on { fill: var(--good); }
     .wf.weak .on { fill: var(--warn); }
-    .ft { margin-top: auto; display: flex; justify-content: space-between; gap: 12px; padding: 11px 0 13px; border-top: 1px solid var(--line); font-size: 14px; color: var(--soft); }
+    .ft { margin-top: auto; display: flex; justify-content: space-between; gap: 12px; padding: 11px 0 13px; border-top: 1px solid var(--line); font-size: 13px; color: var(--soft); }
     .msg { padding: 12px 0 14px; border-top: 1px solid var(--line); font-size: 15px; line-height: 21px; color: var(--soft); }
+    /* Narrow: the board, its name and signal. A board that is off still says so. */
+    @container card (max-width: 299px) {
+      .hd { font-size: 13px; }
+      .hd b, .nm { font-size: 17px; }
+      .hd span { flex: none; }
+      .led { width: 44px; height: 44px; }
+      .b:not(.off) .ln, .rt b, .wf i { display: none; }
+    }
+    /* Wide: two boards side by side. */
+    @container card (min-width: 640px) {
+      ha-card { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 32px; align-content: center; }
+      .hd, .ft, .msg { grid-column: 1 / -1; }
+    }
   `];
 
   static getConfigElement() { return document.createElement("nsp-tailwind-card-editor"); }
@@ -70,7 +84,7 @@ export class NspTailwindCard extends NspCard<NspTailwindConfig> {
   private _wifi(b: BoardView) {
     if (b.bars === undefined) return nothing;
     return html`<span class="wf ${b.bars === 1 ? "weak" : ""}"><svg width="20" height="14" viewBox="0 0 20 14" role="img" aria-label=${`Wi-Fi ${b.bars} of 4 bars`}>
-      ${[0, 1, 2, 3].map((i) => svg`<rect class=${i < b.bars! ? "on" : ""} x=${i * 5.3} y=${10 - i * 3.2} width="3.8" height=${4 + i * 3.2} rx="1"></rect>`)}</svg>${b.dbm} dBm</span>`;
+      ${[0, 1, 2, 3].map((i) => svg`<rect class=${i < b.bars! ? "on" : ""} x=${i * 5.3} y=${10 - i * 3.2} width="3.8" height=${4 + i * 3.2} rx="1"></rect>`)}</svg><i>${b.dbm} dBm</i></span>`;
   }
 
   override render() {

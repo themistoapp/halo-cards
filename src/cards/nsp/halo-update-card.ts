@@ -19,15 +19,20 @@ const ICONS = {
  */
 export class HaloUpdateCard extends NspCard<HaloUpdateConfig> {
   static override styles = [nspStyles, css`
-    ha-card { flex-direction: row; align-items: center; gap: 12px; padding: 0 18px 0 20px; }
-    .who { flex: 1; min-width: 0; display: flex; align-items: center; gap: 16px; height: 100%; text-align: left; }
+    ha-card { flex-direction: row; align-items: center; gap: 12px; padding: 0 var(--pad); }
+    .who { flex: 1; min-width: 0; display: flex; align-items: center; gap: 16px; height: 100%; min-height: 44px; text-align: left; }
     .txt { min-width: 0; display: flex; flex-direction: column; gap: 5px; }
     .nm { font-size: 17px; font-weight: 500; }
-    .st { font-size: 14px; color: var(--quiet); transition: color .3s; }
+    .st { font-size: 15px; color: var(--quiet); transition: color .3s; }
     svg.ic { flex: none; width: 30px; height: 30px; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: stroke .3s; }
     .go { flex: none; height: 44px; padding: 0 18px; border-radius: 22px; font-size: 15px; font-weight: 500; background: #2b2b2d; white-space: nowrap; transition: background-color .3s, color .3s; }
     .go.hot { color: #0b0b0c; }
-    .bar { position: absolute; left: 0; bottom: 0; height: 3px; background: #5ac8fa; transition: width .4s ease-out; }
+    .bar { position: absolute; left: 0; bottom: 0; height: 4px; background: #5ac8fa; transition: width .4s ease-out; }
+    @container card (max-width: 299px) {
+      svg.ic { display: none; }
+      .go { padding: 0 14px; }
+      .st { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; font-size: 13px; }
+    }
     @media (prefers-reduced-motion: reduce) { .st, svg.ic, .go, .bar { transition: none; } }
   `];
 

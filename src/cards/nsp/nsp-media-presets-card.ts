@@ -13,10 +13,10 @@ export class NspMediaPresetsCard extends NspCard<NspMediaPresetsConfig> {
     .row { flex: 1; display: flex; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; padding: 0 12px; }
     .row::-webkit-scrollbar { display: none; }
     button { flex: 1 0 98px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 8px; color: var(--quiet); }
-    .pic { flex: none; width: 60px; height: 60px; border-radius: 6px; object-fit: cover; display: grid; place-items: center; color: #fff; font-size: 26px; font-weight: 500; }
+    .pic { flex: none; width: 60px; height: 60px; border-radius: 6px; object-fit: cover; display: grid; place-items: center; color: #fff; font-size: 28px; font-weight: 500; }
     .on { color: var(--ink); }
     .on .pic { outline: 2px solid var(--ink); outline-offset: 2px; }
-    .nm { width: 90px; text-align: center; font-size: 14px; font-weight: 500; }
+    .nm { width: 90px; text-align: center; font-size: 13px; font-weight: 500; }
   `];
 
   static getConfigElement() { return document.createElement("nsp-media-presets-card-editor"); }
