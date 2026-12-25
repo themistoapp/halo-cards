@@ -2,6 +2,7 @@ import type { NspEntityConfig, NspMarker, NspSecondary } from "./entity-logic";
 import type { NspEnergyConfig } from "./energy-logic";
 import { LABELS as ENERGY_LABELS, ent } from "../energy/editor";
 import { DEFAULT_STATS, EXTRAS, type NspFlightsConfig } from "./flights-logic";
+import { statusesOf, type NspPageHeaderConfig, type NspStatus } from "./page-logic";
 import { COLOURS, type NspUsageConfig } from "./usage-logic";
 import type { NspTailwindConfig } from "./tailwind-logic";
 import type { NspWeatherConfig } from "./weather-logic";
@@ -153,6 +154,22 @@ export class NspSectionHeaderCardEditor extends NspEditor<NspLightConfig> {
     if (!this.hass || !this._config) return html``;
     const cfg = this._config;
     return html`${this.form(cfg, this.schema(), (v) => this.emit(clean({ ...cfg, ...v })))}${itemList(this, cfg, (c) => this.emit(c))}`;
+  }
+}
+const STATUS: Field[] = [...HEADER_ITEM.slice(0, 2),
+  { type: "expandable", name: "", flatten: true, title: "When it shows, and when it turns amber", schema: [{ name: "hide_when", selector: { text: {} } }, { name: "warn_when", selector: { text: {} } },
+    { type: "grid", name: "", schema: ["warn_above", "warn_below"].map((name) => ({ name, selector: { number: { mode: "box", step: "any" } } })) }] },
+  ...HEADER_ITEM.slice(2)];
+const STATUS_LABELS = { ...ITEM_LABELS, hide_when: "Hide while the state is (such as 0, off)", warn_when: "Amber while the state is (such as on, open)", warn_above: "Amber above", warn_below: "Amber below" };
+export class NspPageHeaderCardEditor extends NspEditor<NspPageHeaderConfig> {
+  static override styles = [LIST_CSS, css`h4 { margin: 20px 0 0; font-weight: 500; }`];
+  protected override labels = { name: "Title" };
+  protected schema(): Field[] { return [NAME]; }
+  override render() {
+    if (!this.hass || !this._config) return html``;
+    const cfg = this._config;
+    return html`${this.form(cfg, this.schema(), (v) => this.emit(clean({ ...cfg, ...v })))}<h4>Statuses (three fit beside a short title on the panel)</h4>
+      ${rowList(this, statusesOf(cfg), STATUS, (s) => this.emit(clean({ ...cfg, statuses: s.length ? s.map(clean) : undefined })), "Add status", { entity: "" } as NspStatus, STATUS_LABELS)}`;
   }
 }
 export class NspAreaCardEditor extends NspSectionHeaderCardEditor {}

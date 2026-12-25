@@ -25,7 +25,7 @@ Numbers, times and dates follow your Home Assistant profile: language, number fo
 | Title | `custom:halo-title-card` | 12 × 2 greeting or date, 12 × 1 heading |
 | Backdrop | `custom:halo-backdrop-card` | 12 × 2 daylight tile, or hidden (no room taken) |
 | Services (Uptime Kuma) | `custom:halo-services-card` | full width, height follows the services |
-| NSP Media, NSP Media Presets, NSP Light Presets, NSP Thermostat, NSP Energy, NSP Light, NSP Section Header, NSP Camera, NSP Services, NSP Flights, NSP Tailwind, NSP Usage | `custom:nsp-…-card` | 12 wide (NSP Light: 6 wide, or 12 for a room), height automatic. For the NSPanel Pro: see [NSPanel Pro cards](#nspanel-pro-cards) |
+| NSP Media, NSP Media Presets, NSP Light Presets, NSP Thermostat, NSP Energy, NSP Light, NSP Page Header, NSP Section Header, NSP Camera, NSP Services, NSP Flights, NSP Tailwind, NSP Usage | `custom:nsp-…-card` | 12 wide (NSP Light: 6 wide, or 12 for a room), height automatic. For the NSPanel Pro: see [NSPanel Pro cards](#nspanel-pro-cards) |
 
 And four badges for the row at the top of a view (`badges:`): thermostat, gauge, weather and on/off. See [Halo badges](#halo-badges).
 
@@ -550,6 +550,30 @@ lights:
 ```
 
 A room is the same tiles two to a row, 12 columns wide, under a heading. **All off** shows while any are on. Each light in a room takes its own `tap_action` and `hold_action` too.
+
+### Page header
+
+`custom:nsp-page-header-card` goes at the top of a page: a large title, the time and date, and a few statuses. It has no card behind it, and its text follows the dashboard's theme, light or dark.
+
+```yaml
+type: custom:nsp-page-header-card
+name: Home
+statuses:
+  - lock.front_door                       # any entity on its own
+  - entity: sensor.hallway_temperature
+    warn_below: 16                        # amber below this; warn_above too
+  - entity: sensor.washing_time_left
+    icon: mdi:washing-machine
+    hide_when: "0"                        # leaves it out while the state is any of these, separated by commas
+  - entity: vacuum.downstairs
+    warn_when: "error"                    # amber while the state is any of these
+    colour: blue                          # otherwise this colour
+    tap_action: { action: navigate, navigation_path: /lovelace/cleaning }
+```
+
+- **Fit:** three short statuses fit beside a short title on the panel. With more, or a longer title, they move under the date by themselves.
+- **Amber by itself:** unlocked locks, open doors and windows, leaks, smoke and problems, and batteries under 20%. Your own amber settings replace these. A locked lock is green.
+- **Tap** opens the entity's details, unless you set `tap_action`. `hold_action`, `attribute`, `unit` and `decimals` work as in the section header.
 
 ### Section header
 

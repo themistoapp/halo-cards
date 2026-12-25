@@ -34,6 +34,7 @@ import { NspEnergyCard } from "./cards/nsp/nsp-energy-card";
 import { NspEntityCard } from "./cards/nsp/nsp-entity-card";
 import { NspWeatherCard } from "./cards/nsp/nsp-weather-card";
 import { NspAreaCard, NspLightCard, NspSectionHeaderCard } from "./cards/nsp/nsp-light-card";
+import { NspPageHeaderCard } from "./cards/nsp/nsp-page-header-card";
 import { NspPlatesCard } from "./cards/nsp/nsp-plates-card";
 import { NspCameraCard } from "./cards/nsp/nsp-camera-card";
 import { NspUsageCard } from "./cards/nsp/nsp-usage-card";
@@ -42,7 +43,7 @@ import { NspTailwindCard } from "./cards/nsp/nsp-tailwind-card";
 import { NspServicesCard } from "./cards/nsp/nsp-services-card";
 import { HaloServicesCard } from "./cards/services/halo-services-card";
 import { HaloUpdateCard } from "./cards/nsp/halo-update-card";
-import { NspUsageCardEditor, NspEnergyCardEditor, NspAreaCardEditor, NspSectionHeaderCardEditor, NspLightCardEditor, NspLightPresetsCardEditor, NspMediaCardEditor, NspMediaPresetsCardEditor, NspPlatesCardEditor, NspThermostatCardEditor, HaloUpdateCardEditor, NspEntityCardEditor, NspCameraCardEditor, HaloServicesCardEditor, NspServicesCardEditor, NspFlightsCardEditor, NspTailwindCardEditor, NspWeatherCardEditor } from "./cards/nsp/editors";
+import { NspPageHeaderCardEditor, NspUsageCardEditor, NspEnergyCardEditor, NspAreaCardEditor, NspSectionHeaderCardEditor, NspLightCardEditor, NspLightPresetsCardEditor, NspMediaCardEditor, NspMediaPresetsCardEditor, NspPlatesCardEditor, NspThermostatCardEditor, HaloUpdateCardEditor, NspEntityCardEditor, NspCameraCardEditor, HaloServicesCardEditor, NspServicesCardEditor, NspFlightsCardEditor, NspTailwindCardEditor, NspWeatherCardEditor } from "./cards/nsp/editors";
 import { HaloBooleanBadge, HaloGaugeBadge, HaloThermostatBadge, HaloWeatherBadge } from "./cards/badges/halo-badges";
 import { HaloBooleanBadgeEditor, HaloGaugeBadgeEditor, HaloThermostatBadgeEditor, HaloWeatherBadgeEditor } from "./cards/badges/editors";
 
@@ -79,6 +80,7 @@ const CARDS: [string, CustomElementConstructor, string, CustomElementConstructor
   ["nsp-media-presets-card", NspMediaPresetsCard, "nsp-media-presets-card-editor", NspMediaPresetsCardEditor, "NSP Media Presets", "For the NSPanel Pro: Sonos favourites in a row that scrolls sideways."],
   ["nsp-light-presets-card", NspLightPresetsCard, "nsp-light-presets-card-editor", NspLightPresetsCardEditor, "NSP Light Presets", "For the NSPanel Pro: a row of scenes that light up for 10 seconds when tapped."],
   ["nsp-light-card", NspLightCard, "nsp-light-card-editor", NspLightCardEditor, "NSP Light", "For the NSPanel Pro: a light as a tile with a line icon for its fitting, or a room of them under a heading with motion, battery and an override pin. Tap switches, slide sideways to dim."],
+  ["nsp-page-header-card", NspPageHeaderCard, "nsp-page-header-card-editor", NspPageHeaderCardEditor, "NSP Page Header", "For the top of a page: a large title, the time and date, and a few statuses of your choice that turn amber when they need you."],
   ["nsp-section-header-card", NspSectionHeaderCard, "nsp-section-header-card-editor", NspSectionHeaderCardEditor, "NSP Section Header", "For the NSPanel Pro: a section's name on one slim line, with up to three readings of your choice, such as motion or a battery, and a pin for an override switch."],
   ["halo-update-card", HaloUpdateCard, "halo-update-card-editor", HaloUpdateCardEditor, "Halo Update", "One update in one slot: Halo Cards itself by default, or any update entity such as an integration from the Marketplace. Check, install, then reload or restart to finish."],
   ["nsp-plates-card", NspPlatesCard, "nsp-plates-card-editor", NspPlatesCardEditor, "NSP Plates", "For the NSPanel Pro: the last few number plates UniFi Protect read, newest first. Plates you name show on yellow with their name."],
