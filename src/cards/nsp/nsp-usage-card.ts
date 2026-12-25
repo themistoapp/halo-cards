@@ -3,7 +3,7 @@ import { fmtDate, fmtNum } from "../../shared/format";
 import type { HomeAssistant } from "../../shared/types";
 import { NspCard, nspStyles, titleBar, titleStyles } from "./base";
 import { statusView } from "./nsp-status";
-import { amount, arrivedText, average, colourOf, currencySign, dayName, daysOf, findMeter, guessMeter, loadUsage, money, niceMax, startOfDay, total, type Meter, type NspUsageConfig, type Usage } from "./usage-logic";
+import { amount, arrivedText, average, colourOf, currencySign, dayName, daysOf, findMeter, guessMeter, loadUsage, money, niceMax, reachText, startOfDay, total, type Meter, type NspUsageConfig, type Usage } from "./usage-logic";
 
 const REFRESH = 10 * 60_000, RETRY = 60_000, STORE = "nsp-usage-card-unit";
 
@@ -50,7 +50,7 @@ export class NspUsageCard extends NspCard<NspUsageConfig> {
   `];
 
   static getConfigElement() { return document.createElement("nsp-usage-card-editor"); }
-  static getStubConfig(hass?: HomeAssistant): Partial<NspUsageConfig> { const m = hass && guessMeter(hass); return m ? { entity: m.use, ...(m.cost ? { cost: m.cost } : {}) } : {}; }
+  static getStubConfig(hass?: HomeAssistant): Partial<NspUsageConfig> { if (hass && Object.values(hass.states).some((s) => s.attributes.use_statistic)) return {}; const m = hass && guessMeter(hass); return m ? { entity: m.use, ...(m.cost ? { cost: m.cost } : {}) } : {}; }
 
   private _meter?: Meter;
   private _data?: Usage;
@@ -63,7 +63,7 @@ export class NspUsageCard extends NspCard<NspUsageConfig> {
   private _timer?: number;
   private _ro?: ResizeObserver;
 
-  protected watched() { return this._meter ? [this._meter.use] : []; }
+  protected watched() { return this._meter ? [this._meter.entity ?? this._meter.use] : []; }
 
   override setConfig(config: NspUsageConfig) {
     super.setConfig(config);
@@ -119,10 +119,11 @@ export class NspUsageCard extends NspCard<NspUsageConfig> {
   }
 
   private _status() {
-    const s = this._hass!.states[this._meter?.use ?? ""];
+    const s = this._hass!.states[this._meter?.entity ?? this._meter?.use ?? ""];
     if (!s) return "";
-    const down = s.state === "unavailable" || s.state === "unknown";
-    return statusView([{ name: down ? "No reading" : arrivedText(Date.parse(s.last_changed), Date.now(), this._w || 456), health: down ? "down" : "up" }], []);
+    // A dated meter has no figure for today until today's first reading comes in.
+    const down = s.state === "unavailable" || (s.state === "unknown" && !s.attributes.latest);
+    return statusView([{ name: down ? "No reading" : arrivedText(Date.parse(s.attributes.arrived ?? s.last_changed), Date.now(), this._w || 456), health: down ? "down" : "up" }], s.attributes.latest ? [{ label: "Latest data", value: reachText(Date.parse(s.attributes.latest)) }] : []);
   }
 
   private _plot(values: Map<number, number>, avg: number | undefined, sel: number, now: number) {

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "../src/index";
-import { arrivedText, average, findMeter, guessMeter, loadUsage, niceMax, startOfDay } from "../src/cards/nsp/usage-logic";
+import { arrivedText, average, findMeter, guessMeter, loadUsage, niceMax, reachText, startOfDay } from "../src/cards/nsp/usage-logic";
 import { ent, hassOf } from "./helpers";
 
 const NOW = new Date(2026, 11, 25, 14, 30).getTime(), day = (n: number) => startOfDay(NOW, n);
@@ -28,6 +28,13 @@ describe("NSP Usage", () => {
     expect(await findMeter(home(none), { type: "x" })).toEqual({ use: USE, cost: COST });
     expect(await findMeter(home(none, [states[2]]), { type: "x" })).toBeUndefined();
     expect(guessMeter(hassOf([ent("sensor.gasoline_total", "1", { unit_of_measurement: "kWh", state_class: "total" })]))).toBeUndefined();
+  });
+  it("draws HomeLab's dated history rather than its sensor", async () => {
+    const lab = ent("sensor.gas_meter_gas_today", "unknown", { use_statistic: "homelab:gas_a_energy", cost_statistic: "homelab:gas_a_cost", latest: "x" }), m = { use: "homelab:gas_a_energy", cost: "homelab:gas_a_cost", entity: lab.entity_id };
+    expect(await findMeter(home({}, [...states, lab]), { type: "x" })).toEqual(m);
+    expect(await findMeter(home({}, [...states, lab]), { type: "x", entity: lab.entity_id })).toEqual(m);
+    expect((await findMeter(home({}, [...states, lab]), { type: "x", entity: USE }))!.use).toBe(USE);
+    expect([reachText(day(0)), reachText(day(0) + 13.5 * 3600_000)]).toEqual(["End of Thu 24 Dec", "Fri 25 Dec, 13:30"]);
   });
   it("adds up days from the statistics", async () => {
     const h = home(), u = (await loadUsage(h, { use: USE, cost: COST }, 7, NOW))!;
@@ -70,6 +77,10 @@ describe("NSP Usage card", () => {
     expect(await text({ "energy/get_prefs": new Error("x") }, [])).toContain("Choose your gas sensor");
     expect(await text({ "recorder/get_statistics_metadata": [] })).toContain("no history");
     expect(await text({ "recorder/statistics_during_period": new Error("x") })).toContain("Waiting");
+    const lab = ent("sensor.gas_meter_gas_today", "unknown", { use_statistic: USE, cost_statistic: COST, latest: new Date(day(0)).toISOString(), arrived: new Date(NOW - 3600_000).toISOString() });
+    const dated = (await mount(home({}, [lab]))).shadowRoot.querySelector("nsp-status");
+    expect(dated.ticks[0]).toMatchObject({ health: "up", name: expect.stringContaining("13:30") });
+    expect(dated.rows).toEqual([{ label: "Latest data", value: "End of Thu 24 Dec" }]);
     const off = await mount(home({}, [ent(USE, "unavailable")]));
     expect(off.shadowRoot.querySelector("nsp-status").ticks).toEqual([{ name: "No reading", health: "down" }]);
   });

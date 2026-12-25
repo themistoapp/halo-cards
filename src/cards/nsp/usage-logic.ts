@@ -14,7 +14,8 @@ export interface NspUsageConfig {
   colour?: string;
 }
 
-export interface Meter { use: string; cost?: string }
+/** Statistics to draw, and the sensor that says how fresh they are when it isn't the same thing. */
+export interface Meter { use: string; cost?: string; entity?: string }
 interface GasSource { type: string; stat_energy_from: string; stat_cost?: string | null }
 
 export const COLOURS: Record<string, string> = { blue: "#6aa3ff", green: "#4cc9a0", orange: "#ff8a3d", purple: "#a99bff", pink: "#f78fb6", teal: "#5fe0d4", yellow: "#f2b84a" };
@@ -40,8 +41,16 @@ export function costBeside(hass: HomeAssistant, use: string): string | undefined
   return id !== use && hass.states[id] ? id : undefined;
 }
 
-/** The meter to draw: as set, else the Energy dashboard's gas, else a sensor that looks like one. */
+/** HomeLab's gas meter keeps dated history of its own, which its sensor points to. */
+function datedMeter(hass: HomeAssistant, id?: string): Meter | undefined {
+  const s = id ? hass.states[id] : Object.values(hass.states).find((e) => e.entity_id.startsWith("sensor.") && e.attributes.use_statistic);
+  return s?.attributes.use_statistic ? { use: s.attributes.use_statistic, cost: s.attributes.cost_statistic ?? undefined, entity: s.entity_id } : undefined;
+}
+
+/** The meter to draw: as set, else HomeLab's gas meter, else the Energy dashboard's gas, else a sensor that looks like one. */
 export async function findMeter(hass: HomeAssistant, cfg: NspUsageConfig): Promise<Meter | undefined> {
+  const dated = datedMeter(hass, cfg.entity);
+  if (dated) return { ...dated, cost: cfg.cost ?? dated.cost };
   if (cfg.entity && cfg.cost) return { use: cfg.entity, cost: cfg.cost };
   const ask = <T>(type: string) => hass.callWS<T>({ type }).catch(() => undefined);
   const [prefs, info] = await Promise.all([ask<{ energy_sources?: GasSource[] }>("energy/get_prefs"), ask<{ cost_sensors?: Record<string, string> }>("energy/info")]);
@@ -93,6 +102,12 @@ export function dayName(d: number, now: number): string {
   if (d === startOfDay(now)) return "Today";
   if (d === startOfDay(now, -1)) return "Yesterday";
   return fmtDate(new Date(d), { weekday: "short", day: "numeric", month: "short" }).replace(",", "");
+}
+
+/** How far the readings reach: "Fri 25 Dec, 13:30". */
+export function reachText(t: number): string {
+  const end = startOfDay(t) === t, d = new Date(end ? t - 1 : t), date = fmtDate(d, { weekday: "short", day: "numeric", month: "short" }).replace(",", "");
+  return end ? `End of ${date}` : `${date}, ${clock(t)}`;
 }
 
 /** When the reading last changed, in the length the width allows: "New data today 14:32", "Today 14:32", "14:32". */

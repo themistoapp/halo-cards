@@ -691,7 +691,7 @@ sections: []                          # as in the Halo Services card; leave out 
 
 ```yaml
 type: custom:nsp-usage-card
-entity: sensor.gas_usage_today    # optional; the gas meter in your Energy dashboard by default
+entity: sensor.gas_usage_today    # optional; HomeLab's gas meter by default, or the one in your Energy dashboard
 cost: sensor.gas_cost_today       # optional; the cost the Energy dashboard uses by default
 name: Gas use                     # optional, the default
 days: 7                           # 3 to 31
@@ -699,9 +699,10 @@ unit: use                         # or cost, to start in money; the switch remem
 colour: blue                      # orange, green, purple, pink, teal, yellow or any CSS colour
 ```
 
-- **History:** it draws Home Assistant's long-term statistics, the same as the Energy dashboard, so it works with any meter that dashboard accepts, such as Hildebrand Glow's gas sensors. It can only go back to when Home Assistant started recording the sensor. Today's bar can be up to an hour behind the sensor.
+- **Best with HomeLab:** the gas meter in [HomeLab](https://github.com/themistoapp/ha-halo-homelab) reads Hildebrand Glow's dated half-hourly readings, with up to 13 months of history. The card finds it by itself, so leave `entity` and `cost` out.
+- **Any other meter:** it draws Home Assistant's long-term statistics, the same as the Energy dashboard. They only go back to when Home Assistant started recording the sensor, and a reading counts on the day it arrived, not the day the gas was used.
 - **Cost:** without a cost sensor, there is no switch.
-- **Title bar:** when the reading last changed, with a red cross when the sensor has no reading. A restart of Home Assistant counts as a change.
+- **Title bar:** when new data arrived, with a red cross when the sensor has no reading. With HomeLab, tap or hover for how far the data reaches; with other sensors, a restart of Home Assistant counts as new data.
 
 ### NSP Flights
 

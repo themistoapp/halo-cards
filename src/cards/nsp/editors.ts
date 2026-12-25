@@ -227,7 +227,7 @@ export class NspFlightsCardEditor extends NspEditor<NspFlightsConfig> {
 }
 
 export class NspUsageCardEditor extends NspEditor<NspUsageConfig> {
-  protected override labels = { name: "Heading (default Gas use)", entity: "Meter (empty: the gas in your Energy dashboard)", cost: "Its cost (empty: as the Energy dashboard has it)", days: "Days shown", unit: "Start in", colour: "Colour" };
+  protected override labels = { name: "Heading (default Gas use)", entity: "Meter (empty: HomeLab’s gas meter, or the gas in your Energy dashboard)", cost: "Its cost (empty: as the Energy dashboard has it)", days: "Days shown", unit: "Start in", colour: "Colour" };
   protected schema(): Field[] {
     const pick = (name: string): Field => ({ name, selector: { entity: { domain: "sensor" } } });
     return [NAME, pick("entity"), pick("cost"), { type: "grid", name: "", schema: [{ name: "days", selector: { number: { min: 3, max: 31, mode: "box" } } }, { name: "unit", selector: { select: { mode: "dropdown", options: [{ value: "use", label: "Units" }, { value: "cost", label: "Money" }] } } },
