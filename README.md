@@ -687,25 +687,30 @@ sections: []                          # as in the Halo Services card; leave out 
 
 ### NSP Flights
 
-`custom:nsp-flights-card` shows what your own ADS-B receiver hears: aircraft now, how many different ones today, the furthest today, a small radar, aircraft an hour over the last 24 hours, and the nearest few with their height and distance. An aircraft squawking 7500, 7600 or 7700 goes to the top in red.
+`custom:nsp-flights-card` shows how your own ADS-B receiver is doing: whether it is running and for how long, aircraft now and today, aircraft an hour over the last 24 hours, the radio's own figures, and whether your feeders are connected.
 
-It needs the [HomeLab integration](https://github.com/themistoapp/ha-halo-homelab). Add your receiver there, then add this card and choose the receiver's *Aircraft* sensor. Everything can be set in the card's editor.
+It needs the [HomeLab integration](https://github.com/themistoapp/ha-halo-homelab). Add your receiver there, then add this card and choose the receiver's *Aircraft* sensor. Gain, processor use, dropped samples, tuning error and the FR24 feeder need HomeLab 0.4.0; for the feeder, choose **Reconfigure** on the receiver there and enter the feeder's address. Everything here can be set in the card's editor.
 
 ```yaml
 type: custom:nsp-flights-card
 entity: sensor.ads_b_receiver_aircraft
-count: 4                          # optional; aircraft to list, up to 8
 distance: mi                      # optional; mi (default), km or nm
-radar: true                       # optional, the default
 graph: true                       # optional, the default; the last 24 hours
-show: [highest, fastest]          # optional; more figures, below
-services: [ADS-B receiver, FR24 feeder]   # optional; Uptime Kuma monitors to tick along the bottom
+show: [signal, noise, gain, strong, messages, range, furthest, cpu]   # optional, the default; below
+services: [Other feeder]          # optional; Uptime Kuma monitors to list along the bottom, with their uptime
 tap_action: { action: url, url_path: "http://192.168.0.10:8080" }   # optional; opens your map
 ```
 
-`show` takes any of `closest`, `highest`, `fastest`, `military`, `helicopters`, `common` (most common type), `busiest` (hour today), `new_types`, `record` (furthest ever), `best` (range since the receiver restarted), `messages`, `signal`, `strong` (share of signals that are too strong) and `since` (how long the receiver has been running).
+`show` takes any of these, in the order you give them. Any the receiver doesn't publish are left out.
 
-If the receiver stops, the card says so rather than showing old aircraft.
+| | |
+| --- | --- |
+| Radio | `signal`, `noise`, `snr` (signal over noise), `peak`, `strong` (share of signals that are too strong), `gain`, `ppm` (tuning error) |
+| Receiver | `messages` and `positions` a second, `cpu`, `dropped` (samples lost in the last 15 minutes), `since` (how long it has run) |
+| Reach | `range` (last 15 minutes), `furthest` (today), `best` (since it started), `record` (ever), `located` (aircraft with a position) |
+| Aircraft | `closest`, `highest`, `fastest`, `military`, `helicopters`, `common` (commonest type), `busiest` (hour today), `new_types` |
+
+If the receiver stops, the card says so rather than showing old figures. An aircraft squawking 7500, 7600 or 7700 adds a red line.
 
 ### NSP Tailwind
 
@@ -796,27 +801,32 @@ markers:
 
 ### NSP Weather station
 
-`custom:nsp-weather-card` shows your weather station under a title bar with the pressure and its trend: a line drawing of the mast on the left, with a coloured dot on each part (wind vane, cups, rain bucket, sensor box) and a faint line from each to its reading. Each reading comes from its own sensor, so any station's integration works, and every one is optional.
+`custom:nsp-weather-card` shows your weather station as an icon and a figure for each reading, with the station's own uptime and Wi-Fi signal in the title bar. Each reading comes from its own sensor, so any station's integration works. Every one is optional, and one you leave out takes no space.
 
-| Part | Shows | Options |
-| --- | --- | --- |
-| Vane | where the wind comes from, as a compass point, with an arrow showing which way it blows | `wind_direction`: degrees (0 = north) or text such as `SW` |
-| Cups | wind speed, and the gust underneath | `wind_speed`, `wind_gust` |
-| Rain bucket | rain today, and the rate now | `rain_today`, `rain_rate` |
-| Sensor box | temperature, then humidity, pressure and its trend | `temperature`, `humidity`, `pressure`, `pressure_trend` (text such as `steady`, or a change such as `+0.4`, shown as rising, falling or steady) |
+| Shows | Options |
+| --- | --- |
+| Temperature, with today's high and low | `temperature`, `temperature_high`, `temperature_low` |
+| Humidity | `humidity` |
+| Pressure, rising, falling or steady | `pressure`, `pressure_trend` (text such as `steady`, or a change such as `+0.4`) |
+| Wind, where it comes from, and an arrow showing which way it blows | `wind_speed`, `wind_direction` (degrees, 0 = north, or text such as `SW`) |
+| Gust | `wind_gust` |
+| Rain today, and the rate while it is raining | `rain_today`, `rain_rate` |
+| In the title bar: how long the station has run | `uptime` (a duration, or the time it started) |
+| In the title bar: its Wi-Fi signal | `wifi` (in dBm) |
+| In the title bar, without an uptime: when it last sent a reading | `last_reading` |
 
-Tap a reading for its sensor's details. The arrow turns to each new direction.
+With a station from the [HomeLab integration](https://github.com/themistoapp/ha-halo-homelab), the high, low, trend and last reading are found from its temperature sensor. If the station stops, the title bar says so in red. Tap a reading for its sensor's details.
 
 ```yaml
 type: custom:nsp-weather-card
-wind_direction: sensor.station_wind_direction
-wind_speed: sensor.station_wind_speed
-wind_gust: sensor.station_wind_gust
-rain_today: sensor.station_rain_today
-rain_rate: sensor.station_rain_rate
-temperature: sensor.station_temperature
-humidity: sensor.station_humidity
-pressure: sensor.station_pressure
+temperature: sensor.weather_station_temperature
+humidity: sensor.weather_station_humidity
+pressure: sensor.weather_station_pressure
+wind_speed: sensor.weather_station_wind
+wind_direction: sensor.weather_station_wind_direction
+wind_gust: sensor.weather_station_gust
+rain_today: sensor.weather_station_rain_today
+rain_rate: sensor.weather_station_rain_rate
 ```
 
 ### Halo Update

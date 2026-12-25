@@ -4,7 +4,7 @@ import { buildMedia } from "../src/cards/media/logic";
 import { batteryText, lightTile, mediaLine, motionText, partAction, plateAgo, plateHit, plateRows, presetsOf, thermoButton, thermoTicks, thermoView, updateView, vehicleLook } from "../src/cards/nsp/logic";
 import { VERSION } from "../src/version";
 import { nspEntityView } from "../src/cards/nsp/entity-logic";
-import { compassPoint, weatherRows } from "../src/cards/nsp/weather-logic";
+import { compassPoint, stationState, weatherRows, withStation } from "../src/cards/nsp/weather-logic";
 import { FITTING_NAMES, LIGHT_ICONS, fittingOf, glowStrength } from "../src/cards/nsp/light-icons";
 import { buildThermostat } from "../src/cards/thermostat/logic";
 import { ent, hassOf } from "./helpers";
@@ -568,29 +568,47 @@ describe("NSP weather station", () => {
     ent("sensor.h", "80", { unit_of_measurement: "%" }), ent("sensor.p", "1022", { unit_of_measurement: "hPa" }), ent("sensor.tr", "-1.2")];
   const cfg = { type: "x", wind_direction: "sensor.dir", wind_speed: "sensor.spd", wind_gust: "sensor.gust", rain_today: "sensor.rain", rain_rate: "sensor.rate",
     temperature: "sensor.t", humidity: "sensor.h", pressure: "sensor.p", pressure_trend: "sensor.tr" };
-  it("reads each part from its own sensor", () => {
-    const [d, w, r, a] = weatherRows(hassOf(list()), cfg);
-    expect(d).toMatchObject({ value: "NE", detail: "from 45°", rotate: 225 });
-    expect(w).toMatchObject({ value: "7.9", unit: "km/h", detail: "Gust 20 km/h" });
-    expect(r).toMatchObject({ value: "1.4", unit: "mm", detail: "Now 0.2 mm/h" });
-    expect(a).toMatchObject({ value: "14.2", unit: "°C", detail: "80% · 1022 hPa, falling" });
+  const rows = (c: object = cfg, l = list()) => weatherRows(hassOf(l), { type: "x", ...c }).map((r) => [r.part, r.value, r.unit, r.detail]);
+  it("gives a row to each reading that is set", () => {
+    expect(rows()).toEqual([["temperature", "14.2", "°C", "Temperature"], ["humidity", "80", "%", "Humidity"], ["pressure", "1022", "hPa", "Falling"], ["wind", "7.9", "km/h", "NE"], ["gust", "20", "km/h", "Gust"], ["rain", "1.4", "mm", "0.2 mm/h"]]);
+    expect(rows({ temperature: "sensor.t", temperature_high: "sensor.t", temperature_low: "sensor.t" })).toEqual([["temperature", "14.2", "°C", "14.2–14.2°"]]);
+    expect(rows({ temperature: "sensor.t", temperature_low: "sensor.t" })[0][3]).toBe("Low 14.2°");
+    expect(rows({ temperature: "sensor.gone" })).toEqual([["temperature", "–", "", "Temperature"]]);
   });
-  it("takes a direction as text, and leaves out what isn't set", () => {
-    const [d] = weatherRows(hassOf(list("sw")), cfg);
-    expect(d).toMatchObject({ value: "SW", detail: "", rotate: 45 });
+  it("takes a direction as degrees or text", () => {
+    const wind = (dir: string) => weatherRows(hassOf(list(dir)), cfg).find((r) => r.part === "wind")!;
+    expect(wind("45")).toMatchObject({ detail: "NE", rotate: 225 });
+    expect(wind("sw")).toMatchObject({ detail: "SW", rotate: 45 });
+    expect(wind("unavailable")).toMatchObject({ detail: "Wind", rotate: undefined });
     expect(compassPoint(350)).toBe("N");
-    const rows = weatherRows(hassOf(list()), { type: "x", temperature: "sensor.t" });
-    expect(rows.map((x) => x.value)).toEqual(["–", "–", "–", "14.2"]);
-    expect(rows[3].detail).toBe("");
   });
-  it("draws the station and a row per part, each opening its sensor", async () => {
-    const c = await mount("nsp-weather-card", cfg, list());
-    expect(c.el.shadowRoot.querySelectorAll(".art circle[fill='#5fe0d4']").length).toBe(2);
-    const rows = [...c.el.shadowRoot.querySelectorAll(".r")] as HTMLElement[];
-    expect(rows.map((r) => r.querySelector(".v")!.textContent)).toEqual(["NE", "7.9km/h", "1.4mm", "14.2°"]);
+  it("says how the station is doing", () => {
+    const now = Date.parse("2026-12-24T12:00:00Z"), ago = (min: number) => new Date(now - min * 60_000).toISOString();
+    const st = (c: object, ...more: ReturnType<typeof ent>[]) => stationState(hassOf([...list(), ...more]), { ...cfg, ...c }, now);
+    expect(st({})).toEqual({ text: "", bad: false, dbm: undefined });
+    expect(st({ uptime: "sensor.u", wifi: "sensor.w" }, ent("sensor.u", "432", { unit_of_measurement: "h" }), ent("sensor.w", "-63"))).toEqual({ text: "Up 18 days", bad: false, dbm: -63 });
+    expect(st({ uptime: "sensor.u" }, ent("sensor.u", "7200", { unit_of_measurement: "s" })).text).toBe("Up 2 h");
+    expect(st({ uptime: "sensor.u" }, ent("sensor.u", ago(180))).text).toBe("Up 3 h");
+    expect(st({ last_reading: "sensor.l" }, ent("sensor.l", ago(1))).text).toBe("Just updated");
+    expect(st({ last_reading: "sensor.l" }, ent("sensor.l", ago(6))).text).toBe("Updated 6 min ago");
+    const off = hassOf([ent("sensor.t", "unavailable"), ent("sensor.l", ago(40))]);
+    expect(stationState(off, { type: "x", temperature: "sensor.t", last_reading: "sensor.l" }, now)).toEqual({ text: "Last heard 40 min ago", bad: true });
+    expect(stationState(off, { type: "x", temperature: "sensor.t" }, now)).toEqual({ text: "Not reporting", bad: true });
+  });
+  it("finds a HomeLab station's other readings, without overriding yours", () => {
+    const of = (device_id: string, translation_key: string, platform = "homelab") => ({ device_id, translation_key, platform });
+    const h = { ...hassOf(list()), entities: { "sensor.t": of("a", "temperature"), "sensor.hi": of("a", "high_today"), "sensor.lo": of("a", "low_today"), "sensor.l": of("a", "last_reading"), "sensor.other": of("b", "low_today") } } as any;
+    expect(withStation(h, { type: "x", temperature: "sensor.t", temperature_low: "sensor.mine" })).toEqual({ type: "x", temperature: "sensor.t", temperature_high: "sensor.hi", temperature_low: "sensor.mine", last_reading: "sensor.l" });
+    expect(withStation(h, { type: "x", temperature: "sensor.h" })).toEqual({ type: "x", temperature: "sensor.h" });
+  });
+  it("draws an icon and a figure for each, opening its sensor", async () => {
+    const c = await mount("nsp-weather-card", { ...cfg, wifi: "sensor.w" }, [...list(), ent("sensor.w", "-80")]);
+    const cells = [...c.el.shadowRoot.querySelectorAll(".r")] as HTMLElement[];
+    expect(cells.map((r) => r.querySelector(".v")!.textContent)).toEqual(["14.2°", "80%", "1022hPa", "7.9km/h", "20km/h", "1.4mm"]);
+    expect(c.$(".ttl .wf.weak").textContent).toContain("-80 dBm");
     let opened = "";
     c.el.addEventListener("hass-more-info", (e: Event) => { opened = (e as CustomEvent).detail.entityId; });
-    rows[2].click();
+    cells[5].click();
     expect(opened).toBe("sensor.rain");
   });
 });

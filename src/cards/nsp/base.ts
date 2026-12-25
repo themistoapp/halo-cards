@@ -1,6 +1,7 @@
-import { LitElement, css, html, nothing, unsafeCSS } from "lit";
+import { LitElement, css, html, nothing, svg, unsafeCSS, type TemplateResult } from "lit";
 import { setLocale } from "../../shared/format";
 import type { HassEntity, HomeAssistant } from "../../shared/types";
+import { wifiBars } from "./tailwind-logic";
 
 // Cards for the Sonoff NSPanel Pro (480 x 480, slow processor): always dark, flat colours, no blur, shadows or looping
 // animation, and a redraw only when one of the card's own entities changes. How they look and adapt is set out in
@@ -28,10 +29,20 @@ export const titleStyles = css`
   .ttl i { font-style: normal; }
   .ttl .bad { color: var(--bad); }
   .ttl .warn { color: var(--warn); }
-  @container card (max-width: 299px) { .ttl .wide, .ttl i { display: none; } .ttl { font-size: 13px; } .ttl b { font-size: 17px; } }
+  @container card (max-width: 299px) { .ttl .wide, .ttl i:not(.up) { display: none; } .ttl { font-size: 13px; } .ttl b { font-size: 17px; } }
 `;
 /** tone: "bad" or "warn" colour the right side. "wide" leaves it out under 300 px, where the card says it elsewhere. more: a detail that also goes under 300 px. */
-export const titleBar = (name: string, side = "", tone = "", more = "") => html`<div class="ttl"><b class="cut">${name}</b>${side ? html`<span class=${tone}>${side}${more ? html`<i> · ${more}</i>` : nothing}</span>` : nothing}</div>`;
+export const titleBar = (name: string, side: string | TemplateResult = "", tone = "", more = "") => html`<div class="ttl"><b class="cut">${name}</b>${side ? html`<span class=${tone}>${side}${more ? html`<i> · ${more}</i>` : nothing}</span>` : nothing}</div>`;
+
+export const wifiStyles = css`
+  .wf { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .wf rect { fill: var(--track); }
+  .wf rect.on { fill: var(--good); }
+  .wf.weak rect.on { fill: var(--warn); }
+  .wf i { font-style: normal; }
+`;
+export const wifi = (dbm: number) => { const bars = wifiBars(dbm); return html`<span class="wf ${bars === 1 ? "weak" : ""}"><svg width="20" height="14" viewBox="0 0 20 14" role="img" aria-label=${`Wi-Fi ${bars} of 4 bars`}>
+  ${[0, 1, 2, 3].map((i) => svg`<rect class=${i < bars ? "on" : ""} x=${i * 5.3} y=${10 - i * 3.2} width="3.8" height=${4 + i * 3.2} rx="1"></rect>`)}</svg><i>${dbm} dBm</i></span>`; };
 
 /** The main figure of a row or tile: 48 px on the panel, easing to 36 px on a narrow card. Nothing else scales. */
 export const FIGURE = unsafeCSS("clamp(36px, 10.6cqw, 48px)");

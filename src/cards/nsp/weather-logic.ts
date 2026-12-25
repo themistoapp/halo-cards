@@ -1,5 +1,6 @@
 import type { HomeAssistant } from "../../shared/types";
 import { readValue } from "../entity/logic";
+import { lasted } from "../services/logic";
 
 /** One sensor per reading, so any station's integration works. Every one is optional. */
 export interface NspWeatherConfig {
@@ -16,43 +17,78 @@ export interface NspWeatherConfig {
   pressure?: string;
   /** Optional text or number for the pressure's trend, such as "steady" or +0.4. */
   pressure_trend?: string;
+  temperature_high?: string;
+  temperature_low?: string;
+  /** The station's Wi-Fi signal in dBm. */
+  wifi?: string;
+  /** How long it has been running: a duration, or the time it started. */
+  uptime?: string;
+  /** When it last sent a reading. */
+  last_reading?: string;
 }
 
-export type WeatherPart = "direction" | "wind" | "rain" | "air";
-export interface WeatherRow { part: WeatherPart; entity?: string; value: string; unit: string; detail: string; rotate?: number; /** The air's detail in two parts, for a card wide enough to have the pressure in its title bar. */ humidity?: string; pressure?: string }
+export type WeatherPart = "temperature" | "humidity" | "pressure" | "wind" | "gust" | "rain";
+export interface WeatherRow { part: WeatherPart; label: string; entity: string; value: string; unit: string; detail: string; /** Which way the wind blows, or the pressure is heading, in degrees from north. */ rotate?: number }
+export interface StationState { text: string; bad: boolean; dbm?: number }
 
 const POINTS = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];
 export const compassPoint = (deg: number) => POINTS[Math.round((((deg % 360) + 360) % 360) / 22.5) % 16];
 const POINT_DEG = Object.fromEntries(POINTS.map((p, i) => [p, i * 22.5]));
 
-export const weatherEntities = (c: NspWeatherConfig) =>
-  [c.wind_direction, c.wind_speed, c.wind_gust, c.rain_today, c.rain_rate, c.temperature, c.humidity, c.pressure, c.pressure_trend].filter((e): e is string => !!e);
+const READINGS = ["wind_direction", "wind_speed", "wind_gust", "rain_today", "rain_rate", "temperature", "humidity", "pressure", "pressure_trend", "temperature_high", "temperature_low", "wifi", "uptime", "last_reading"] as const;
+export const weatherEntities = (c: NspWeatherConfig) => READINGS.map((k) => c[k]).filter((e): e is string => !!e);
 
+/** The HomeLab integration's own names for the readings that needn't be chosen. */
+const FOUND: Record<string, (typeof READINGS)[number]> = { high_today: "temperature_high", low_today: "temperature_low", last_reading: "last_reading", pressure_trend: "pressure_trend" };
+/** Fills in what a HomeLab station also has, from the device its temperature belongs to. */
+export function withStation(hass: HomeAssistant, c: NspWeatherConfig): NspWeatherConfig {
+  const all = (hass.entities ?? {}) as Record<string, { device_id?: string; translation_key?: string; platform?: string }>;
+  const own = c.temperature ? all[c.temperature] : undefined;
+  if (own?.platform !== "homelab" || !own.device_id) return c;
+  const found: Partial<NspWeatherConfig> = {};
+  for (const [id, e] of Object.entries(all)) { const k = e.device_id === own.device_id ? FOUND[e.translation_key ?? ""] : undefined; if (k) found[k] = id; }
+  return { ...found, ...c };
+}
+
+const known = (s?: string) => s !== undefined && s !== "" && !/^(unknown|unavailable)$/.test(s);
+const numeric = (s?: string) => (known(s) && Number.isFinite(Number(s)) ? Number(s) : undefined);
+const HOURS: Record<string, number> = { s: 1 / 3600, min: 1 / 60, h: 1, d: 24 };
+
+/** How the station itself is doing. */
+export function stationState(hass: HomeAssistant, c: NspWeatherConfig, now: number): StationState {
+  const st = (e?: string) => (e ? hass.states[e] : undefined);
+  const main = [c.temperature, c.humidity, c.pressure, c.wind_speed, c.rain_today].filter(Boolean);
+  const read = Date.parse(st(c.last_reading)?.state ?? ""), age = now - read;
+  if (main.length && main.every((e) => !known(st(e)?.state))) return { text: age > 0 ? `Last heard ${lasted(age)} ago` : "Not reporting", bad: true };
+  const u = st(c.uptime), n = numeric(u?.state);
+  const ran = n !== undefined ? n * (HOURS[u!.attributes.unit_of_measurement ?? "h"] ?? 1) * 3_600_000 : now - Date.parse(u?.state ?? "");
+  const text = ran >= 0 ? `Up ${lasted(ran)}` : age >= 0 ? (age < 120_000 ? "Just updated" : `Updated ${lasted(age)} ago`) : "";
+  return { text, bad: false, dbm: numeric(st(c.wifi)?.state) };
+}
+
+/** One per reading that is set, in this order. */
 export function weatherRows(hass: HomeAssistant, c: NspWeatherConfig): WeatherRow[] {
   const read = (e?: string) => (e ? readValue(hass, hass.states[e], { entity: e }) : undefined);
-  const txt = (r?: { value: string; unit: string }) => (!r || r.value === "–" ? "" : `${r.value}${r.unit && r.unit !== "%" && !r.unit.startsWith("°") ? " " : ""}${r.unit}`);
+  const txt = (e?: string) => { const r = read(e); return !r || r.value === "–" ? "" : `${r.value}${r.unit.startsWith("°") ? "°" : r.unit === "%" ? "%" : r.unit ? ` ${r.unit}` : ""}`; };
+  const rows: WeatherRow[] = [];
+  const add = (part: WeatherPart, label: string, entity: string | undefined, detail = "", rotate?: number) => {
+    const r = read(entity);
+    if (entity) rows.push({ part, label, entity, value: r?.value ?? "–", unit: r && r.value !== "–" ? r.unit : "", detail, rotate });
+  };
+  const hi = txt(c.temperature_high), lo = txt(c.temperature_low);
+  add("temperature", "Temperature", c.temperature, hi && lo ? `${lo.replace("°", "")}–${hi}` : hi ? `High ${hi}` : lo ? `Low ${lo}` : "Temperature");
+  add("humidity", "Humidity", c.humidity, "Humidity");
 
-  // Direction: a number of degrees, or a compass point as text
-  const dEnt = c.wind_direction, dState = dEnt ? hass.states[dEnt]?.state : undefined;
-  const dNum = dState !== undefined && dState !== "" && Number.isFinite(Number(dState)) ? Number(dState) : undefined;
-  const dText = dNum !== undefined ? compassPoint(dNum) : dState && !/^(unknown|unavailable)$/.test(dState) ? dState.toUpperCase() : "–";
-  const dDeg = dNum ?? POINT_DEG[dText];
-  const direction: WeatherRow = { part: "direction", entity: dEnt, value: dText, unit: "", detail: dNum !== undefined ? `from ${Math.round(dNum)}°` : "", rotate: dDeg === undefined ? undefined : (dDeg + 180) % 360 };
+  const change = c.pressure_trend ? hass.states[c.pressure_trend]?.state : undefined, n = numeric(change);
+  const trend = n !== undefined ? (Math.abs(n) < 0.5 ? "steady" : n > 0 ? "rising" : "falling") : known(change) ? change!.toLowerCase() : "";
+  add("pressure", "Pressure", c.pressure, trend ? trend[0].toUpperCase() + trend.slice(1) : "Pressure");
 
-  const speed = read(c.wind_speed), gust = read(c.wind_gust);
-  const wind: WeatherRow = { part: "wind", entity: c.wind_speed ?? c.wind_gust, value: speed?.value ?? "–", unit: speed?.unit ?? "", detail: txt(gust) ? `Gust ${txt(gust)}` : "" };
-
-  const today = read(c.rain_today), rate = read(c.rain_rate);
-  const rain: WeatherRow = { part: "rain", entity: c.rain_today ?? c.rain_rate, value: today?.value ?? "–", unit: today?.unit ?? "", detail: txt(rate) ? `Now ${txt(rate)}` : "" };
-
-  const temp = read(c.temperature), hum = read(c.humidity), pres = read(c.pressure);
-  const trendState = c.pressure_trend ? hass.states[c.pressure_trend]?.state : undefined;
-  const trendNum = trendState !== undefined && Number.isFinite(Number(trendState)) ? Number(trendState) : undefined;
-  const trend = trendNum !== undefined ? (Math.abs(trendNum) < 0.5 ? "steady" : trendNum > 0 ? "rising" : "falling")
-    : trendState && !/^(unknown|unavailable)$/.test(trendState) ? trendState.toLowerCase() : "";
-  const air: WeatherRow = { part: "air", entity: c.temperature ?? c.humidity ?? c.pressure, value: temp?.value ?? "–", unit: temp?.unit ?? "",
-    humidity: txt(hum), pressure: [txt(pres), trend].filter(Boolean).join(", "), detail: "" };
-  air.detail = [air.humidity, air.pressure].filter(Boolean).join(" · ");
-
-  return [direction, wind, rain, air];
+  // Direction: a number of degrees, or a compass point as text.
+  const from = c.wind_direction ? hass.states[c.wind_direction]?.state : undefined, deg = numeric(from);
+  const point = deg !== undefined ? compassPoint(deg) : known(from) ? from!.toUpperCase() : "", angle = deg ?? POINT_DEG[point];
+  add("wind", "Wind", c.wind_speed ?? c.wind_direction, point || "Wind", angle === undefined ? undefined : (angle + 180) % 360);
+  add("gust", "Gust", c.wind_gust, "Gust");
+  const rate = c.rain_rate ? numeric(hass.states[c.rain_rate]?.state) : undefined;
+  add("rain", "Rain", c.rain_today ?? c.rain_rate, c.rain_today ? (rate ? txt(c.rain_rate) : "Rain today") : "Rain now");
+  return rows;
 }

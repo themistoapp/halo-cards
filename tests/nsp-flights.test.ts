@@ -1,66 +1,72 @@
 import { afterEach, describe, expect, it } from "vitest";
 import "../src/index";
-import { compass, flightsView, ringFor, type NspFlightsConfig } from "../src/cards/nsp/flights-logic";
+import { DEFAULT_STATS, EXTRAS, flightsView, flightsWatched, type Extra, type NspFlightsConfig } from "../src/cards/nsp/flights-logic";
 import { ent, hassOf } from "./helpers";
 
 const NOW = Date.parse("2026-12-24T12:00:00Z"), cfg: NspFlightsConfig = { type: "x", entity: "sensor.adsb" };
-const plane = (o: object) => ({ hex: "4007aa", flight: "BAW27K", reg: "G-EUUA", type: "A320", alt: 7025, climb: 1800, distance: 3.4, bearing: 48, track: 95, emergency: "none", squawk: "1000", ...o });
-const hass = (attrs: object = {}, state = "23") => hassOf([ent("sensor.adsb", state, { receiver_now: NOW / 1000 - 10, with_position: 18, messages_per_second: 412, range: 231500, range_best: 372000, planes: [plane({})], radar: [[10, 90, 45], [40, 180, -1]], ...attrs })]);
+const day = { receiver_now: NOW / 1000 - 10, with_position: 18, messages_per_second: 1412, range: 231500, range_best: 372000, seen_today: 1284, hours: [5, null, 9], furthest_today: { distance: 201, flight: "UAE7KT" },
+  highest: { value: 43000, flight: "NJE4TB", type: "GLEX" }, military: 0, new_types: ["A", "B", "C", "D"], signal: -14.2, noise: -31, strong: 2.5, gain: 42.1, cpu: 14, dropped: 0, ppm: -1.3, since: NOW / 1000 - 12 * 86400 };
+const hass = (attrs: object = {}, state = "23") => hassOf([ent("sensor.adsb", state, { ...day, ...attrs })]);
+const stats = (show?: Extra[], attrs: object = {}, more: object = {}) => flightsView(hass(attrs), { ...cfg, ...more, show }, NOW).stats.map((x) => [x.label, x.value, x.unit]);
 
 describe("NSP flights", () => {
-  it("reads the receiver in the unit you choose", () => {
-    const v = flightsView(hass(), cfg, NOW);
-    expect(v).toMatchObject({ heard: 23, located: 18, range: "144 mi", ring: "50 mi", stale: undefined });
-    expect(v.planes[0]).toMatchObject({ name: "BAW27K", type: "A320", alt: "7,000 ft", dir: "up", where: "3.9 mi NE", alert: "" });
-    expect(flightsView(hass(), { ...cfg, distance: "km" }, NOW).range).toBe("232 km");
+  it("counts aircraft and says how long it has been up", () => {
+    expect(flightsView(hass(), cfg, NOW)).toMatchObject({ heard: 23, seen: "1,284", running: "12 days", hours: [5, undefined, 9], stale: undefined, alerts: [], lines: [] });
   });
-  it("puts north up on the radar", () => {
-    const [east, south] = flightsView(hass(), { ...cfg, distance: "nm" }, NOW).blips;
-    expect(east.x).toBeCloseTo(0.2); expect(east.y).toBeCloseTo(0); expect(east.turn).toBe(45);
-    expect(south.y).toBeCloseTo(0.8); expect(south.turn).toBeUndefined();
-    expect([compass(359), compass(-90), ringFor(0), ringFor(151)]).toEqual(["N", "W", 5, 200]);
+  it("shows the radio's figures until you choose others", () => {
+    expect(stats()).toEqual([["Signal", "-14.2", "dB"], ["Noise", "-31.0", "dB"], ["Gain", "42.1", "dB"], ["Too strong", "2.5", "%"], ["Messages", "1,412", "/s"], ["Range now", "144", "mi"], ["Furthest", "231", "mi"], ["Processor", "14", "%"]]);
+    expect(stats(["snr", "dropped", "ppm", "best", "military", "new_types", "highest", "nonsense" as never], {}, { distance: "km" }))
+      .toEqual([["Signal over noise", "16.8", "dB"], ["Dropped samples", "0", "%"], ["Tuning error", "-1.3", "ppm"], ["Best range", "372", "km"], ["Military", "0", ""], ["New types today", "4", ""], ["Highest", "43,000", "ft"]]);
   });
-  it("puts emergencies first, and copes with gaps in the data", () => {
-    const v = flightsView(hass({ planes: [plane({ flight: "", alt: "ground", climb: null }), plane({ flight: "", reg: "", alt: null, distance: 30 }), plane({ flight: "RYR1", squawk: "7700" })] }), cfg, NOW);
-    expect(v.planes.map((p) => [p.name, p.alt, p.alert])).toEqual([["RYR1", "7,000 ft", "Emergency"], ["G-EUUA", "On the ground", ""], ["4007AA", "", ""]]);
+  it("leaves out what the receiver doesn't publish", () => {
+    const bare = Object.fromEntries(Object.keys(day).map((k) => [k, undefined]));
+    expect(stats(Object.keys(EXTRAS) as Extra[], bare)).toEqual([]);
+    expect(stats(DEFAULT_STATS, { gain: null, cpu: null })).toHaveLength(6);
+  });
+  it("reads the FR24 feeder", () => {
+    const line = (fr24: object | null) => flightsView(hass({ fr24 }), cfg, NOW).lines.map((l) => [l.name, l.health, l.text]);
+    expect(line(null)).toEqual([]);
+    expect(line({ status: "connected", connected: true, aircraft: 23, since: NOW / 1000 - 3 * 86400 })).toEqual([["FR24 feeder", "up", "23 tracked · up 3 days"]]);
+    expect(line({ status: "connected", connected: true, aircraft: null, since: null })).toEqual([["FR24 feeder", "up", "Connected"]]);
+    expect(line({ status: "disconnected", connected: false })[0].slice(1)).toEqual(["down", "Not connected"]);
+    expect(line({ status: "no answer", connected: false })[0].slice(1)).toEqual(["down", "Not answering"]);
+  });
+  it("adds an emergency, and nothing about other aircraft", () => {
+    expect(flightsView(hass({ planes: [{ flight: "BAW1", squawk: "1000", emergency: "none" }, { flight: "", reg: "G-ABCD", squawk: "7700" }] }), cfg, NOW).alerts).toEqual(["G-ABCD: emergency"]);
   });
   it("says when the receiver has stopped", () => {
     expect(flightsView(hass({ receiver_now: NOW / 1000 - 840 }), cfg, NOW).stale).toBe("14 min");
-    expect(flightsView(hassOf([ent("sensor.adsb", "unavailable")]), cfg, NOW)).toMatchObject({ heard: undefined, planes: [], blips: [] });
-  });
-});
-
-describe("NSP flights, the day's figures", () => {
-  const day = { seen_today: 1284, hours: [5, null, 9], furthest_today: { distance: 201, flight: "UAE7KT" }, highest: { value: 43000, flight: "NJE4TB", type: "GLEX" }, military: 0, new_types: ["A", "B", "C", "D", "E"], signal: -14.2, noise: -31, since: NOW / 1000 - 7200 };
-  it("gives today's figures and the ones asked for, in order", () => {
-    const v = flightsView(hass(day), { ...cfg, show: ["signal", "highest", "military", "new_types", "fastest", "messages", "best", "since", "nonsense" as never] }, NOW);
-    expect(v).toMatchObject({ seen: "1,284", far: { text: "231 mi", who: "UAE7KT" }, hours: [5, undefined, 9] });
-    expect(v.extras.map((x) => [x.label, x.value, x.who])).toEqual([["Signal and noise", "-14 / -31 dB", ""], ["Highest", "43,000 ft", "NJE4TB GLEX"], ["Military", "0", ""], ["New types today", "A, B, C, D +1", ""],
-      ["Messages", "412/s", ""], ["Best range since restart", "231 mi", ""], ["Running for", expect.stringContaining("2 h"), ""]]);
-  });
-  it("copes without them", () => {
-    expect(flightsView(hass(), { ...cfg, show: ["highest", "busiest", "new_types", "record"] }, NOW)).toMatchObject({ seen: undefined, far: undefined, hours: [], extras: [] });
+    expect(flightsView(hassOf([ent("sensor.adsb", "unavailable")]), cfg, NOW)).toMatchObject({ heard: undefined, stats: [], lines: [] });
   });
 });
 
 describe("NSP flights card", () => {
   afterEach(() => { document.body.innerHTML = ""; });
   const mount = async (h: any, c: object = {}) => { const el = document.createElement("nsp-flights-card") as any; el.setConfig({ ...cfg, ...c }); el.hass = h; document.body.append(el); await el.updateComplete; return el; };
-  it("shows aircraft, and a monitor's tick", async () => {
-    const h = hass({ receiver_now: Date.now() / 1000 }) as any;
-    h.states["sensor.rx_status"] = ent("sensor.rx_status", "down");
-    h.entities = { "sensor.rx_status": { platform: "uptime_kuma", device_id: "d", translation_key: "status" } };
-    h.devices = { d: { name: "Receiver" } };
-    const el = await mount(h, { services: ["Receiver"] });
-    expect(el.shadowRoot.querySelectorAll(".r")).toHaveLength(1);
-    expect(el.shadowRoot.querySelector(".sv .bad").textContent).toContain("Receiver");
-    el.hass = { ...h, states: { ...h.states, "sensor.adsb": ent("sensor.adsb", "unavailable") } };
-    await el.updateComplete;
-    expect(el.shadowRoot.textContent).toContain("Not answering");
-    expect(el.shadowRoot.querySelectorAll(".r")).toHaveLength(0);
+  const live = { receiver_now: Date.now() / 1000 };
+  it("lists Uptime Kuma's monitors with their uptime", async () => {
+    const h = hass(live) as any;
+    Object.assign(h.states, { "sensor.a": ent("sensor.a", "up"), "sensor.a30": ent("sensor.a30", "99.96"), "sensor.b": ent("sensor.b", "down") });
+    const kuma = (device_id: string, translation_key: string) => ({ platform: "uptime_kuma", device_id, translation_key });
+    h.entities = { "sensor.a": kuma("a", "status"), "sensor.a30": kuma("a", "uptime_30d"), "sensor.b": kuma("b", "status") };
+    h.devices = { a: { name: "Feeder" }, b: { name: "Receiver" } };
+    const el = await mount(h, { services: ["Feeder", "Receiver", "Other"] });
+    expect([...el.shadowRoot.querySelectorAll(".ln .x")].map((x: any) => x.textContent)).toEqual(["99.9% in 30 days", "Down", "Not found"]);
+    expect(el.shadowRoot.querySelectorAll(".ln .x.bad")).toHaveLength(1);
+    expect(flightsWatched(h, { ...cfg, services: ["Feeder"] })).toEqual(["sensor.adsb", "sensor.a", "sensor.a30"]);
+  });
+  it("ignores the old options for a radar and a list", async () => {
+    const el = await mount(hass({ ...live, planes: [{ flight: "BAW1", distance: 3 }] }), { count: 4, radar: true });
+    expect(el.shadowRoot.textContent).not.toContain("BAW1");
+    expect([...el.shadowRoot.querySelectorAll(".fig")].map((x: any) => x.textContent)).toEqual(["23", "1,284"]);
+  });
+  it("drops the figures once the receiver stops", async () => {
+    const el = await mount(hassOf([ent("sensor.adsb", "unavailable")]));
+    expect(el.shadowRoot.querySelector(".ttl .bad").textContent).toBe("Not answering");
+    expect(el.shadowRoot.querySelector(".ex")).toBeNull();
   });
   it("draws a bar for each hour heard, unless turned off", async () => {
-    const h = hass({ receiver_now: Date.now() / 1000, hours: [5, null, 0, 9] });
+    const h = hass({ ...live, hours: [5, null, 0, 9] });
     expect((await mount(h)).shadowRoot.querySelectorAll(".day rect")).toHaveLength(2);
     expect((await mount(h, { graph: false })).shadowRoot.querySelector(".day")).toBeNull();
   });
