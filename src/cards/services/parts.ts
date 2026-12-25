@@ -4,7 +4,6 @@ import { NspCard } from "../nsp/base";
 import { checkServices, kumaIndex, sectionsOf, toneOf, watchedOf, type Health, type KumaIndex, type Section, type Service, type ServicesConfig, type Step } from "./logic";
 
 export const servicesStyles = css`
-  :host { --good: #4cd964; --warn: #ffb84d; --bad: #ff7a70; }
   .good { color: var(--good); } .warn { color: var(--warn); } .bad { color: var(--bad); } .quiet { color: var(--soft); }
   .route { display: flex; align-items: flex-start; gap: 8px; }
   .step { flex: 0 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 15px; line-height: 20px; white-space: nowrap; }

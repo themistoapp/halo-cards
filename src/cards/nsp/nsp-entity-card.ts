@@ -4,7 +4,8 @@ import { actionFor, gestures, hasAction, runAction } from "../../shared/actions"
 import { bucket, fetchStatistics, graphPath, graphRange, subscribeHistory, type Sample } from "../../shared/history";
 import { figure } from "../../shared/tile";
 import type { HomeAssistant } from "../../shared/types";
-import { NspCard, nspStyles } from "./base";
+import { observeSize } from "../../shared/util";
+import { FIGURE, NspCard, nspStyles } from "./base";
 import { layoutOf, nspEntityView, nspEntityWatched, type NspEntityConfig, type NspEntityView } from "./entity-logic";
 
 const BUCKETS = 48;
@@ -22,43 +23,44 @@ export class NspEntityCard extends NspCard<NspEntityConfig> {
     .ic ha-icon, .ic ha-state-icon { --mdc-icon-size: var(--isz, 26px); }
     .nm { font-weight: 500; }
     .fig { font-weight: 300; letter-spacing: -.5px; white-space: nowrap; }
-    .fig .unit { font-size: 14px; color: var(--quiet); margin-left: 4px; letter-spacing: 0; font-weight: 400; }
+    .fig .unit { font-size: 15px; color: var(--quiet); margin-left: 4px; letter-spacing: 0; font-weight: 400; }
     .sec { display: flex; gap: 14px; font-size: 13px; color: var(--quiet); white-space: nowrap; overflow: hidden; }
     .sec b { color: #d6d6d8; font-weight: 500; }
     .off .fig { color: var(--quiet); }
 
     /* Row: one slot */
-    .row { flex-direction: row; align-items: center; gap: 16px; padding: 0 20px; }
+    .row { flex-direction: row; align-items: center; gap: 16px; padding: 0 var(--pad); }
     .row .txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
-    .row .nm { font-size: 17px; }
-    .row .fig { font-size: 34px; }
+    .row .fig { font-size: 36px; }
+    /* A reading that doesn't fit is left out whole, not cut through. */
+    .row .sec { flex-wrap: wrap; height: 1.2em; }
     .row.hasbar { padding-bottom: 14px; }
-    .row .bar { position: absolute; left: 20px; right: 20px; bottom: 14px; }
+    .row .bar { position: absolute; left: var(--pad); right: var(--pad); bottom: 14px; }
 
     /* Tile: two slots */
     .tile { padding-top: 18px; }
-    .tile .hd { display: flex; align-items: center; gap: 10px; padding: 0 20px; --isz: 22px; }
-    .tile .hd .nm { font-size: 16px; flex: 1; min-width: 0; }
+    .tile .hd { display: flex; align-items: center; gap: 10px; padding: 0 var(--pad); --isz: 22px; }
+    .tile .hd .nm { flex: 1; min-width: 0; }
     .tile .hrs { font-size: 13px; color: var(--quiet); }
-    .tile .mid { display: flex; align-items: flex-start; gap: 12px; padding: 10px 20px 0; }
-    .tile .fig { font-size: 44px; letter-spacing: -1px; flex: 1; }
-    .tile .fig .unit { font-size: 15px; }
+    .tile .mid { display: flex; align-items: flex-start; gap: 12px; padding: 10px var(--pad) 0; }
+    .tile .fig { font-size: ${FIGURE}; letter-spacing: -1px; flex: 1; }
     .tile .sec { flex-direction: column; gap: 6px; align-items: flex-end; padding-top: 14px; }
-    .tile .bar { margin: 12px 20px 0; }
+    .tile .bar { margin: 12px var(--pad) 0; }
     .tile .g { flex: 1; min-height: 60px; margin-top: 8px; }
     .tile.nog { justify-content: flex-start; }
     .tile.nog .bar { margin-top: auto; margin-bottom: 20px; }
+    @container card (max-width: 299px) { .tile .sec { display: none; } }
 
     /* Half: one slot, half width */
-    .half { padding: 14px 16px 12px; --isz: 18px; }
+    .half { padding: 14px var(--pad) 12px; --isz: 18px; }
     .half .hd { display: flex; align-items: center; gap: 8px; }
-    .half .hd .nm { font-size: 14px; color: #d6d6d8; }
+    .half .hd .nm { font-size: 15px; color: #d6d6d8; }
     .half .mid { display: flex; align-items: center; gap: 10px; margin-top: 6px; min-height: 36px; }
     .half .fig { font-size: 28px; flex: 1; }
-    .half .fig .unit { font-size: 13px; margin-left: 3px; }
+    .half .fig .unit { margin-left: 3px; }
     .half .g { width: 46%; height: 36px; flex: none; }
-    .half .sec { font-size: 12px; margin-top: auto; }
-    .half .side { font-size: 12px; color: var(--quiet); }
+    .half .sec { margin-top: auto; }
+    .half .side { font-size: 13px; color: var(--quiet); }
     .half .bar { margin-top: auto; padding-bottom: 4px; }
 
     /* Bars */
@@ -94,6 +96,9 @@ export class NspEntityCard extends NspCard<NspEntityConfig> {
   }
 
   @state() private _samples: Sample[] = [];
+  /** Under 300 px wide: a row has no room for its readings, so it is drawn as a half tile. */
+  @state() private _narrow = false;
+  private _unsize?: () => void;
   private _subKey = "";
   private _unsub?: () => void;
   private _timer?: number;
@@ -105,19 +110,25 @@ export class NspEntityCard extends NspCard<NspEntityConfig> {
     super.setConfig(config);
   }
   protected watched() { return nspEntityWatched(this._config!); }
+  /** The settings as drawn at this width. */
+  private get _drawn(): NspEntityConfig { const c = this._config!; return this._narrow && layoutOf(c) === "row" ? { ...c, layout: "half", graph: false } : c; }
   override getGridOptions() {
     const half = layoutOf(this._config ?? { type: "", entity: "" }) === "half";
-    return { columns: half ? 6 : 12, rows: "auto", min_columns: half ? 4 : 9, min_rows: 2 };
+    return { columns: half ? 6 : 12, rows: "auto", min_columns: half ? 4 : 6, min_rows: 2 };
   }
   override getCardSize() { return layoutOf(this._config!) === "tile" ? 4 : 2; }
-  override connectedCallback() { super.connectedCallback(); this._subKey = ""; }
-  override disconnectedCallback() { super.disconnectedCallback(); this._stop(); }
+  override connectedCallback() {
+    super.connectedCallback();
+    this._subKey = "";
+    this._unsize = observeSize(this, (w) => { if (w) this._narrow = w < 300; });
+  }
+  override disconnectedCallback() { super.disconnectedCallback(); this._unsize?.(); this._stop(); }
 
   private _stop() { this._unsub?.(); this._unsub = undefined; clearInterval(this._timer); this._timer = undefined; this._subKey = ""; }
 
   /** History while a graph is shown: live up to a day, hourly statistics beyond (refreshed every ten minutes). */
   override willUpdate() {
-    const hass = this._hass!, cfg = this._config!, g = nspEntityView(hass, cfg).graph;
+    const hass = this._hass!, cfg = this._config!, g = nspEntityView(hass, this._drawn).graph;
     const statistics = !!g && g.hours > 24 && !!hass.states[cfg.entity]?.attributes.state_class;
     const key = g ? `${cfg.entity}|${g.hours}|${statistics}` : "";
     if (key === this._subKey || !this.isConnected) return;
@@ -193,7 +204,7 @@ export class NspEntityCard extends NspCard<NspEntityConfig> {
   }
 
   override render() {
-    const v = nspEntityView(this._hass!, this._config!), cfg = this._config!;
+    const v = nspEntityView(this._hass!, this._drawn), cfg = this._config!;
     const cls = `${v.layout} ${v.available ? "" : "off"} ${v.bar ? "hasbar" : ""} ${v.graph ? "" : "nog"}`;
     const hours = v.graph ? (v.graph.hours % 24 === 0 ? `${v.graph.hours / 24 === 1 ? 24 : v.graph.hours / 24} ${v.graph.hours === 24 ? "h" : "d"}` : `${v.graph.hours} h`) : "";
     const body = v.layout === "row" ? html`

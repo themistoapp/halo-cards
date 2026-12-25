@@ -5,17 +5,17 @@ import type { HassEntity, HomeAssistant } from "../../shared/types";
 import { NspCard, nameOf, nspStyles } from "./base";
 import { plateAgo, plateEntities, plateHit, plateRows, type NspPlatesConfig, type PlateHit } from "./logic";
 
-const ROW = 34, HEAD = 36, PAD = 10;
+const ROW = 44, HEAD = 44, PAD = 10;
 type HistRow = { s?: string; a?: Record<string, unknown>; lu?: number; lc?: number };
 
 /** The last few number plates UniFi Protect read, newest first. Plates you've named show on yellow, like a UK plate. */
 export class NspPlatesCard extends NspCard<NspPlatesConfig> {
   static override styles = [nspStyles, css`
-    ha-card { padding: 4px 0 6px; container-type: inline-size; }
-    .hd { height: ${HEAD}px; flex: none; display: flex; align-items: center; gap: 12px; padding: 0 16px; font-weight: 500; }
+    ha-card { padding: 4px 0 6px; }
+    .hd { height: ${HEAD}px; flex: none; display: flex; align-items: center; gap: 12px; padding: 0 var(--pad); font-weight: 500; }
     .hd .n { flex: 1; }
     .hd .c { font-size: 13px; font-weight: 400; color: var(--quiet); }
-    .r { height: ${ROW}px; flex: none; width: 100%; display: flex; align-items: baseline; gap: 12px; padding: 4px 16px 0; box-sizing: border-box; text-align: left; }
+    .r { height: ${ROW}px; flex: none; width: 100%; display: flex; align-items: center; gap: 12px; padding: 0 var(--pad); box-sizing: border-box; text-align: left; }
     .p { flex: none; min-width: 112px; line-height: 18px; box-sizing: border-box; padding: 3px 8px; border-radius: 4px; border: 1.5px solid var(--track); font-size: 15px; font-weight: 500;
       letter-spacing: .6px; text-align: center; font-variant-numeric: tabular-nums; white-space: nowrap; }
     .k .p { background: #f5c518; border-color: #f5c518; color: #111; }
@@ -24,16 +24,14 @@ export class NspPlatesCard extends NspCard<NspPlatesConfig> {
     .vm { background: currentColor; -webkit-mask: var(--src) center / contain no-repeat; mask: var(--src) center / contain no-repeat; }
     .nm { flex: 1; min-width: 0; font-size: 15px; line-height: 26px; color: var(--quiet); }
     .k .nm { color: var(--ink); }
-    .t { flex: none; font-size: 14px; line-height: 26px; color: var(--quiet); }
-    /* Half a dashboard column: a smaller plate leaves room for the name. */
-    @container (max-width: 300px) {
-      .hd { padding: 0 12px; }
-      .r { padding: 4px 12px 0; gap: 8px; }
+    .t { flex: none; font-size: 13px; line-height: 26px; color: var(--quiet); }
+    /* Half a dashboard column: a smaller plate and no vehicle leave room for the name. */
+    @container card (max-width: 299px) {
+      .r { gap: 8px; }
       .p { min-width: 84px; padding: 2px 5px; font-size: 13px; letter-spacing: .3px; }
-      .nm { font-size: 14px; }
-      .vi { width: 20px; height: 20px; --mdc-icon-size: 20px; }
-      .t { font-size: 13px; }
+      .vi { display: none; }
     }
+    @container card (max-width: 199px) { .r .t { display: none; } }
     .new { animation: hit 1.4s ease-out; }
     .new.k { animation-name: hitk; }
     @keyframes hit { from { background: #333335; } to { background: transparent; } }

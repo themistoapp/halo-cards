@@ -135,11 +135,11 @@ describe("NSP thermostat buttons", () => {
     expect(btn({ entity: "lock.spa_panel" })).toMatchObject({ label: "Locked", icon: "lock", on: false, service: { domain: "lock", service: "unlock" } });
     expect(btn({ entity: "lock.spa_panel" }, [ent("lock.spa_panel", "unlocked")])).toMatchObject({ label: "Unlocked", on: true, colour: "#ff8a3d", service: { service: "lock" } });
     expect(btn({ entity: "binary_sensor.spa_heater" }).service).toBeUndefined();
-    expect(btn({ preset: "eco" })).toMatchObject({ label: "Eco", icon: "eco", on: false, colour: "#5fd18b", service: { domain: "climate", service: "set_preset_mode", data: { entity_id: "climate.nest", preset_mode: "eco" } } });
+    expect(btn({ preset: "eco" })).toMatchObject({ label: "Eco", icon: "eco", on: false, colour: "#4cd964", service: { domain: "climate", service: "set_preset_mode", data: { entity_id: "climate.nest", preset_mode: "eco" } } });
     expect(btn({ preset: "eco" }, [climate("heat", { preset_modes: ["none", "eco"], preset_mode: "eco" })]).service!.data.preset_mode).toBe("none");
     expect(btn({ mode: "heat" })).toMatchObject({ label: "Heat", icon: "heat", on: true, service: { service: "set_hvac_mode", data: { hvac_mode: "off" } } });
     expect(btn({ mode: "heat" }, [climate("off")]).service!.data.hvac_mode).toBe("heat");
-    expect(btn({ entity: "switch.spa_filter", icon: "mdi:pump", colour: "green" })).toMatchObject({ icon: "mdi:pump", colour: "#5fd18b" });
+    expect(btn({ entity: "switch.spa_filter", icon: "mdi:pump", colour: "green" })).toMatchObject({ icon: "mdi:pump", colour: "#4cd964" });
   });
   it("draws a row of buttons only when there are some, and snaps to three grid rows", async () => {
     const plain = await mount("nsp-thermostat-card", { entity: "climate.nest" }, spa);
@@ -482,6 +482,15 @@ describe("NSP entity", () => {
     await c.update([ent("sensor.bat", "64", { unit_of_measurement: "%" }), ent("number.min", "4"), ent("number.max", "90"), ent("number.res", "30")]);
     expect((c.el.shadowRoot.querySelector(".segs .zn") as HTMLElement).style.width).toBe("4.0%");
   });
+  it("draws a row as a half tile when the card is under 300 px wide", async () => {
+    const c = await mount("nsp-entity-card", { entity: "sensor.co2", bar: true, min: 0, max: 1000 }, list());
+    expect(c.$(".row")).toBeTruthy();
+    (c.el as any)._narrow = true;
+    await (c.el as any).updateComplete;
+    expect(c.$(".row")).toBeFalsy();
+    expect(c.$(".half .bar")).toBeTruthy();
+  });
+
   it("draws a row with its bar and secondary readings", async () => {
     const c = await mount("nsp-entity-card", { entity: "sensor.co2", bar: "segments", min: 0, max: 1000, secondary: ["sensor.t"] }, list());
     expect(c.$(".fig").textContent).toContain("900");

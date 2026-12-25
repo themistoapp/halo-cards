@@ -20,21 +20,22 @@ export class NspLightCard extends NspCard<NspLightConfig> {
     ha-card.room { min-height: 0; background: none; }
     .head { display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 2px 0 4px; }
     .area { gap: 4px; margin-bottom: 8px; }
-    .area .nm { font-size: 19px; font-weight: 500; touch-action: manipulation; }
+    .area .nm { font-size: 21px; font-weight: 500; touch-action: manipulation; }
     .area:last-child { margin-bottom: 0; }
-    .part { flex: none; display: flex; align-items: center; gap: 6px; height: 44px; padding: 0 6px; border-radius: 8px; font-size: 14px; color: #a1a1a6; font-variant-numeric: tabular-nums; transition: color .3s; }
-    .part.now { color: #ffb35c; }
-    .part.low { color: #ff9f43; }
+    .part { flex: none; display: flex; align-items: center; gap: 6px; height: 44px; padding: 0 6px; border-radius: 8px; font-size: 15px; color: #a1a1a6; font-variant-numeric: tabular-nums; transition: color .3s; }
+    .part.now { color: var(--heat); }
+    .part.low { color: var(--warn); }
     .part .wave { stroke-dasharray: 1; stroke-dashoffset: .65; transition: stroke-dashoffset .4s ease-out; }
     .part.now .wave { stroke-dashoffset: 0; }
     .pin { flex: none; width: 44px; height: 44px; border-radius: 22px; display: grid; place-items: center; color: #8f8f91; transition: background-color .25s, color .25s; }
-    .pin.held { background: #3b2c1c; color: #ffb35c; }
-    .head .nm { flex: 1; min-width: 0; font-size: 19px; font-weight: 500; }
+    .pin.held { background: #3b2c1c; color: var(--heat); }
+    .head .nm { flex: 1; min-width: 0; font-size: 21px; font-weight: 500; }
     .head .nm span { margin-left: 8px; font-size: 15px; font-weight: 400; color: var(--quiet); }
-    .off { flex: none; height: 36px; padding: 0 16px; border-radius: 18px; background: #2b2b2d; font-size: 14px; color: #d4d4d6; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: 8px; }
+    /* A 36 px pill with a 44 px target. */
+    .off { flex: none; height: 44px; padding: 0 12px; border: 4px solid transparent; border-radius: 22px; background: #2b2b2d padding-box; font-size: 15px; color: #d4d4d6; }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
     .tile { position: relative; display: flex; flex-direction: column; justify-content: space-between; box-sizing: border-box; height: 100%; min-height: 104px;
-      padding: 16px 18px 20px; border-radius: 8px; overflow: hidden; background: var(--card); color: var(--quiet); cursor: pointer; touch-action: pan-y;
+      padding: 16px var(--pad) 20px; border-radius: 8px; overflow: hidden; background: var(--card); color: var(--quiet); cursor: pointer; touch-action: pan-y;
       transition: background-color .15s; -webkit-tap-highlight-color: transparent; }
     .room .tile { height: 104px; }
     .tile:active, .tile.drag { background: #262628; }
@@ -43,13 +44,16 @@ export class NspLightCard extends NspCard<NspLightConfig> {
     .tile.lit { color: var(--glow); }
     .top { display: flex; justify-content: space-between; align-items: flex-start; }
     .lvl { font-size: 15px; color: var(--soft); font-variant-numeric: tabular-nums; }
-    .name { font-size: 16px; font-weight: 500; color: var(--ink); }
+    .name { font-size: 17px; font-weight: 500; color: var(--ink); }
     .tile:not(.lit) .name { color: var(--soft); }
     svg, ha-icon { transition: color .3s ease-out; }
     ha-icon { --mdc-icon-size: 30px; width: 30px; height: 30px; }
-    .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: #2b2b2d; }
-    .bar i { display: block; height: 3px; background: var(--glow); transition: width .3s ease-out; }
+    .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: #2b2b2d; }
+    .bar i { display: block; height: 4px; background: var(--glow); transition: width .3s ease-out; }
     .drag .bar i { transition: none; }
+    @container card (min-width: 640px) { .grid { grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); } }
+    /* Narrow: one tile to a row, and the battery only when it is low, so the name fits. */
+    @container card (max-width: 299px) { .grid { grid-template-columns: minmax(0, 1fr); } .head .nm, .area .nm { font-size: 17px; } .part.batt:not(.low) { display: none; } }
     @media (prefers-reduced-motion: reduce) { .bar i, svg, ha-icon, .tile, .part, .wave, .pin { transition: none; } }
   `];
 
@@ -169,7 +173,7 @@ export class NspLightCard extends NspCard<NspLightConfig> {
       ${m ? html`<button class="part ${m.now ? "now" : ""}" aria-label=${`Motion: ${m.now ? "now" : `${m.text} ago`}`} @pointerdown=${mh.down} @pointermove=${mh.move} @pointerup=${mh.up} @pointercancel=${mh.cancel}
           @keydown=${mh.key} @contextmenu=${(e: Event) => e.preventDefault()}>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"></circle><path class="wave" d=${WAVES} pathLength="1"></path></svg>${m.text}</button>` : nothing}
-      ${b ? html`<button class="part ${b.low ? "low" : ""}" aria-label=${`Sensor battery ${b.text}`} @pointerdown=${bh.down} @pointermove=${bh.move} @pointerup=${bh.up} @pointercancel=${bh.cancel}
+      ${b ? html`<button class="part batt ${b.low ? "low" : ""}" aria-label=${`Sensor battery ${b.text}`} @pointerdown=${bh.down} @pointermove=${bh.move} @pointerup=${bh.up} @pointercancel=${bh.cancel}
           @keydown=${bh.key} @contextmenu=${(e: Event) => e.preventDefault()}>
         <svg width="22" height="12" viewBox="0 0 22 12" fill="none" aria-hidden="true"><rect x=".75" y=".75" width="18" height="10.5" rx="2.5" stroke="currentColor" stroke-width="1.5"></rect><rect x="20" y="4" width="1.6" height="4" rx=".8" fill="currentColor"></rect><rect x="2.5" y="2.5" width=${(14 * b.pct / 100).toFixed(1)} height="7" rx="1.2" fill="currentColor"></rect></svg>${b.text}</button>` : nothing}
       ${cfg.override ? html`<button class="pin ${held ? "held" : ""}" aria-pressed=${held ? "true" : "false"} aria-label=${`Hold ${name || nameOf(hass.states[cfg.override], cfg.override)} on`}

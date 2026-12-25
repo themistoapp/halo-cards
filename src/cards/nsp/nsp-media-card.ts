@@ -10,13 +10,13 @@ const PLAY = "M6 4v16l14-8z", PAUSE = "M6.5 5h3.800v14H6.500zM13.700 5h3.800v14h
 export class NspMediaCard extends NspCard<NspMediaConfig> {
   static override styles = [nspStyles, css`
     ha-card { min-height: 216px; }
-    .top { flex: none; display: flex; align-items: center; gap: 18px; height: 88px; box-sizing: border-box; padding: 14px 24px 8px; }
+    .top { flex: none; display: flex; align-items: center; gap: 18px; height: 88px; box-sizing: border-box; padding: 14px var(--pad) 8px; }
     .art { flex: none; width: 64px; height: 64px; border-radius: 6px; object-fit: cover; background: #2b2b2d; color: var(--quiet); display: grid; place-items: center; }
     .txt { flex: 1; min-width: 0; }
     .title { font-size: 21px; font-weight: 500; }
-    .sub { margin-top: 4px; font-size: 16px; color: var(--quiet); }
+    .sub { margin-top: 4px; font-size: 15px; color: var(--quiet); }
     .sub b { color: var(--soft); font-weight: 500; }
-    .vol { flex: none; display: flex; align-items: center; gap: 12px; height: 52px; padding: 0 20px; color: #a3a3a5; }
+    .vol { flex: none; display: flex; align-items: center; gap: 12px; height: 52px; padding: 0 var(--pad); color: #a3a3a5; }
     .vol svg { flex: none; }
     .slide { position: relative; flex: 1; min-width: 0; height: 52px; }
     .slide i { position: absolute; left: 0; top: 23px; width: 100%; height: 6px; border-radius: 3px; background: var(--track); }
@@ -29,6 +29,20 @@ export class NspMediaCard extends NspCard<NspMediaConfig> {
     .keys button { display: grid; place-items: center; }
     .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: #39393b; }
     .bar i { display: block; height: 4px; background: var(--ink); transform-origin: 0 0; }
+    @container card (max-width: 299px) {
+      .top { gap: 12px; }
+      .art { width: 52px; height: 52px; }
+      .title { font-size: 17px; }
+      .sub { font-size: 13px; }
+      .vol > svg { display: none; }
+    }
+    /* Wide: the track, volume and controls on one row. */
+    @container card (min-width: 640px) {
+      ha-card { flex-direction: row; align-items: center; min-height: 104px; }
+      .top { flex: 1 1 0; min-width: 0; }
+      .vol { flex: 0 1 190px; }
+      .keys { flex: none; grid-template-columns: repeat(3, 56px); height: 100%; padding: 0 12px 0 0; border: 0; }
+    }
   `];
 
   static getConfigElement() { return document.createElement("nsp-media-card-editor"); }

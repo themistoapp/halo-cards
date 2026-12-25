@@ -37,16 +37,20 @@ const station = (k: number) => {
  */
 export class NspWeatherCard extends NspCard<NspWeatherConfig> {
   static override styles = [nspStyles, css`
-    ha-card { min-height: 216px; }
+    ha-card { min-height: 216px; justify-content: center; }
+    .box { position: relative; flex: none; height: 216px; }
     svg.art { position: absolute; left: 0; top: 0; width: ${ROW_X}px; height: 216px; overflow: visible; pointer-events: none; }
-    .r { position: absolute; left: ${ROW_X}px; right: 16px; height: ${ROW_H}px; display: flex; align-items: center; gap: 12px; text-align: left; }
+    .r { position: absolute; left: ${ROW_X}px; right: var(--pad); height: ${ROW_H}px; display: flex; align-items: center; gap: 12px; text-align: left; }
     .disc { flex: none; width: 32px; height: 32px; border-radius: 16px; display: flex; align-items: center; justify-content: center; }
     .disc ha-icon { --mdc-icon-size: 18px; display: flex; }
     .rot { display: flex; transition: transform .6s ease-out; }
     .t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-    .v { font-size: 19px; font-weight: 300; line-height: 1.1; white-space: nowrap; }
-    .v .unit { font-size: 11px; color: var(--quiet); margin-left: 3px; }
-    .d { font-size: 12px; color: var(--quiet); }
+    .v { font-size: 21px; font-weight: 300; line-height: 1.1; white-space: nowrap; }
+    .v .unit { font-size: 13px; color: var(--quiet); margin-left: 3px; }
+    .d { font-size: 13px; color: var(--quiet); }
+    /* Narrow: the readings alone. Wide: the details move to the right edge. */
+    @container card (max-width: 299px) { svg.art { display: none; } .r { left: var(--pad); } }
+    @container card (min-width: 640px) { .t { flex-direction: row; align-items: baseline; justify-content: space-between; } .d { font-size: 15px; } }
     @media (prefers-reduced-motion: reduce) { .rot { transition: none; } }
   `];
 
@@ -57,7 +61,7 @@ export class NspWeatherCard extends NspCard<NspWeatherConfig> {
   }
 
   protected watched() { return weatherEntities(this._config!); }
-  override getGridOptions() { return { columns: 12, rows: "auto", min_columns: 9, min_rows: 4 }; }
+  override getGridOptions() { return { columns: 12, rows: "auto", min_columns: 6, min_rows: 4 }; }
   override getCardSize() { return 4; }
 
   private _more(entity?: string) {
@@ -81,13 +85,13 @@ export class NspWeatherCard extends NspCard<NspWeatherConfig> {
       const [x, y] = DOT[r.part];
       return svg`<circle cx=${x} cy=${y} r=${4.2 / k} fill=${COLOUR[r.part]} stroke=${BG} stroke-width=${1.5 / k}/>`;
     });
-    return html`<ha-card>
+    return html`<ha-card><div class="box">
       <svg class="art" viewBox=${`0 0 ${ROW_X} 216`} aria-hidden="true">${lines}<g transform=${`translate(${OX} ${OY}) scale(${k})`}>${station(k)}${dots}</g></svg>
       ${rows.map((r, i) => html`<button class="r" style=${`top:${ROW_TOP[i]}px`} ?disabled=${!r.entity} @click=${() => this._more(r.entity)}
           aria-label=${`${r.part}: ${r.value} ${r.unit} ${r.detail}`}>
         <span class="disc" style=${`background:${COLOUR[r.part]}26;color:${COLOUR[r.part]}`}><span class="rot" style=${r.rotate === undefined ? "" : `transform:rotate(${r.rotate}deg)`}><ha-icon .icon=${ICON[r.part]}></ha-icon></span></span>
         <span class="t">${this._value(r)}${r.detail ? html`<span class="d cut">${r.detail}</span>` : nothing}</span>
       </button>`)}
-    </ha-card>`;
+    </div></ha-card>`;
   }
 }

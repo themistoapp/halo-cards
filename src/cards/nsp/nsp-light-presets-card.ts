@@ -11,7 +11,8 @@ export class NspLightPresetsCard extends NspCard<NspLightPresetsConfig> {
     button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px; color: var(--quiet); font-weight: 500; }
     .on { color: var(--ink); }
     ha-icon { --mdc-icon-size: 34px; width: 34px; height: 34px; }
-    .nm { max-width: 100%; box-sizing: border-box; padding: 0 4px; }
+    .nm { max-width: 100%; box-sizing: border-box; padding: 0 4px; font-size: 15px; }
+    @container card (max-width: 199px) { .nm { display: none; } }
   `];
 
   static getConfigElement() { return document.createElement("nsp-light-presets-card-editor"); }
@@ -42,7 +43,7 @@ export class NspLightPresetsCard extends NspCard<NspLightPresetsConfig> {
     if (!list.length) return html`<ha-card><div class="empty">Add a scene in the card's settings</div></ha-card>`;
     const on = this._tapped;
     return html`<ha-card><div class="row">${list.map((b) => html`
-      <button class=${on === b.entity ? "on" : ""} aria-pressed=${on === b.entity ? "true" : "false"} ?disabled=${!b.available} @click=${() => this._run(b)}>
+      <button aria-label=${b.name} class=${on === b.entity ? "on" : ""} aria-pressed=${on === b.entity ? "true" : "false"} ?disabled=${!b.available} @click=${() => this._run(b)}>
         <ha-icon .icon=${b.icon}></ha-icon><span class="nm cut">${b.name}</span></button>`)}</div></ha-card>`;
   }
 }

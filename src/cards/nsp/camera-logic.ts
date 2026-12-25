@@ -46,7 +46,7 @@ type Kind = { key: string; re: RegExp; name: string; icon: string; colour: strin
 const KINDS: Kind[] = [
   { key: "person", re: /(^|_)(person|people|human|pedestrian|face)(_|$)/, name: "Person", icon: "mdi:walk", colour: "#ff8a3d" },
   { key: "vehicle", re: /(^|_)(vehicle(_detected)?|car(_detected)?|license_plate)$/, name: "Vehicle", icon: "mdi:car-side", colour: "#5ac8fa" },
-  { key: "animal", re: /(^|_)(animal|pet|dog|cat|dog_cat)(_detected)?$/, name: "Animal", icon: "mdi:paw", colour: "#5fd18b" },
+  { key: "animal", re: /(^|_)(animal|pet|dog|cat|dog_cat)(_detected)?$/, name: "Animal", icon: "mdi:paw", colour: "#4cd964" },
   { key: "package", re: /(^|_)(package|parcel)(_|$)/, name: "Package", icon: "mdi:package-variant-closed", colour: "#f5c518" },
   { key: "motion", re: /(^|_)motion(_|$)/, name: "Motion", icon: "mdi:motion-sensor", colour: "#b9b9bb" },
   { key: "doorbell", re: /(^|_)(doorbell|visitor|ring|ding)$/, name: "Doorbell", icon: "mdi:bell-ring", colour: "#ff7eb6" },
