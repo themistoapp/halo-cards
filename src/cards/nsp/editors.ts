@@ -168,7 +168,7 @@ export class NspPageHeaderCardEditor extends NspEditor<NspPageHeaderConfig> {
   override render() {
     if (!this.hass || !this._config) return html``;
     const cfg = this._config;
-    return html`${this.form(cfg, this.schema(), (v) => this.emit(clean({ ...cfg, ...v })))}<h4>Statuses (three fit beside a short title on the panel)</h4>
+    return html`${this.form(cfg, this.schema(), (v) => this.emit(clean({ ...cfg, ...v })))}<h4>Statuses, most important first (as many show as fit beside the title)</h4>
       ${rowList(this, statusesOf(cfg), STATUS, (s) => this.emit(clean({ ...cfg, statuses: s.length ? s.map(clean) : undefined })), "Add status", { entity: "" } as NspStatus, STATUS_LABELS)}`;
   }
 }

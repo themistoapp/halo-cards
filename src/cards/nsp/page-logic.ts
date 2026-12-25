@@ -45,3 +45,14 @@ export function statusViews(hass: HomeAssistant, cfg: NspPageHeaderConfig, now =
 
 /** "19:51 · Friday 25 December", in the user's own language and clock; "19:51 · Fri 25 Dec" on a narrow card. */
 export const dateLine = (now: number, short = false) => `${clock(now)} · ${fmtDate(now, { weekday: short ? "short" : "long", day: "numeric", month: short ? "short" : "long" }).replace(",", "")}`;
+
+/** Which statuses fit in the room beside the title, as "1" or "0" each: ones that need you first, then in order. One that needs you always shows, even if the title is cut short for it. */
+export function fitting(all: { width: number; first: boolean }[], room: number, gap: number): string {
+  const out = all.map(() => "0");
+  let used = -gap;
+  for (const i of [...all.keys()].sort((a, b) => Number(all[b].first) - Number(all[a].first) || a - b)) {
+    if (used + gap + all[i].width > room && !(used < 0 && all[i].first)) break;
+    out[i] = "1"; used += gap + all[i].width;
+  }
+  return out.join("");
+}

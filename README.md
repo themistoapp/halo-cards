@@ -571,7 +571,7 @@ statuses:
     tap_action: { action: navigate, navigation_path: /lovelace/cleaning }
 ```
 
-- **Fit:** three short statuses fit beside a short title on the panel. With more, or a longer title, they move under the date by themselves.
+- **Fit:** statuses stay on the title's line. As many show as fit, in your order, and one that is amber goes first: usually two or three on the panel, and all of them on a wide screen.
 - **Amber by itself:** unlocked locks, open doors and windows, leaks, smoke and problems, and batteries under 20%. Your own amber settings replace these. A locked lock is green.
 - **Tap** opens the entity's details, unless you set `tap_action`. `hold_action`, `attribute`, `unit` and `decimals` work as in the section header.
 
