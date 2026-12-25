@@ -63,6 +63,11 @@ describe("NSP Tailwind card", () => {
     await el.updateComplete;
     expect(text(el)).toContain("6 cards");
   });
+  it("ticks while any board is online", async () => {
+    const ticks = async (online: string) => { const h = both() as any; for (const k in h.states) if (k.endsWith("boards_online")) h.states[k] = ent(k, online); return (await mount(h)).shadowRoot.querySelector("nsp-status").ticks; };
+    expect(await ticks("1")).toEqual([{ name: "1 of 2 online", health: "up" }]);
+    expect(await ticks("0")).toEqual([{ name: "0 of 2 online", health: "down" }]);
+  });
   it("explains a missing server, one that isn't answering, and a missing token", async () => {
     expect(text(await mount({ states: {} }))).toContain("No Tailwind server found");
     const down = both(); for (const k in down.states) down.states[k] = ent(k, "unavailable");

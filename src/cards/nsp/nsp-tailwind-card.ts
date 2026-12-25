@@ -87,7 +87,7 @@ export class NspTailwindCard extends NspCard<NspTailwindConfig> {
     const v = tailwindView(hass, cfg, this._ix, Date.now());
     if (!v.found) return html`<ha-card><div class="empty" style="padding-bottom:14px">No Tailwind server found. Add it in the HomeLab integration.</div></ha-card>`;
     return html`<ha-card>
-      ${titleBar(cfg.name ?? "Tailwind", statusView([v.answering ? { name: `${v.online} of ${v.total} online`, health: v.online === v.total ? "up" : "down" } : { name: "Not answering", health: "down" }], cfg.server !== false && v.answering ? [...(v.running ? [{ label: "Server uptime", value: v.running }] : []), ...(v.version ? [{ label: "Version", value: v.version }] : [])] : []))}
+      ${titleBar(cfg.name ?? "Tailwind", statusView([v.answering ? { name: `${v.online} of ${v.total} online`, health: v.online ? "up" : "down" } : { name: "Not answering", health: "down" }], cfg.server !== false && v.answering ? [...(v.running ? [{ label: "Server uptime", value: v.running }] : []), ...(v.version ? [{ label: "Version", value: v.version }] : [])] : []))}
       ${!v.answering ? html`<div class="msg">Home Assistant can’t reach the server.</div>`
         : v.boards.length ? v.boards.map((b) => html`<button class="b ${b.online ? "" : "off"}" @click=${() => runAction(this, hass, actionFor(cfg, "tap"), b.entity)}>
             ${this._panel(b)}

@@ -717,7 +717,7 @@ If the receiver stops, its tick turns into a red cross and the old figures go. A
 
 ### NSP Tailwind
 
-`custom:nsp-tailwind-card` shows your Tailwind LED boards: which are online, what each is showing (its own picture, updated once a minute), how many cards are in its deck, firmware, running time and Wi-Fi strength. Point at or tap the tick in the title bar for the server's uptime and version. A board that has dropped off says when it was last seen. Tap a board for its details.
+`custom:nsp-tailwind-card` shows your Tailwind LED boards: which are online, what each is showing (its own picture, updated once a minute), how many cards are in its deck, firmware, running time and Wi-Fi strength. The tick in the title bar is green while any board is online; point at or tap it for the server's uptime and version. A board that has dropped off says when it was last seen. Tap a board for its details.
 
 It needs the [HomeLab integration](https://github.com/themistoapp/ha-halo-homelab) with Tailwind and its diagnostics token added. It finds the server and boards by itself. The pictures need HomeLab 0.3.0 or later; without one, the panel shows the number of cards instead.
 
